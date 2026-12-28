@@ -7,7 +7,7 @@ const Prop = preload("res://sim/prop.gd")
 const Spells = preload("res://sim/spells.gd")
 const Combat = preload("res://sim/combat.gd")
 
-const DEFAULT_KIT := [0, 1, 2, 4, 13]
+const DEFAULT_KIT := [0, 1, 2, 5, 13]
 const HISTORY_TIME := 3.4
 const RESPAWN_TIME := 2.45
 const FALL_LIMIT := -10.0
@@ -73,6 +73,8 @@ func step(dt: float, inputs: Dictionary) -> void:
 			commands[id] = input
 		player.move_tick(dt, input)
 		_check_impact(player)
+	_update_clones(dt)
+	combat.advance_projectiles(dt)
 	for id in commands:
 		var player: Fighter = players[id]
 		if not alive(player):
@@ -84,7 +86,6 @@ func step(dt: float, inputs: Dictionary) -> void:
 		if spell >= 0:
 			combat.cast(player, spell, input.get("alt", false))
 	combat.tick(dt)
-	_update_clones(dt)
 	for cube in props:
 		cube.tick(dt)
 		_check_prop_impact(cube)
@@ -97,6 +98,7 @@ func step(dt: float, inputs: Dictionary) -> void:
 			kill(player, attacker, player.impact_spell if attacker != 0 else -1, "Chute hors de l’arène")
 			continue
 		_record(player, dt)
+	combat.record_projectile_positions()
 
 func remove_player(id: int) -> void:
 	if not players.has(id):
@@ -196,8 +198,6 @@ func control(target: Fighter, duration: float) -> float:
 func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bool = true) -> bool:
 	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0:
 		return false
-	if target.id == -1:
-		return true
 	var resistance := 0.58 if hard and target.shield > 0.0 else 1.0
 	target.velocity = (target.velocity + direction * resistance).limit_length(35.0)
 	target.stagger = maxf(target.stagger, 0.27 if hard else 0.09)
@@ -212,10 +212,11 @@ func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bo
 		target.attacker_time = 5.0
 	return true
 
-func ray(from: Vector3, to: Vector3, mask: int = 1, excludes: Array = []) -> Dictionary:
+func ray(from: Vector3, to: Vector3, mask: int = 1, excludes: Array = [], hit_inside: bool = false) -> Dictionary:
 	var excluded_rids: Array[RID] = []
 	excluded_rids.assign(excludes)
 	var query := PhysicsRayQueryParameters3D.create(from, to, mask, excluded_rids)
+	query.hit_from_inside = hit_inside
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 func visible_to(from: Vector3, to: Vector3) -> bool:
@@ -420,6 +421,6 @@ func _bot_spell(bot: Fighter, distance: float) -> int:
 		return 1
 	if bot.cd[8] <= 0.0 and bot.kit.has(8) and distance < 12.0:
 		return 8
-	if bot.cd[0] <= 0.0 and distance >= 9.0 and distance < 14.0:
+	if bot.cd[0] <= 0.0 and bot.kit.has(0) and distance >= 3.0 and distance < Spells.RANGE[0]:
 		return 0
 	return -1

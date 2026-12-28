@@ -195,14 +195,17 @@ func title():
 		var x=fposmod(j*273.34+clock*(12+j%11),1490)-25
 		var y=fposmod(j*127.1-clock*(11+j%17),850)-20
 		slash(x,y,2+j%6,2+j%4,Color(1,.26,.12,.58) if j%3 else Color(1,.83,.5,.75),4)
-	text("言 霊",102,109,26,RED,JP)
-	rect(186,97,52,2,RED)
-	text("K A S U M I     /     1 8   H   0 4",256,104,14,W)
-	draw_set_transform(Vector2(82,265),-.04,Vector2(.94,1.17))
-	text("DICTUM",5,6,155,INK,I)
-	text("DICTUM",0,0,155,W,I)
+	text("言 霊",102,60,26,RED,JP)
+	rect(186,49,52,2,RED)
+	text("K A S U M I     /     1 8   H   0 4",256,56,14,W)
+	draw_set_transform(Vector2(82,185),-.055,Vector2(.97,1.08))
+	for j in 2:
+		var label="IL CONO" if j==0 else "DEL SOL"
+		var left=2 if j==0 else 34
+		text(label,left+5,j*94+6,115,INK,I)
+		text(label,left,j*94,115,W,I)
 	draw_set_transform(Vector2.ZERO)
-	draw_colored_polygon(PackedVector2Array([Vector2(74,288),Vector2(652,250),Vector2(573,269)]),RED)
+	draw_colored_polygon(PackedVector2Array([Vector2(70,314),Vector2(634,269),Vector2(548,292)]),RED)
 	var labels=["Entraînement","Créer un salon","Rejoindre un salon","Réglages","Quitter"]
 	for j in labels.size():
 		var y=346+j*65
@@ -215,7 +218,7 @@ func title():
 		text(labels[j].to_upper(),117 if over else 104,y+37,27 if over else 25,W if over else Color("e6dfd6"),I)
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
-	right("ALPHA    0.1",1377,755,14,W)
+	right("ALPHA    0.2",1377,755,14,W)
 func title_click(j):
 	match j:
 		0:
@@ -322,7 +325,9 @@ func validate():
 func loadout():
 	header("INCANTATIONS")
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
-	btn(["VOIX   /   COUPÉE","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
+	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
+	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
+	text(advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
 	for i in 15:
@@ -338,26 +343,31 @@ func loadout():
 		if slot>=0:
 			rect(x,y,w,3,c)
 			slash(x+w-38,y+1,28,26,c,10)
-			mid("F" if ult else str(slot+1),x+w-20,y+20,16,INK,I,32)
+			mid(("F" if game.cfg.voice==0 else "U") if ult else str(slot+1),x+w-20,y+20,16,INK,I,32)
 		if over or slot==select_slot:draw_rect(Rect2(x,y,w,h),W if over else c,false,2.)
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
 			icon(i,x+38,y+41,25,c)
-			text(P.NAMES[i],x+75,y+47,18,W,I)
+			text(P.NAMES[i],x+71,y+37,18,W,I)
+			text(P.DAMAGE[i],x+71,y+61,14,c,B)
 		else:
-			icon(i,x+w*.5,y+38,25,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+88,18,W,I,w)
+			icon(i,x+w*.5,y+30,20,c)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+72,18,W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+95,14,c,B,w)
 		if over:game.selection=i
 	text("01   /   TECHNIQUE ULTIME",85,555,18,W,I)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
 	text(P.NAMES[id].to_upper(),970,183,30,col,I)
-	text("%.1f s   /   "%S.CD[id]+(str(S.RANGE[id])+" m" if S.RANGE[id]>0 else "Sur soi"),970,216,17,FADE)
-	draw_multiline_string(R,Vector2(970,253),P.DESC[id],HORIZONTAL_ALIGNMENT_LEFT,373,19,5,W)
-	if preview:draw_texture_rect(preview.get_texture(),Rect2(1032,307,250,307),false)
+	var distance=("   /   %d m"%S.RANGE[id]) if S.RANGE[id]>0 else ""
+	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
+	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
+	text(P.MODE[id]+speed,970,239,17,col)
+	draw_multiline_string(R,Vector2(970,270),P.DESC[id],HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
+	if preview:draw_texture_rect(preview.get_texture(),Rect2(1036,311,242,297),false)
 	btn("‹",995,471,53,Callable(self,"change_skin").bind(-1),false,49)
 	btn("›",1264,471,53,Callable(self,"change_skin").bind(1),false,49)
-	mid(["REI","SORA","KAI","MIKA"][game.cfg.skin],1155,643,25,W,I)
+	mid(["REI","SORA","KAI","MIKA"][game.cfg.skin],1155,647,25,W,I)
 	btn("ENTRER À KASUMI" if game.solo else "VALIDER EN SECRET",966,691,373,validate,true)
 	btn("RETOUR",84,691,182,game.back)
 	var p=game.cfg.pact
@@ -377,6 +387,7 @@ func adjust(k,d):
 			if game.arena!=null:game.arena.quality(c.shadow)
 		"azerty","chat","talk":c[k]=!c[k]
 		_:c[k]=clampf(c[k]+d*.05,0.,1.)
+	if k in ["voice","device"]:game.word=""
 	game.mic()
 
 func settings():
@@ -384,7 +395,7 @@ func settings():
 	var c=game.cfg
 	var names=["Clavier","Sensibilité souris","Secousses et déformation","Qualité du décor","Microphone","Incantations","Sensibilité micro","Chat de proximité","Émettre ma voix","Volume des voix"]
 	var keys=["azerty","speed","shake","shadow","device","voice","sens","chat","talk","volume"]
-	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Coupées","Maintenir V","Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100)]
+	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Clavier seul","Maintenir V","Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100)]
 	for i in 10:
 		var y=149+i*52
 		rect(86,y,741,46,PANEL)
@@ -394,14 +405,24 @@ func settings():
 			var x=608+d*174
 			var over=active(Rect2(x-5,y,47,45),Callable(self,"adjust").bind(keys[i],d))
 			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
-	text("TEST DU MICRO",886,184,26,W,I)
-	text(game.voice.status,886,227,17,GOLD,B,459)
-	rect(888,253,422,7,PANEL)
-	rect(888,253,game.voice.level*422,7,GOLD)
-	btn("CALIBRER LE BRUIT AMBIANT",886,296,420,game.voice.calibrate)
-	text("Traitement local avec Vosk FR.",888,404,20)
-	draw_multiline_string(R,Vector2(888,445),"Active les incantations, puis calibre ton micro en restant silencieux. En mode manuel, maintiens V et prononce un sort équipé. Relâche V pour bluffer dans le chat.",HORIZONTAL_ALIGNMENT_LEFT,414,19,8,FADE)
-	if game.word!="":text("Entendu   /   "+game.word,888,611,21,GOLD,I)
+	var mic=game.voice
+	text("TEST DU MICRO",886,179,26,W,I)
+	right("LOCAL   /   VOSK FR",1314,177,14,FADE)
+	draw_multiline_string(B,Vector2(888,212),mic.status,HORIZONTAL_ALIGNMENT_LEFT,450,16,2,GOLD)
+	var level=clampf(sqrt(mic.meter_peak)*1.45,0.,1.)
+	for k in 45:
+		rect(889+k*9.5,250,7,13,Color("65dfbe") if k<level*45 else PANEL)
+	var detail=mic.mic_detail
+	if c.voice==0:detail="Choisis « Automatiques » pour lancer tes sorts à la voix."
+	elif c.voice==1 and !Input.is_key_pressed(KEY_V):detail="Maintiens V pour tester une incantation. Relâche pour valider."
+	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
+	btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
+	text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
+	rect(884,509,441,138,PANEL)
+	text("ESSAI   /   15 INCANTATIONS",902,541,15,FADE)
+	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,576,21,W,I)
+	draw_multiline_string(B,Vector2(902,609),game.word if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,17,2,GOLD)
+	text("Aucun sort lancé. Chat coupé pendant le test.",888,677,16,FADE,R)
 	btn("ENREGISTRER ET REVENIR",87,690,360,game.back,true)
 
 func change_mute(id):
@@ -417,8 +438,8 @@ func pause():
 	if game.solo:btn("CHANGER DE POUVOIRS",88,327,340,practice_change)
 	btn("QUITTER LA PARTIE",88,421,340,game.leave)
 	text("COMMANDES",493,208,26,W,I)
-	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit","1 à 4  /  F","V  /  M","Tab","R" if game.solo else "Échap"]
-	var desc=["Se déplacer","Courir","Sauter","S’accroupir ou glisser","Esquiver","Frapper ou tenir pour charger","Variante du sort","Sorts  /  ultime","Incanter  /  couper l’émission","Classement","Tout recharger" if game.solo else "Reprendre"]
+	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir V","Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
+	var desc=["Se déplacer","Courir","Sauter","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Forcer Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
 	for j in keys.size():
 		text(keys[j],493,259+38*j,17,GOLD)
 		text(desc[j],634,259+38*j,17,W,R)
@@ -479,6 +500,11 @@ func hud():
 		if now<line[1]:
 			slash(1004,26+j*36,390,32,SHADE)
 			right(line[0],1389,48+j*36,16,W,B,370)
+	if game.solo:
+		slash(32,69,267,30,SHADE)
+		text("T  /  "+("Suspendre" if game.sim.bots_active else "Activer")+" les bots     R  /  Recharger",50,90,13,FADE)
+	if player.respawn<=0:
+		combat_feedback(now,players)
 	var center=Vector2(720,405)
 	var gap=6+player.charge*10
 	for i in 4:
@@ -493,10 +519,13 @@ func hud():
 		mid("Retour dans %.1f s"%player.respawn,720,459,24)
 	var effects=[]
 	for key in ["stun","inv","anchor","silence","reflect","shield"]:
-		if player[key]>.01:effects.append({"stun":"PARALYSIE","inv":"INVERSION","anchor":"ANCRAGE","silence":"SILENCE","reflect":"RICOCHET","shield":"RÉSISTANCE"}[key])
+		if player[key]>.01:effects.append({"stun":"ÉTOURDI","inv":"INVERSION","anchor":"ANCRAGE","silence":"SILENCE","reflect":"RICOCHET","shield":"RÉSISTANCE"}[key])
 	if !effects.is_empty():
 		slash(495,586,438,34,SHADE)
 		mid("   /   ".join(effects),720,609,17,GOLD,I,426)
+	slash(54,655,287,32,SHADE,10)
+	text("POING    /    18 – 36 PV" if player.charge<=0. else "CHARGE    /    %d %%"%roundi(player.charge*100.),71,677,15,GOLD,I)
+	right("CLIC G.",330,677,13,FADE)
 	slash(38,695,305,74,SHADE,18)
 	text("%d"%ceili(player.hp),69,739,39,W,I)
 	text("PV",160,736,15,FADE)
@@ -512,7 +541,8 @@ func hud():
 		slash(x,668,107,99,SHADE,11)
 		slash(x+10,668,107,3,c,1)
 		icon(id,x+58,705,21,Color(c,.35) if locked else c)
-		text("F" if i==4 else str(i+1),x+16,691,15,W,I)
+		if game.cfg.voice==0:text("F" if i==4 else str(i+1),x+16,691,15,W,I)
+		elif S.SPEED[id]>0:text("»",x+13,691,21,c,I)
 		if locked:mid("%.1f"%cd if cd>.02 else "%d%%"%int(game.personal.ult),x+58,714,23,W,I)
 		if " " in P.NAMES[id]:
 			var words=P.NAMES[id].split(" ")
@@ -520,13 +550,52 @@ func hud():
 			mid(words[1],x+55,756,13,W,B,107)
 		else:mid(P.NAMES[id],x+55,751,14,W,B,109)
 		if i==4 and game.personal.ult>0:slash(x,762,1.07*game.personal.ult,5,c,1)
-	slash(1070,708,322,60,SHADE)
+	slash(1060,704,336,64,SHADE)
+	var mic=game.voice
 	for j in 5:
 		var h=[9,17,26,17,9][j]
-		rect(1091+j*6,737-h*.5,3,h,GOLD if game.voice.level>j*.16 else FADE)
-	text("V   /   Prêt à incanter" if game.voice.status=="Prêt à incanter" else game.voice.status,1136,735,15,W,B,251)
-	text("CHAT   /   "+("COUPÉ" if !game.cfg.chat or game.solo else ("ACTIF" if game.cfg.talk else "MUET")),1136,755,12,FADE)
+		rect(1082+j*6,735-h*.5,3,h,Color("65dfbe") if sqrt(mic.meter_peak)*1.45>j*.17 else FADE)
+	var status=mic.status
+	if game.cfg.voice==0:status="Clavier   /   1 à 4 et F"
+	elif status=="Prêt à incanter":status="Maintiens V pour incanter"
+	elif status.begins_with("Signal continu"):status="Bruit continu · calibre le micro"
+	elif status.begins_with("Vosk FR introuvable"):status="Dossier voice_runtime absent"
+	elif B.get_string_size(status,0,-1,15).x>263:status="Erreur vocale · voir Réglages"
+	text(status,1125,730,15,W,B,264)
+	text("CHAT   /   "+("COUPÉ" if !game.cfg.chat or game.solo else ("ACTIF" if game.cfg.talk else "MUET")),1125,753,12,FADE)
 	if now<game.word_end:
-		slash(1080,664,315,38,SHADE)
-		text(game.word.to_upper(),1110,691,20,GOLD,I)
+		slash(1069,650,329,46,SHADE)
+		draw_multiline_string(B,Vector2(1089,671),game.word,HORIZONTAL_ALIGNMENT_LEFT,303,16,1,GOLD)
+	elif game.cfg.voice>0 and mic.input_warning() and (game.cfg.voice==2 or Input.is_key_pressed(KEY_V)):
+		slash(1069,662,329,34,SHADE)
+		text("Vérifie le micro dans les réglages",1087,685,15,GOLD)
 	if Input.is_key_pressed(KEY_TAB):ranking(players,true)
+
+func combat_feedback(now,players):
+	if now<game.focus_end and players.has(game.focus_id):
+		var victim=players[game.focus_id]
+		var hp=snappedf(maxf(0.,victim.hp),.1)
+		slash(558,79,314,46,SHADE)
+		text(game.nick(game.focus_id).to_upper(),579,103,16,W,I,191)
+		right(str(hp).replace(".",",")+" PV",853,103,16,HOT if hp<35 else W,I,76)
+		rect(578,111,276,5,PANEL)
+		rect(578,111,2.76*minf(100.,victim.hp),5,HOT)
+		if victim.stun>0:
+			slash(616,184,199,30,SHADE)
+			mid(("ÉTOURDI   %.1f s"%victim.stun).replace(".",","),720,205,15,GOLD,I)
+	for i in game.damage_numbers.size():
+		var hit=game.damage_numbers[i]
+		var age=(now-hit[2])/1250.
+		if age>=1.:continue
+		var opacity=clampf((1.-age)*4.,0.,1.)
+		var y=390-27*age-43*i
+		slash(767,y-29,240,37,Color(SHADE,opacity*.85),9)
+		text("−"+hit[0],782,y,24,Color(GOLD,opacity),I,92)
+		text(hit[1].to_upper(),867,y-3,14,Color(W,opacity),B,136)
+	if now<game.result_end and game.result_line!="":
+		var w=clampf(B.get_string_size(game.result_line,0,-1,18).x+51.,176.,650.)
+		slash(715-w*.5,472,w,35,SHADE)
+		mid(game.result_line,720,496,18,game.result_color,B,w)
+	if now<game.taken_end:
+		slash(53,604,290,38,SHADE)
+		text(game.taken,71,630,18,HOT,I,268)

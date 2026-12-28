@@ -2,6 +2,7 @@ extends Node
 
 signal recognized(spell: int, word: String)
 signal packet(bytes: PackedByteArray)
+signal feedback(message: String)
 
 const Codec = preload("res://voice/adpcm.gd")
 const WORDS := ["Effacement", "Paralysie", "Répulsion", "Permutation", "Retour", "Gravité",
@@ -10,11 +11,15 @@ const WORDS := ["Effacement", "Paralysie", "Répulsion", "Permutation", "Retour"
 const MODEL := "vosk-model-small-fr-0.22"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
-const PRE_ROLL_FRAMES := 3
-const VAD_TRAILING_FRAMES := 7
+const PRE_ROLL_FRAMES := 4
+const VAD_TRAILING_FRAMES := 6
 const MAX_UTTERANCE_FRAMES := 65
 const RECOGNITION_TIMEOUT_MS := 2500
 const SAME_WORD_INTERVAL_MS := 650
+const DEFAULT_NOISE_FLOOR := 0.0007
+const MIC_CHECK_INTERVAL_MS := 500
+const MIC_SIGNAL_TIMEOUT_MS := 1600
+const MIC_REOPEN_DELAY_MS := 150
 
 class ChatPeer:
 	var player: AudioStreamPlayer3D
@@ -26,10 +31,13 @@ class ChatPeer:
 	var last_arrival := 0
 
 var level := 0.0
+var meter_peak := 0.0
 var status := "Micro inactif"
+var mic_detail := "Choisissez une entrée et parlez pour vérifier son niveau."
 
 var _kit: Array = []
 var _device := "Default"
+var _preferred_device := "Default"
 var _sensitivity := 0.65
 var _auto_listen := false
 var _chat_enabled := false
@@ -39,7 +47,13 @@ var _volume := 1.0
 var _held := false
 var _mic_bus := ""
 var _capture: AudioEffectCapture
+var _suspended_capture: AudioEffectCapture
 var _microphone: AudioStreamPlayer
+var _capture_started := 0
+var _capture_last_frames := 0
+var _capture_last_signal := 0
+var _mic_next_check := 0
+var _capture_restart_at := 0
 var _samples := PackedByteArray()
 var _sample_index := 0
 var _sample_phase := 0.0
@@ -48,7 +62,8 @@ var _source_ratio := 1.0
 var _previous_sample := 0.0
 var _high_pass := 0.0
 var _energy := 0.0
-var _noise_floor := 0.003
+var _peak := 0.0
+var _noise_floor := DEFAULT_NOISE_FLOOR
 var _calibration: Array[float] = []
 var _calibration_until := 0
 var _notice := ""
@@ -71,6 +86,9 @@ var _worker_started := 0
 var _worker_last_seen := 0
 var _worker_last_ping := 0
 var _worker_problem := ""
+var _worker_candidates: Array[Dictionary] = []
+var _worker_next := 0
+var _worker_restarted := false
 var _recognition_preroll: Array[PackedByteArray] = []
 var _pending: Dictionary = {}
 var _last_spell := -1
@@ -81,6 +99,7 @@ var _voiced_frames := 0
 var _utterance_frames := 0
 var _quiet_frames := 0
 var _wait_for_quiet := false
+var _recognition_gain := 1.0
 
 func _ready() -> void:
 	_samples.resize(Codec.FRAME * 2)
@@ -89,12 +108,10 @@ func _ready() -> void:
 
 func configure(kit: Array, device: String, sensitivity: float, auto_listen: bool,
 		chat_enabled: bool, recognition_enabled: bool, volume: float) -> void:
+	_preferred_device = device
 	var selected_device := device if device in AudioServer.get_input_device_list() else "Default"
 	if _device != selected_device:
-		_stop_capture()
-		_device = selected_device
-		_noise_floor = 0.003
-		_reset_recognition()
+		_select_device(selected_device)
 	if _kit != kit or _auto_listen != auto_listen or _recognition_enabled != recognition_enabled:
 		_reset_recognition()
 	_kit = kit.duplicate()
@@ -118,10 +135,18 @@ func configure(kit: Array, device: String, sensitivity: float, auto_listen: bool
 
 func calibrate() -> void:
 	_reset_recognition()
+	_chat_outbox.clear()
+	_chat_tail = 0
 	_calibration.clear()
 	_calibration_until = Time.get_ticks_msec() + 1400
 	_refresh_capture()
 	_update_status(Time.get_ticks_msec())
+
+func cancel_calibration() -> void:
+	_calibration_until = 0
+	_calibration.clear()
+	_notice_until = 0
+	_refresh_capture()
 
 func hold(pressed: bool) -> void:
 	if pressed == _held:
@@ -191,8 +216,13 @@ func clear_peers() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	_poll_worker(now)
+	if _capture_restart_at > 0 and now >= _capture_restart_at:
+		_capture_restart_at = 0
+		_refresh_capture()
 	if _capture != null:
 		_process_capture()
+		if now >= _mic_next_check:
+			_check_microphone(now)
 	if _calibration_until > 0 and now >= _calibration_until:
 		_finish_calibration(now)
 	_send_chat()
@@ -205,20 +235,42 @@ func _exit_tree() -> void:
 
 func _refresh_capture() -> void:
 	var needed := (_chat_enabled and _transmit) or _calibration_until > 0 or (
-		_recognition_enabled and (_auto_listen or _held) and _worker != null)
+		_recognition_enabled and (_auto_listen or _held))
 	if needed and _capture == null and is_inside_tree():
-		_start_capture()
+		if _suspended_capture != null:
+			_capture = _suspended_capture
+			_suspended_capture = null
+			_reset_capture_reading()
+		elif _capture_restart_at == 0:
+			_start_capture()
 	elif not needed and _capture != null:
+		# Deux écrans peuvent couper puis rouvrir l’écoute au cours de la même frame.
+		_suspended_capture = _capture
+		_capture = null
+		_reset_capture_reading()
+		_close_suspended_capture.call_deferred()
+
+func _close_suspended_capture() -> void:
+	if _suspended_capture != null:
 		_stop_capture()
 
+func _select_device(selected: String) -> void:
+	_device = selected
+	_noise_floor = DEFAULT_NOISE_FLOOR
+	_reset_recognition()
+	if _microphone != null:
+		AudioServer.input_device = _device
+		_reset_capture_reading()
+
 func _start_capture() -> void:
-	AudioServer.input_device = _device
+	if AudioServer.input_device != _device:
+		AudioServer.input_device = _device
 	var index := AudioServer.bus_count
 	AudioServer.add_bus()
-	_mic_bus = "DICTUM Micro %s" % get_instance_id()
+	_mic_bus = "Micro %s" % get_instance_id()
 	AudioServer.set_bus_name(index, _mic_bus)
 	# Capture avant le volume du bus. Aucun retour micro vers les haut-parleurs.
-	AudioServer.set_bus_volume_db(index, -80.0)
+	AudioServer.set_bus_mute(index, true)
 	_capture = AudioEffectCapture.new()
 	_capture.buffer_length = 0.30
 	AudioServer.add_bus_effect(index, _capture)
@@ -227,11 +279,13 @@ func _start_capture() -> void:
 	_microphone.bus = _mic_bus
 	add_child(_microphone)
 	_source_ratio = Codec.RATE / AudioServer.get_mix_rate()
-	_reset_sampler()
+	_reset_capture_reading()
 	_microphone.play()
 
 func _stop_capture() -> void:
 	if is_instance_valid(_microphone):
+		# L’ancien flux ferme l’entrée du pilote pendant le mixage suivant.
+		_capture_restart_at = Time.get_ticks_msec() + MIC_REOPEN_DELAY_MS
 		_microphone.stop()
 		_microphone.queue_free()
 		_microphone = null
@@ -241,8 +295,22 @@ func _stop_capture() -> void:
 			AudioServer.remove_bus(index)
 		_mic_bus = ""
 	_capture = null
+	_suspended_capture = null
+	_reset_capture_reading()
+
+func _reset_capture_reading() -> void:
 	_reset_sampler()
 	level = 0.0
+	meter_peak = 0.0
+	_capture_started = Time.get_ticks_msec()
+	_capture_last_frames = 0
+	_capture_last_signal = 0
+	_mic_next_check = _capture_started + MIC_CHECK_INTERVAL_MS
+	if _capture != null:
+		_capture.clear_buffer()
+		mic_detail = "Ouverture du micro…"
+	else:
+		mic_detail = "Micro fermé. Activez l’écoute ou le calibrage pour le tester."
 
 func _reset_sampler() -> void:
 	_sample_index = 0
@@ -251,14 +319,56 @@ func _reset_sampler() -> void:
 	_previous_sample = 0.0
 	_high_pass = 0.0
 	_energy = 0.0
+	_peak = 0.0
 
 func _process_capture() -> void:
 	var available := _capture.get_frames_available()
 	if available == 0:
 		return
+	_capture_last_frames = Time.get_ticks_msec()
 	var frames := _capture.get_buffer(available)
+	var left_energy := 0.0
+	var right_energy := 0.0
+	var mixed_energy := 0.0
 	for frame: Vector2 in frames:
-		_resample((frame.x + frame.y) * 0.5)
+		left_energy += frame.x * frame.x
+		right_energy += frame.y * frame.y
+		var mixed := (frame.x + frame.y) * 0.5
+		mixed_energy += mixed * mixed
+	# Certaines entrées utilisent un seul canal ou une paire en opposition de phase.
+	var channel := Vector2(0.5, 0.5)
+	if mixed_energy < maxf(left_energy, right_energy) * 0.30:
+		channel = Vector2(1.0, 0.0) if left_energy >= right_energy else Vector2(0.0, 1.0)
+	for frame: Vector2 in frames:
+		_resample(frame.dot(channel))
+
+# Un joueur qui cesse de parler ne doit pas voir une alerte en plein combat.
+func input_warning() -> bool:
+	return _capture != null and (_device != _preferred_device or
+		Time.get_ticks_msec() - maxi(_capture_last_frames, _capture_started) >= MIC_SIGNAL_TIMEOUT_MS or
+		(_capture_last_signal == 0 and Time.get_ticks_msec() - _capture_started >= 3600))
+
+func _check_microphone(now: int) -> void:
+	_mic_next_check = now + MIC_CHECK_INTERVAL_MS
+	var devices := AudioServer.get_input_device_list()
+	var selected := _preferred_device if _preferred_device in devices else "Default"
+	if selected != _device:
+		_select_device(selected)
+		return
+	if now - maxi(_capture_last_frames, _capture_started) >= MIC_SIGNAL_TIMEOUT_MS:
+		level = 0.0
+		meter_peak = 0.0
+		mic_detail = "Aucune donnée du micro. Vérifiez le périphérique et les autorisations du système."
+	elif now - maxi(_capture_last_signal, _capture_started) >= MIC_SIGNAL_TIMEOUT_MS:
+		mic_detail = "Aucun signal. Parlez puis vérifiez l’entrée, son volume et les autorisations micro si la jauge reste vide."
+	elif _capture_last_signal > 0:
+		mic_detail = "Signal micro reçu. Prononcez le nom complet d’un sort."
+	else:
+		mic_detail = "Ouverture du micro…"
+	if OS.get_name() == "Windows" and mic_detail.begins_with("Aucun"):
+		mic_detail += " Sous Windows, autorisez l’accès au micro pour les applications de bureau."
+	if _device != _preferred_device:
+		mic_detail = "Entrée sélectionnée introuvable. Entrée par défaut utilisée. " + mic_detail
 
 func _resample(sample: float) -> void:
 	# Moyenne pondérée avant décimation. La phase est conservée entre lectures.
@@ -279,14 +389,19 @@ func _append_sample(sample: float) -> void:
 	var filtered := clampf(_high_pass, -1.0, 1.0)
 	_samples.encode_s16(_sample_index * 2, clampi(roundi(filtered * 32768.0), -32768, 32767))
 	_energy += filtered * filtered
+	_peak = maxf(_peak, absf(filtered))
 	_sample_index += 1
 	if _sample_index == Codec.FRAME:
+		meter_peak = maxf(_peak, meter_peak * 0.83)
 		_on_audio(_samples, sqrt(_energy / Codec.FRAME))
 		_sample_index = 0
 		_energy = 0.0
+		_peak = 0.0
 
 func _on_audio(pcm: PackedByteArray, rms: float) -> void:
-	level = clampf(maxf(rms * 4.0, level * 0.66), 0.0, 1.0)
+	level = clampf(maxf(rms * 12.0, level * 0.83), 0.0, 1.0)
+	if rms >= 0.0003:
+		_capture_last_signal = Time.get_ticks_msec()
 	if _calibration_until > 0:
 		_calibration.append(rms)
 		return
@@ -309,7 +424,7 @@ func _finish_calibration(now: int) -> void:
 		_calibration.sort()
 		var ambient := _calibration[int((_calibration.size() - 1) * 0.7)]
 		if _calibration.back() > 0.00001:
-			_noise_floor = maxf(0.001, ambient)
+			_noise_floor = maxf(0.0003, ambient)
 			_notice = "Calibrage terminé" if _noise_floor < 0.09 else "Bruit ambiant élevé"
 		else:
 			_notice = "Micro sans signal"
@@ -319,10 +434,11 @@ func _finish_calibration(now: int) -> void:
 	_refresh_capture()
 
 func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
-	var gate := clampf(maxf(lerpf(0.042, 0.005, _sensitivity),
-		_noise_floor * lerpf(3.6, 1.65, _sensitivity)), 0.005, 0.32)
+	var threshold := lerpf(0.001, 0.022, (1.0 - _sensitivity) ** 2)
+	var gate := clampf(maxf(threshold, _noise_floor * lerpf(3.4, 1.7, _sensitivity)), 0.001, 0.32)
+	var quiet_gate := maxf(gate * 0.5, _noise_floor * 1.15)
 	if _wait_for_quiet:
-		if rms < gate * 0.65:
+		if rms < quiet_gate:
 			_quiet_frames += 1
 		else:
 			_quiet_frames = 0
@@ -335,13 +451,14 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 		_voiced_frames = 0
 		_utterance_frames = 0
 		_quiet_frames = 0
+		_recognition_gain = clampf(0.028 / rms, 1.0, 12.0)
 		for earlier: PackedByteArray in _recognition_preroll:
 			_worker_audio(_utterance, earlier)
 		_recognition_preroll.clear()
 	if _utterance >= 0:
 		_worker_audio(_utterance, pcm)
 		_utterance_frames += 1
-		if rms >= gate * 0.65:
+		if rms >= quiet_gate:
 			_voiced_frames += 1
 			_quiet_frames = 0
 		else:
@@ -374,6 +491,9 @@ func _reset_recognition() -> void:
 
 func _start_worker() -> void:
 	_worker_problem = ""
+	_worker_candidates.clear()
+	_worker_next = 0
+	_worker_restarted = false
 	var python_relative := "venv/Scripts/python.exe" if OS.get_name() == "Windows" else "venv/bin/python"
 	var bundled_relative := "dictum-voice/dictum-voice"
 	if OS.get_name() == "Windows":
@@ -395,26 +515,38 @@ func _start_worker() -> void:
 		var model := root.path_join(MODEL)
 		if not FileAccess.file_exists(model.path_join("am/final.mdl")):
 			continue
-		var args := PackedStringArray()
-		if not FileAccess.file_exists(executable):
-			if not FileAccess.file_exists(python) or not FileAccess.file_exists(worker_script):
-				continue
-			executable = python
-			args.append_array(["-B", worker_script])
+		if FileAccess.file_exists(executable):
+			var native := {"path": executable, "args": PackedStringArray(), "model": model}
+			if native not in _worker_candidates:
+				_worker_candidates.append(native)
+		if FileAccess.file_exists(python) and FileAccess.file_exists(worker_script):
+			var development := {"path": python, "args": PackedStringArray(["-B", worker_script]), "model": model}
+			if development not in _worker_candidates:
+				_worker_candidates.append(development)
+	if _worker_candidates.is_empty():
+		_worker_problem = "Vosk FR introuvable. Gardez voice_runtime à côté du jeu."
+		return
+	_launch_worker("Impossible de démarrer la reconnaissance vocale.")
+
+func _launch_worker(failure: String) -> void:
+	while _worker_next < _worker_candidates.size():
+		var candidate := _worker_candidates[_worker_next]
+		_worker_next += 1
 		_worker = PacketPeerUDP.new()
 		if _worker.bind(0, "127.0.0.1", 131072) != OK:
 			_worker = null
-			_worker_problem = "Service vocal indisponible"
+			_worker_problem = "Connexion locale au service vocal indisponible."
 			return
-		args.append_array(["--model", model, "--owner-port", str(_worker.get_local_port())])
-		_worker_pid = OS.create_process(executable, args, false)
-		if _worker_pid < 0:
-			_stop_worker()
-			_worker_problem = "Service vocal indisponible"
+		var args: PackedStringArray = candidate.args.duplicate()
+		args.append_array(["--model", candidate.model, "--owner-port", str(_worker.get_local_port())])
+		_worker_pid = OS.create_process(candidate.path, args, false)
+		if _worker_pid > 0:
+			_worker_started = Time.get_ticks_msec()
+			_worker_last_ping = 0
+			_worker_problem = ""
 			return
-		_worker_started = Time.get_ticks_msec()
-		return
-	_worker_problem = "Vosk FR à installer"
+		_stop_worker()
+	_worker_problem = failure
 
 func _stop_worker() -> void:
 	if _worker != null:
@@ -431,6 +563,13 @@ func _worker_audio(serial: int, pcm: PackedByteArray) -> void:
 	var data := PackedByteArray([65, 0, 0, 0, 0])
 	data.encode_u32(1, serial)
 	data.append_array(pcm)
+	if _recognition_gain > 1.0:
+		var peak := 1
+		for i in range(5, data.size(), 2):
+			peak = maxi(peak, absi(data.decode_s16(i)))
+		var safe_gain := minf(_recognition_gain, 32767.0 / peak)
+		for i in range(5, data.size(), 2):
+			data.encode_s16(i, roundi(data.decode_s16(i) * safe_gain))
 	_worker.put_packet(data)
 
 func _poll_worker(now: int) -> void:
@@ -449,13 +588,16 @@ func _poll_worker(now: int) -> void:
 				_worker_port = port
 				_worker.set_dest_address("127.0.0.1", port)
 			elif message.get("kind") == "error":
-				_worker_failed("Modèle Vosk FR indisponible")
+				_worker_failed("Modèle Vosk FR illisible. Vérifiez le dossier voice_runtime.")
 				return
 			elif _worker_port > 0:
 				_handle_recognition(message, now)
-	if not OS.is_process_running(_worker_pid) or (_worker_port == 0 and (
-		now - _worker_started > 15000)) or (_worker_port > 0 and now - _worker_last_seen > 6500):
-		_worker_failed("Service vocal interrompu")
+	var worker_exited := not OS.is_process_running(_worker_pid)
+	if worker_exited:
+		_worker_pid = -1
+	if worker_exited or (_worker_port == 0 and now - _worker_started > 15000) or (
+			_worker_port > 0 and now - _worker_last_seen > 6500):
+		_worker_failed("Service vocal interrompu. Relancez le jeu ou vérifiez voice_runtime.")
 		return
 	if _worker_port > 0 and now - _worker_last_ping > 2000:
 		_worker.put_packet(PackedByteArray([80]))
@@ -463,6 +605,7 @@ func _poll_worker(now: int) -> void:
 	for serial: int in _pending.keys():
 		if now >= _pending[serial]:
 			_pending.erase(serial)
+			feedback.emit("La reconnaissance n’a pas répondu. Réessayez.")
 
 func _handle_recognition(message: Dictionary, now: int) -> void:
 	var kind: Variant = message.get("kind")
@@ -473,10 +616,16 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 		return
 	var expires: int = _pending[serial]
 	_pending.erase(serial)
-	if kind != "command" or now >= expires:
+	if now >= expires:
+		return
+	if kind == "rejected":
+		feedback.emit("Sort non reconnu. Prononcez son nom complet.")
 		return
 	var spell := int(message.get("spell", -1))
-	if spell < 0 or spell >= WORDS.size() or spell not in _kit:
+	if spell < 0 or spell >= WORDS.size():
+		return
+	if spell not in _kit:
+		feedback.emit("%s ne fait pas partie de votre kit." % WORDS[spell])
 		return
 	if spell == _last_spell and now - _last_spell_at < SAME_WORD_INTERVAL_MS:
 		return
@@ -485,10 +634,12 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	recognized.emit(spell, WORDS[spell])
 
 func _worker_failed(message: String) -> void:
+	if _worker_port > 0 and not _worker_restarted:
+		_worker_restarted = true
+		_worker_next -= 1
 	_stop_worker()
 	_reset_recognition()
-	_worker_problem = message
-	_refresh_capture()
+	_launch_worker(message)
 
 func _make_peer(pos: Vector3) -> ChatPeer:
 	var peer := ChatPeer.new()
@@ -577,7 +728,14 @@ func _update_status(now: int) -> void:
 	elif _recognition_enabled and _worker_port == 0:
 		status = "Chargement de Vosk FR"
 	elif _recognition_enabled and (_auto_listen or _held):
-		status = "Écoute des sorts"
+		if _utterance >= 0:
+			status = "Parole détectée"
+		elif not _pending.is_empty():
+			status = "Reconnaissance du sort…"
+		elif _auto_listen and _wait_for_quiet:
+			status = "Signal continu. Calibrez le micro ou réduisez la sensibilité."
+		else:
+			status = "Écoute automatique" if _auto_listen else "Écoute des sorts"
 	elif _recognition_enabled:
 		status = "Prêt à incanter"
 	elif _chat_enabled:

@@ -1,4 +1,4 @@
-"""Install DICTUM's French voice recognition runtime on the current platform."""
+"""Install Il Cono del Sol's French voice recognition runtime on the current platform."""
 
 import argparse
 import hashlib
@@ -19,13 +19,15 @@ MODEL_SHA256 = "cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad
 
 
 def user_runtime():
+    engine = "Godot"
     if sys.platform == "win32":
         data = Path(os.environ["APPDATA"])
     elif sys.platform == "darwin":
         data = Path.home() / "Library" / "Application Support"
     else:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return data / "Godot" / "app_userdata" / "DICTUM" / "voice_runtime"
+        engine = "godot"
+    return data / engine / "app_userdata" / "Il Cono del Sol" / "voice_runtime"
 
 
 def prepare_model(runtime, supplied_archive):
@@ -114,18 +116,18 @@ def install(args):
             ], check=True)
         copy_bundle_licenses(python, runtime)
         print(f"Pour distribuer le runtime, copiez dictum-voice/, {MODEL}/ et les licences.")
-    print(f"Voix DICTUM installée dans {runtime}")
+    print(f"Voix d’Il Cono del Sol installée dans {runtime}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--runtime", type=Path, help="dossier d’installation personnalisé")
-    destination.add_argument("--user", action="store_true", help="installation pour le profil DICTUM")
+    destination.add_argument("--user", action="store_true", help="installation pour le profil Il Cono del Sol")
     parser.add_argument("--model-zip", type=Path, help="archive officielle Vosk déjà disponible")
     parser.add_argument("--wheelhouse", type=Path, help="roues Python préchargées pour installation hors ligne")
     parser.add_argument("--bundle", action="store_true", help="construire un auxiliaire autonome pour la plateforme courante")
     try:
         install(parser.parse_args())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        parser.exit(1, f"Installation voix DICTUM interrompue : {error}\n")
+        parser.exit(1, f"Installation voix interrompue : {error}\n")

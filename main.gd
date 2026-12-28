@@ -5,7 +5,7 @@ const Arena=preload("res://world/arena.gd")
 const Simulation=preload("res://sim/sim.gd")
 const Powers=preload("res://art/powers.gd")
 const Interface=preload("res://ui/interface.gd")
-const DEFAULT_KIT=[0,1,2,4,13]
+const DEFAULT_KIT=Simulation.DEFAULT_KIT
 const PORT=27461
 const MATCH_SECONDS=360.
 var net=Session.new()
@@ -19,7 +19,7 @@ var solo=false
 var playing=false
 var mine=1
 var kit=DEFAULT_KIT.duplicate()
-var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":0,"chat":false,"talk":true,"device":"Default","fullscreen":false}
+var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","fullscreen":false}
 var address="127.0.0.1"
 var code=""
 var port=PORT
@@ -30,6 +30,16 @@ var personal={}
 var scores={}
 var muted={}
 var jump=false
+var fist_held=false
+var fist_tap=false
+var result_line=""
+var result_end=0
+var result_color=Color.WHITE
+var focus_id=0
+var focus_end=0
+var taken=""
+var taken_end=0
+var damage_numbers=[]
 var dash=false
 var cast=-1
 var tick=0
@@ -44,7 +54,7 @@ var selection=0
 
 func _ready():
 	var config=ConfigFile.new()
-	if config.load("user://dictum.cfg")==OK:
+	if config.load("user://il_cono_del_sol.cfg")==OK:
 		for k in cfg:
 			var v=config.get_value("profil",k,cfg[k])
 			if typeof(v)==typeof(cfg[k]):cfg[k]=v
@@ -80,6 +90,9 @@ func _ready():
 	net.effect.connect(event)
 	net.speech.connect(voice.receive)
 	voice.packet.connect(net.send_voice)
+	voice.feedback.connect(func(message):
+		word=message
+		word_end=Time.get_ticks_msec()+2200)
 	voice.recognized.connect(func(id,text):
 		word=text
 		word_end=Time.get_ticks_msec()+2500
@@ -91,7 +104,7 @@ func save():
 	var file=ConfigFile.new()
 	for k in cfg:file.set_value("profil",k,cfg[k])
 	file.set_value("profil","kit",kit)
-	file.save("user://dictum.cfg")
+	file.save("user://il_cono_del_sol.cfg")
 
 func notify(msg):
 	toast=msg
@@ -116,11 +129,18 @@ func lobby_change():
 
 func mic():
 	var active=screen in ["game","settings"]
-	voice.configure(kit,cfg.device,cfg.sens,cfg.voice==2,playing and !solo and cfg.chat,active and cfg.voice>0,cfg.volume)
+	# Le banc d’essai comprend les quinze mots et ne lance aucun sort.
+	var vocabulary=range(15) if screen=="settings" else kit
+	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and !solo and cfg.chat,active and cfg.voice>0,cfg.volume)
 	voice.set_transmit(cfg.talk and screen=="game")
 
 func go(dest):
+	if screen=="settings":voice.cancel_calibration()
 	screen=dest
+	word=""
+	word_end=0
+	fist_tap=false
+	fist_held=false
 	jump=false
 	dash=false
 	cast=-1
@@ -174,6 +194,10 @@ func begin(training):
 	flash=0
 	marker=0
 	feed.clear()
+	damage_numbers.clear()
+	focus_end=0
+	result_end=0
+	taken_end=0
 	word=""
 	toast=""
 	if solo or net.hosting:
@@ -185,11 +209,15 @@ func begin(training):
 		if solo:
 			sim.fx.connect(event)
 			sim.players[1].ult=100.
+			sim.bots_active=false
 		else:sim.fx.connect(net.send_fx)
 	playing=true
 	for id in muted:voice.mute(id,muted[id])
 	go("game")
-	if solo:notify("1 à 4   /   Sorts      F   /   Ultime      T   /   Suspendre les bots      Échap   /   Commandes")
+	if solo:
+		var tutorial=["1 à 4  /  Sorts     F  /  Ultime","Maintiens V et dis « %s »"%Powers.NAMES[kit[0]],"Dis « %s » en visant le mannequin"%Powers.NAMES[kit[0]]]
+		notify(tutorial[cfg.voice]+"     •     Clic gauche pour frapper")
+		toast_end=Time.get_ticks_msec()+5000
 
 func finish():
 	if !playing:return
@@ -210,16 +238,55 @@ func receive(s,personal_data):
 	personal=personal_data
 	if !solo and !net.hosting:remaining=s.time
 
+func combat_line(msg,col,duration=1100):
+	result_line=msg
+	result_color=col
+	result_end=Time.get_ticks_msec()+duration
+
 func event(e):
 	if !playing:return
 	arena.effect(e)
+	var now=Time.get_ticks_msec()
+	var spell=Powers.NAMES[e.spell] if e.spell>=0 else ""
+	var color=Color(Powers.COLORS[e.spell]) if e.spell>=0 else Interface.W
 	match e.kind:
-		"deny":
-			if e.id==mine:notify(e.msg)
-		"warn":notify(nick(e.id)+"   /   "+Powers.NAMES[e.spell].to_upper())
+		"deny","miss":
+			if e.id==mine:combat_line(spell+"   /   "+e.msg,Interface.GOLD)
+		"warn":notify(nick(e.id)+"   /   "+spell.to_upper())
+		"shot":
+			if e.id==mine:combat_line(spell+"   /   En vol",color,800)
+		"cast","impact":
+			if e.id!=mine or e.spell<0:return
+			if e.target!=0 and e.target!=mine:
+				focus_id=e.target
+				focus_end=now+1950
+			if e.target==mine and e.spell in [0,1,3,5,6,8]:
+				combat_line(spell+"   /   Renvoyé !",Interface.HOT)
+			elif e.spell==0 and e.target!=0 and e.value>0:
+				combat_line("Attiré   /   Frappe !",color,roundi(e.value*1000))
+			elif e.spell==1 and e.target!=0 and e.value>0:
+				combat_line("Paralysie   /   Étourdi",color,roundi(e.value*1000))
+			elif e.msg=="Double dissipé":
+				combat_line("Double dissipé",Interface.W)
+				focus_end=0
+			else:
+				combat_line(spell+"   /   "+Powers.STATUS[e.spell],color)
 		"hit":
-			if e.target==mine:flash=.6
-			elif e.id==mine:marker=.24
+			if e.value<=0:
+				if e.id==mine:combat_line(e.msg,Interface.W)
+				return
+			var amount=str(snappedf(e.value,.1)).replace(".",",")
+			if e.target==mine:
+				flash=.6
+				taken="−"+amount+" PV   /   "+e.msg
+				taken_end=now+1600
+			elif e.id==mine:
+				marker=.24
+				focus_id=e.target
+				focus_end=now+1950
+				# Les PV proviennent exclusivement du simulateur, après pacte et plafonnement.
+				damage_numbers.push_front([amount,e.msg,now])
+				if damage_numbers.size()>3:damage_numbers.pop_back()
 		"kill":
 			feed.push_front([nick(e.id)+"   ×   "+nick(e.target),Time.get_ticks_msec()+3800])
 			if feed.size()>4:feed.pop_back()
@@ -235,16 +302,20 @@ func _input(e):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 			save()
 	if screen!="game":return
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
+		fist_held=e.pressed
+		if e.pressed:fist_tap=true
 	if e is InputEventMouseMotion:
 		aim-=e.relative*(.00045+cfg.speed*.0038)
 		aim.x=wrapf(aim.x,-PI,PI)
 		aim.y=clampf(aim.y,-1.52,1.52)
 	if e is InputEventKey and e.pressed and !e.echo:
-		if e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
+		if cfg.voice==0 and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
 		match e.keycode:
 			KEY_SPACE:jump=true
 			KEY_E:dash=true
-			KEY_F:cast=kit[4]
+			KEY_F:
+				if cfg.voice==0:cast=kit[4]
 			KEY_M:
 				cfg.talk=!cfg.talk
 				mic()
@@ -265,8 +336,9 @@ func controls():
 	if f:
 		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
 		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
-	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
+	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
 	cast=-1
+	fist_tap=false
 	jump=false
 	dash=false
 	return data

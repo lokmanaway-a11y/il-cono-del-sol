@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and stage the dependency-free DICTUM speech worker for Linux and Windows."""
+"""Build and stage the dependency-free Il Cono del Sol speech worker for Linux and Windows."""
 
 import argparse
 import hashlib

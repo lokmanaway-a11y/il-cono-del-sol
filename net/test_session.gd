@@ -66,6 +66,9 @@ func _host() -> void:
 	var cast_count := 0
 	var jump_count := 0
 	var dash_count := 0
+	var a_presses := 0
+	var a_held := false
+	var b_punch_frames := 0
 	var moved := false
 	var emitted := false
 	var end_at := Time.get_ticks_msec() + 1800
@@ -77,21 +80,28 @@ func _host() -> void:
 		jump_count += int(first.jump)
 		dash_count += int(first.dash)
 		moved = moved or (first.move.y < -0.49 and first.punch)
+		a_presses += int(first.punch and not a_held)
+		a_held = first.punch
+		b_punch_frames += int(second.punch)
 		_check(second.cast == -1 and not second.dash and second.move == Vector2.ZERO, "entrée invalide rejetée")
 		_publish(id_a, id_b)
 		if not emitted and private_frames >= 3:
 			emitted = true
 			session.send_fx(_event("deny", id_a, "Accès individuel A"))
 			session.send_fx(_event("deny", 1, "Accès individuel hôte"))
-			session.send_fx(_event("kill", id_a, "Point public"))
 			session.send_voice(PackedByteArray([31]))
 		await create_timer(0.05).timeout
 	_check(moved, "mouvement et coup continus reçus")
+	_check(a_presses == 2, "le maintien et le clic bref donnent deux appuis reçus (reçu %d)" % a_presses)
+	_check(b_punch_frames == 1, "un appui bref perdu est rejoué une fois au relâchement")
 	_check(cast_count == 1 and jump_count == 1 and dash_count == 1, "impulsions répétées dédupliquées")
 	_check(session.take_inputs()[id_a].move == Vector2.ZERO, "arrêt après perte prolongée d’entrées")
 	_check(heard.get(id_a) == PackedByteArray([41]), "voix de A reçue par l’hôte")
 	_check(heard.get(id_b) == PackedByteArray([51]), "voix de B attribuée par l’hôte")
-	_check(events.size() == 2 and events[0].msg == "Accès individuel hôte", "événement A opaque à l’hôte local")
+	_check(events.size() == 1 and events[0].msg == "Accès individuel hôte", "événement A opaque à l’hôte local")
+	# Les derniers effets et le classement doivent arriver dans le même ordre.
+	for event: Dictionary in _public_effects(id_a):
+		session.send_fx(event)
 	session.finish({id_a: {"kills": 2, "deaths": 1, "cd": [9.0]}, id_b: {"kills": 1, "deaths": 2}})
 	_check(scores[id_a].kills == 2 and not scores[id_a].has("cd"), "score public final")
 	_check(session.rematch() and session.kits.is_empty(), "rejouer réinitialise les kits")
@@ -101,7 +111,7 @@ func _host() -> void:
 	_check(session.launch() and starts == 2, "lancement du deuxième tour")
 	await create_timer(0.18).timeout
 	var newest: Dictionary = session.take_inputs()
-	_check(newest[id_b].move == Vector2.ZERO, "ancien numéro de partie rejeté")
+	_check(newest[id_b].move == Vector2.ZERO and not newest[id_b].punch, "ancien numéro de partie rejeté")
 	await _until(func() -> bool: return exits.has(id_a), "déconnexion de A signalée")
 	_check(not session.roster.has(id_a) and not session.kits.has(id_a), "déconnexion nettoyée")
 	await create_timer(0.35).timeout
@@ -127,7 +137,7 @@ func _client() -> void:
 		return
 	if is_a:
 		# Le premier envoi est omis pour simuler sa perte. Les suivants portent les mêmes fronts.
-		session._send_ticks = {"serial": 1, "jump": 1, "dash": 1, "cast": 1, "spell": 4}
+		session._send_ticks = {"serial": 1, "jump": 1, "dash": 1, "cast": 1, "punch": 0, "spell": 4}
 		session.send_voice(PackedByteArray([41]))
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
 		input.move = Vector2(0, -0.5)
@@ -135,15 +145,32 @@ func _client() -> void:
 		for _index in range(12):
 			session.send_input(input)
 			await create_timer(0.024).timeout
+		input = Session.IDLE_INPUT.duplicate()
+		session.send_input(input)
+		await create_timer(0.13).timeout
+		input.punch = true
+		session.send_input(input)
+		input.punch = false
+		session.send_input(input)
+		for _index in range(8):
+			await create_timer(0.024).timeout
+			session.send_input(input)
 	else:
 		var spoof := Wire.voice(session._epoch, _id_named("Ariane"), PackedByteArray([51]))
 		session._send(1, spoof, Session.CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
 		input.cast = 4
+		# Le vrai paquet d’appui est omis. Seuls le relâchement et ses répétitions parviennent à l’hôte.
+		session._send_ticks.serial = 1
+		session._send_ticks.punch = 1
+		session._punch_down = true
 		session.send_input(input)
 		input.move = Vector2.ONE
-		var ticks := {"serial": 2, "jump": 0, "dash": 2, "cast": 0, "spell": -1}
+		var ticks := {"serial": 3, "jump": 0, "dash": 3, "cast": 0, "punch": 0, "spell": -1}
 		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		for _index in range(6):
+			await create_timer(0.024).timeout
+			session.send_input(Session.IDLE_INPUT)
 	if not await _until(func() -> bool: return replays == 1, "résultats puis retour reçus"):
 		return
 	_check(not scores.is_empty() and scores[_id_named("Ariane")].kills == 2, "scores reçus")
@@ -153,8 +180,8 @@ func _client() -> void:
 	var other := _id_named("Basile" if is_a else "Ariane")
 	_check(heard.get(other) == PackedByteArray([51 if is_a else 41]), "voix relayée avec l’ID authentifié")
 	_check(not heard.has(session.mine), "la voix propre ne revient pas")
-	_check(events.size() == (2 if is_a else 1), "refus réservé au lanceur")
-	_check(events.back().kind == "kill" and events.back().msg == "Point public", "effet public reçu")
+	var public_events := _public_effects(_id_named("Ariane"))
+	_check(events.slice(int(is_a)) == public_events, "effets publics complets et ordonnés avant le classement")
 	if is_a:
 		_check(events[0].kind == "deny" and events[0].msg == "Accès individuel A", "message privé complet")
 	_check(session.ready_up(kit, skin), "prêt pour rejouer")
@@ -165,7 +192,7 @@ func _client() -> void:
 	else:
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
 		input.move = Vector2(1, 0)
-		var ticks := {"serial": 500, "jump": 0, "dash": 0, "cast": 0, "spell": -1}
+		var ticks := {"serial": 500, "jump": 0, "dash": 0, "cast": 0, "punch": 500, "spell": -1}
 		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
 		await _until(func() -> bool: return exits.has(other), "départ du joueur vu par le second client")
 		await _until(func() -> bool: return session.phase == "idle", "fermeture de l’hôte signalée")
@@ -254,6 +281,18 @@ func _private(value: float) -> Dictionary:
 
 func _event(kind: String, id: int, message: String) -> Dictionary:
 	return {"kind": kind, "id": id, "msg": message}
+
+func _public_effects(source: int) -> Array[Dictionary]:
+	var origin := Vector3(1, 2, 3)
+	var point := Vector3(1, 2, -15)
+	return [
+		{"kind": "shot", "id": source, "target": 0, "spell": 6, "a": origin, "b": Vector3(1, 2, -17), "value": 24.0, "msg": ""},
+		{"kind": "impact", "id": source, "target": 1, "spell": 6, "a": origin, "b": point, "value": 0.0, "msg": ""},
+		{"kind": "hit", "id": source, "target": 1, "spell": 6, "a": origin, "b": point, "value": 14.25, "msg": "Inversion"},
+		{"kind": "miss", "id": source, "target": 0, "spell": 6, "a": origin, "b": point, "value": 0.0, "msg": "Tir arrêté par un mur"},
+		{"kind": "punch", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.5, "msg": ""},
+		{"kind": "kill", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.0, "msg": "Point public"},
+	]
 
 func _id_named(nick: String) -> int:
 	for id: int in session.roster:

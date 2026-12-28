@@ -1,6 +1,6 @@
-# Voix DICTUM
+# Voix d’Il Cono del Sol
 
-DICTUM attend le nom français d’un sort du kit. Choisissez l’écoute automatique ou maintenez la touche d’incantation pendant le nom complet et relâchez-la ensuite. Pour calibrer le seuil d’écoute, lancez le calibrage et restez silencieux environ 1,4 seconde. Ajustez la sensibilité si le micro répond à la pièce ou peine à capter la voix. Le casque évite que les haut-parleurs soient repris par le micro.
+En partie, l’écoute automatique lance le sort du kit dès que vous prononcez son nom complet. En mode manuel, maintenez V en parlant, puis relâchez la touche. Dans Réglages, parlez pour vérifier la jauge et essayez l’un des quinze sorts. Le résultat s’affiche à l’écran. Pour calibrer le seuil d’écoute, restez silencieux environ 1,4 seconde. Si la jauge reste vide quand vous parlez, sélectionnez l’entrée utilisée et vérifiez son volume et les autorisations micro du système. Sous Windows, l’autorisation des applications de bureau se trouve dans les réglages de confidentialité du microphone. Le casque évite que les haut-parleurs soient repris par le micro.
 
 ## Installer Vosk
 
@@ -14,7 +14,7 @@ Depuis le dossier `voice/`, pour l’éditeur ou le jeu exporté sur le même co
 | macOS | `./setup_voice.sh --user` | Apple Silicon et Intel via Vosk 0.3.44 universal2 |
 | Windows | `setup_voice.cmd --user` | x86-64 |
 
-Le terminal indique le dossier d’installation. Relancez DICTUM ou désactivez puis réactivez l’incantation pour démarrer Vosk. Autorisez DICTUM à utiliser le micro si le système l’exige. Sans `--user`, la copie de développement vit dans `voice/.runtime`. L’option `--model-zip` accepte l’archive officielle préchargée. Ajoutez `--wheelhouse` avec les roues et dépendances locales pour installer sans réseau.
+Le terminal indique le dossier d’installation. Relancez Il Cono del Sol ou désactivez puis réactivez l’incantation pour démarrer Vosk. Autorisez le jeu à utiliser le micro si le système l’exige. Sans `--user`, la copie de développement vit dans `voice/.runtime`. L’option `--model-zip` accepte l’archive officielle préchargée. Ajoutez `--wheelhouse` avec les roues et dépendances locales pour installer sans réseau.
 
 ## Distribuer un exécutable avec la voix
 
@@ -22,7 +22,7 @@ Construisez sur chaque plateforme destinataire avec `setup_voice.sh --runtime ch
 
 ## Fonctionnement
 
-Le moteur analyse les quinze noms avec une grammaire qui accepte le rejet. Le jeu filtre les propositions par kit et ne retient qu’une commande par énoncé. Un délai de 650 ms bloque une répétition du même sort. En écoute automatique, la détection attend environ 280 ms de calme avant de conclure. Le relâchement en mode poussé conclut l’énoncé en cours. Les groupes de mots d’un sort, tels que « Rupture spatiale », se disent d’une traite. Un accent ou un micro différent peut changer les résultats.
+Le moteur analyse les quinze noms avec une grammaire qui accepte le rejet. Le jeu filtre les propositions par kit pendant la partie et ne retient qu’une commande par énoncé. Un délai de 650 ms bloque une répétition du même sort. En écoute automatique, la détection attend environ 240 ms de calme avant de conclure. Le relâchement en mode manuel conclut l’énoncé en cours. Prononcez les noms composés d’une traite, comme « Rupture spatiale ». Le niveau du micro, le bruit ambiant et la prononciation influencent la reconnaissance.
 
 L’audio des incantations va au processus Vosk via un socket `127.0.0.1`. Aucun WAV ni historique de transcription n’est conservé. Le chat peut être utilisé indépendamment. Il transmet à la partie des trames mono IMA ADPCM de 40 ms et 326 octets, environ 8,2 ko/s quand une personne parle, hors en-têtes réseau. La coupure d’émission garde l’écoute. Chaque joueur peut être mis en sourdine et la proximité règle son volume. Le module n’inclut pas d’annulation d’écho.
 
@@ -36,6 +36,8 @@ DICTUM_VOICE_DIR=/chemin/voice_runtime DICTUM_VOICE_TEST_WAVS=/tmp/dictum-voice-
   godot --headless --path .. --script res://voice/verify_godot.gd
 ```
 
-Le premier test mesure le calcul Vosk sur 75 WAV synthétisés, dont des profils eSpeak français, belge et suisse, une voix de timbre différent et un mélange à 12 dB de rapport signal/bruit. Le second remplace la source micro par des WAV dans Godot et traverse le mixeur, `AudioEffectCapture`, la détection et le processus Vosk. Il vérifie aussi le calibrage, le filtrage par kit, la répétition immédiate, le format du chat et les coupures. Ces tests utilisent de l’audio synthétisé. Un test de micro physique et une campagne de locuteurs humains restent à faire.
+Le premier test mesure le calcul Vosk sur 75 WAV synthétisés, dont des profils eSpeak français, belge et suisse, une voix de timbre différent et un mélange à 12 dB de rapport signal/bruit. Le second injecte les WAV à travers le mixeur, `AudioEffectCapture`, la détection et le processus Vosk. Il vérifie aussi la capture de signaux faibles, le calibrage, le filtrage par kit, la répétition immédiate, le format du chat et les coupures.
 
-Sur Linux x86-64, Vosk a reconnu 75 échantillons sur 75 et a rejeté les 13 entrées hors grammaire, dont une entrée silencieuse et du bruit seul. La médiane de calcul variait de 39 à 45 ms selon le profil. Le test Godot a reconnu les 15 commandes. Le délai entre la fin acoustique estimée et le signal du jeu était de 309 ms en médiane et 466 ms au maximum. Le délai mesuré après le relâchement de la touche était de 17 ms sur un échantillon.
+Sur Linux x86-64, Vosk a reconnu 75 échantillons synthétisés sur 75 et a rejeté 13 entrées hors grammaire, dont une entrée silencieuse et du bruit seul. La médiane de calcul variait de 39 à 45 ms selon le profil. `AudioStreamMicrophone` a également reconnu les commandes synthétisées via une entrée système PulseAudio virtuelle, avec des signaux atténués de 24 dB, un signal sur le seul canal droit et un signal stéréo avec des canaux en opposition de phase. Le micro physique et la capture Windows native restent à vérifier.
+
+Le test de bout en bout avec le mixeur Godot a reconnu les 15 échantillons français et les 5 échantillons atténués de 24 dB. La reconnaissance automatique a pris 299 ms en médiane et 325 ms au maximum entre la fin acoustique estimée et le signal du jeu. Les séries belge et suisse synthétisées donnent entre 14 et 15 commandes reconnues sur 15 selon l’essai. « Paralysie » a fait l’objet de rejets intermittents. Les mesures sur ces voix de synthèse ne couvrent que les prononciations échantillonnées.

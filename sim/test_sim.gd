@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Sim = preload("res://sim/sim.gd")
+const Spells = preload("res://sim/spells.gd")
 
 var sim: Sim
 var arena: Node3D
@@ -23,15 +24,17 @@ func _run() -> void:
 	await _movement()
 	await _first_three()
 	await _regular_spells()
+	await _skillshots()
 	await _ultimates()
 	await _kills_and_training()
+	await _training_powers()
 	await _pacts()
 	if failures.is_empty():
-		print("DICTUM simulation : %d vérifications réussies." % checks)
+		print("Il Cono del Sol · Simulation : %d vérifications réussies." % checks)
 	else:
 		for failure in failures:
 			printerr("ÉCHEC : ", failure)
-		printerr("DICTUM simulation : %d échecs sur %d vérifications." % [failures.size(), checks])
+		printerr("Il Cono del Sol · Simulation : %d échecs sur %d vérifications." % [failures.size(), checks])
 	quit(failures.size())
 
 func _box(at: Vector3, size: Vector3) -> StaticBody3D:
@@ -103,17 +106,46 @@ func _movement() -> void:
 	_expect(player.charge == 0.0 and _has_effect("punch", -1), "Relâcher le bouton déclenche un coup")
 
 func _first_three() -> void:
-	await _setup([0, 1, 2, 4, 13], Vector3(8, 0.03, -8))
+	await _setup([0, 1, 2, 4, 13], Vector3(0, 0.03, -15))
 	var player = sim.players[1]
-	sim.place(player, Vector3(0, 0.025, -8), Vector3.ZERO)
-	await _cast(0, Vector3(0, 1.9, -15.0))
-	_expect(player.position.z < -11.9 and player.position.z > -13.0 and _has_effect("cast", 0), "Effacement se termine devant le mur")
-	await _setup([0, 1, 2, 4, 13], Vector3(0, 0.03, -6))
-	player = sim.players[1]
 	var target = sim.players[2]
-	await _cast(0, target.center(), true)
-	_expect(target.velocity.z > 8.0 and player.position.z > -0.1, "Effacement alternatif attire un joueur")
-	_expect(target.shield > 0.4, "Une forte projection active une résistance temporaire")
+	await _cast(0, target.center())
+	_expect(absf(player.position.z) < 0.01 and target.position.z < -14.9 and player.cd[0] > 0.0,
+		"Effacement tiré contre un mur ne déplace personne et paie la recharge")
+	_expect(_has_effect("miss", 0, "Obstacle") and not _has_effect("cast", 0) and not _has_effect("deny", 0),
+		"Effacement signale l’obstacle comme un tir manqué")
+	await _setup([0, 1, 2, 4, 13], Vector3(9, 0.03, -16))
+	player = sim.players[1]
+	target = sim.players[2]
+	sim.place(player, Vector3(9, 0.03, 0), Vector3.ZERO)
+	await _cast(0, target.center())
+	_expect(is_equal_approx(target.position.z, -Spells.PULL_STOP) and absf(player.position.z) < 0.01,
+		"Effacement déplace instantanément sa cible de 16 m à portée des poings")
+	_expect(is_equal_approx(target.stun, Spells.PULL_STUN) and target.shield > 1.0 and target.velocity == Vector3.ZERO,
+		"Effacement coupe l’élan et étourdit pendant 0,8 s")
+	_expect(_has_effect("cast", 0, "Attraction") and events.back().target == target.id and events.back().b.z < -15.6,
+		"Le point d’impact d’Effacement précède l’attraction")
+	player.cd[0] = 0.0
+	target.stun = 0.0
+	sim.place(target, Vector3(9, 0.03, -6), Vector3.ZERO)
+	await _cast(0, target.center())
+	_expect(target.stun > 0.25 and target.stun < 0.29, "La résistance écourte l’étourdissement d’Effacement")
+	await _setup([0, 1, 2, 4, 13], Vector3(0, 0.03, -7))
+	player = sim.players[1]
+	target = sim.players[2]
+	var barrier := _box(Vector3(0, 0.25, -3.4), Vector3(2, 0.5, 0.05))
+	await _frames(1)
+	await _cast(0, target.center())
+	_expect(_has_effect("cast", 0) and target.position.z < -3.72 and target.position.z > -4.1,
+		"La capsule attirée s’arrête contre le muret franchi par le rayon")
+	barrier.queue_free()
+	await _setup([0, 1, 2, 4, 13], Vector3(0, 0.03, -7))
+	player = sim.players[1]
+	target = sim.players[2]
+	await _cast(9, player.center(), false, 2)
+	await _cast(0, target.center())
+	_expect(_has_effect("cast", 9, "Ricochet") and target.position.z < -6.9 and player.position.z < -5.3
+		and player.stun > 0.77, "Ricochet transforme le lanceur d’Effacement en cible de l’attraction")
 	await _setup([0, 1, 2, 4, 13], Vector3(0, 0.03, -6))
 	player = sim.players[1]
 	target = sim.players[2]
@@ -136,9 +168,9 @@ func _first_three() -> void:
 	_expect(_has_effect("hit", 2, "Impact") and target.hp < 75.0, "Projection de Répulsion inflige des dégâts contre le mur")
 	await _setup([0, 1, 2, 4, 13], Vector3(9, 0.03, 0), [Vector3(0, 0.45, -5)])
 	var cube = sim.props[0]
-	await _cast(0, cube.position, true)
+	await _cast(0, cube.position)
 	await _frames(6)
-	_expect(cube.position.z > -4.6 and cube.linear_velocity.z > 5.0, "Effacement alternatif attire un cube physique")
+	_expect(cube.position.z > -4.6 and cube.linear_velocity.z > 5.0, "Effacement attire un cube physique")
 	var old: Vector3 = cube.position
 	await _frames(18)
 	_expect(cube.position.distance_to(old) > 0.4, "Le cube conserve de l’inertie après la traction")
@@ -153,12 +185,19 @@ func _regular_spells() -> void:
 	await _cast(3, target.center())
 	_expect(source.position.distance_to(old_target) < 0.13 and absf(target.position.z) < 0.10, "Permutation échange les positions")
 	_expect(source.velocity.x > 0.0 and target.velocity.x < 0.0, "Permutation conserve les vitesses de chaque joueur")
+	await _setup([3, 4, 5, 6, 13], Vector3(0, 0.03, -2.0))
+	source = sim.players[1]
+	target = sim.players[2]
 	await _cast(6, target.center())
-	_expect(target.inv > 2.0 and target.up_direction == Vector3.DOWN, "Inversion retourne la gravité sur un joueur")
-	await _frames(14)
+	_expect(_has_effect("shot", 6) and target.inv == 0.0, "Inversion doit voyager avant de retourner la gravité")
+	await _frames(5)
+	_expect(target.inv > 2.0 and target.up_direction == Vector3.DOWN, "Le projectile d’Inversion retourne la gravité sur un joueur")
+	await _frames(20)
 	_expect(target.position.y > 2.6, "La cible inversée s’élève")
-	await _cast(5, target.center())
-	_expect(target.inv == 0.0 and target.velocity.y < -10.0, "Gravité désinverse et écrase une cible en l’air")
+	var travel: float = source.eye().distance_to(target.center()) / Spells.SPEED[5]
+	await _cast(5, target.center() + target.velocity * travel)
+	await _frames(10)
+	_expect(target.inv == 0.0 and target.velocity.y < -10.0, "Le projectile de Gravité désinverse et écrase une cible en l’air")
 	await _frames(22)
 	_expect(_has_effect("hit", 5, "Impact"), "Chute forcée inflige un impact au sol")
 	await _setup([3, 4, 5, 6, 13])
@@ -170,10 +209,11 @@ func _regular_spells() -> void:
 	source = sim.players[1]
 	var cube = sim.props[0]
 	await _cast(6, cube.position)
-	await _frames(14)
+	await _frames(27)
 	_expect(cube.gravity_scale < 0.0 and cube.position.y > 1.1, "Inversion retourne la gravité du cube")
-	await _cast(5, cube.position)
-	await _frames(2)
+	travel = source.eye().distance_to(cube.position) / Spells.SPEED[5]
+	await _cast(5, cube.position + cube.linear_velocity * travel + Vector3.UP * 4.9 * travel * travel)
+	await _frames(11)
 	_expect(cube.gravity_scale > 0.0 and cube.linear_velocity.y < -8.0, "Gravité écrase le cube")
 	await _frames(188)
 	var old: Vector3 = source.position
@@ -191,13 +231,18 @@ func _regular_spells() -> void:
 	source = sim.players[1]
 	target = sim.players[2]
 	await _cast(7, target.eye(), true)
-	await _cast(0, target.eye())
-	_expect(source.anchor > 2.4 and _has_effect("deny", 0, "Déplacement bloqué par Ancrage"), "Ancrage personnel empêche Effacement")
-	source.cd[7] = 0.0
+	await _cast(0, target.center())
+	_expect(source.anchor > 2.4 and target.position.z > -1.6 and _has_effect("cast", 0),
+		"Ancrage personnel laisse le lanceur attirer une cible")
+	await _setup([7, 8, 9, 0, 13])
+	source = sim.players[1]
+	target = sim.players[2]
 	await _cast(7, target.center())
-	await _cast(0, target.center(), true)
-	_expect(target.anchor > 1.4 and target.velocity.length() < 0.08, "Ancrage peut bloquer la traction d’un adversaire")
+	await _cast(0, target.center())
+	_expect(target.anchor > 1.4 and target.position.z < -4.9 and _has_effect("miss", 0, "Cible ancrée"),
+		"Ancrage bloque l’attraction sur un adversaire et Effacement passe en recharge")
 	await _cast(8, target.center())
+	await _frames(8)
 	await _cast(2, source.eye(), false, 2)
 	_expect(target.silence > 0.55 and _has_effect("deny", 2, "Sous Silence"), "Silence empêche l’incantation")
 	await _setup([0, 4, 10, 11, 13], Vector3(0, 0.03, -5))
@@ -211,12 +256,94 @@ func _regular_spells() -> void:
 	_expect(sim.snapshot().clones[0].pos.distance_to(clone_start) > 0.75, "Le double rejoue sa trajectoire enregistrée")
 	sim.place(source, Vector3(0, 0.03, 1), Vector3.ZERO)
 	await _cast(11, target.center())
-	_expect(target.hp < 100.0 and absf(target.velocity.z) < 0.3, "Compression peut se centrer sur la cible directement visée")
+	_expect(target.hp < 100.0 and target.velocity.z > 0.0, "Compression se centre au point précis touché par le rayon")
 	source.cd[11] = 0.0
 	sim.place(target, Vector3(1.7, 0.03, -5), Vector3.ZERO)
 	await _frames(1)
 	await _cast(11, Vector3(0, 0.01, -8))
 	_expect(target.velocity.z < -4.0 and target.hp < 100.0, "Compression attire les adversaires au point visé")
+
+func _skillshots() -> void:
+	await _setup([0, 1, 2, 3, 13], Vector3(0, 0.03, -6))
+	var source = sim.players[1]
+	var target = sim.players[2]
+	for spell in [0, 1, 2, 3]:
+		await _cast(spell, source.eye() + Vector3.RIGHT * 10.0)
+		_expect(_has_effect("miss", spell) and source.cd[spell] > 0.0 and not _has_effect("cast", spell)
+			and not _has_effect("deny", spell), "Le pouvoir %d peut partir dans le vide" % spell)
+	_expect(target.hp == 100.0 and target.stun == 0.0, "Les tirs dans le vide n’affectent aucun adversaire")
+	source.cd[1] = 0.0
+	await _cast(1, target.center() + Vector3.RIGHT * 0.55)
+	_expect(target.hp == 100.0 and _has_effect("miss", 1, "Tir manqué"),
+		"Paralysie peut frôler le joueur sans correction de la visée")
+	await _setup([5, 6, 7, 8, 13], Vector3(0, 0.03, -10))
+	source = sim.players[1]
+	target = sim.players[2]
+	for spell in [5, 6, 8]:
+		await _cast(spell, source.eye() + Vector3.RIGHT * 10.0)
+		var launch: Dictionary = events.back()
+		_expect(launch.kind == "shot" and launch.spell == spell and launch.value == Spells.SPEED[spell]
+			and is_equal_approx(launch.a.distance_to(launch.b), float(Spells.RANGE[spell]))
+			and source.cd[spell] > 0.0, "Le projectile %d indique sa vitesse et sa portée au départ" % spell)
+	await _frames(55)
+	for spell in [5, 6, 8]:
+		_expect(_has_effect("miss", spell, "Tir manqué") and not _has_effect("impact", spell)
+			and not _has_effect("cast", spell), "Le projectile %d s’éteint à sa portée sans impact" % spell)
+	await _cast(7, source.eye() + Vector3.RIGHT * 10.0)
+	_expect(_has_effect("cast", 7) and source.anchor > 2.5, "Ancrage s’applique au lanceur en l’absence de cible")
+	await _setup([5, 6, 7, 8, 13], Vector3(0, 0.03, -10))
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(5, target.center())
+	await _frames(44, {2: {"move": Vector2(1, 0), "run": true}})
+	_expect(target.hp == 100.0 and _has_effect("miss", 5), "Un adversaire peut esquiver un projectile en vol")
+	await _setup([5, 6, 7, 8, 13], Vector3(2, 0.03, -9))
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(5, Vector3(0, 0.89, -9))
+	await _frames(4)
+	sim.place(target, Vector3(0, 0.03, -9), Vector3.ZERO)
+	await _frames(14)
+	_expect(is_equal_approx(target.hp, 76.0) and _has_effect("impact", 5) and events.back().target == target.id,
+		"Un adversaire qui entre dans la trajectoire après le tir est touché")
+	await _setup([5, 6, 7, 8, 13], Vector3(0, 0.03, -8))
+	source = sim.players[1]
+	target = sim.players[2]
+	var panel := _box(Vector3(0, 1.0, -3.08), Vector3(2, 2, 0.025))
+	await _frames(1)
+	await _cast(8, target.center())
+	await _frames(9)
+	_expect(target.silence == 0.0 and _has_effect("miss", 8, "Obstacle") and not _has_effect("impact", 8)
+		and absf(events.back().b.z + 3.0675) < 0.02, "Le projectile rapide ne traverse pas un obstacle mince")
+	panel.queue_free()
+	await _setup([5, 6, 7, 8, 13], Vector3(6, 0.03, -5), [Vector3(-0.62, 1.65, -2.72)])
+	source = sim.players[1]
+	var cube = sim.props[0]
+	await _cast(5, source.eye() + Vector3.FORWARD)
+	await _frames(4)
+	cube.linear_velocity = Vector3(74, 0, 0)
+	await _frames(1)
+	_expect(cube.position.x > 0.5 and _has_effect("impact", 5),
+		"Un cube qui traverse entièrement le rayon entre deux pas intercepte le projectile")
+	await _setup([5, 6, 7, 8, 13], Vector3(0, 0.03, -5))
+	source = sim.players[1]
+	target = sim.players[2]
+	await _frames(30)
+	var dummy_at: Vector3 = target.center()
+	_expect(sim.add_clone(target), "Duplication prépare un double que le projectile peut atteindre")
+	sim.place(target, Vector3(4, 0.03, -5), Vector3.ZERO)
+	await _cast(6, dummy_at)
+	await _frames(13)
+	_expect(sim.clones.is_empty() and target.inv == 0.0 and _has_effect("impact", 6)
+		and _has_effect("hit", 6, "Le double se dissipe"), "Un projectile peut toucher et dissiper un double")
+	await _setup([5, 6, 7, 8, 13], Vector3(0, 0.03, -5))
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(9, source.center(), false, 2)
+	await _cast(8, target.center())
+	await _frames(8)
+	_expect(source.silence > 2.0 and target.silence == 0.0 and _has_effect("impact", 8)
+		and _has_effect("cast", 9, "Ricochet"), "Ricochet s’applique au moment où le projectile touche")
 
 func _ultimates() -> void:
 	for spell in [12, 13, 14]:
@@ -257,10 +384,11 @@ func _kills_and_training() -> void:
 	var source = sim.players[1]
 	var aim := _aim(source.eye(), target.center(), -1)
 	aim.punch = true
-	await _frames(55, {1: aim})
+	await _frames(39, {1: aim})
+	_expect(is_equal_approx(source.charge, 1.0), "Le coup de poing atteint sa charge maximale à 0,65 s")
 	aim.punch = false
 	await _frames(1, {1: aim})
-	_expect(target.hp < more_hp - 24.0, "La charge maximale applique les dégâts du coup de poing")
+	_expect(is_equal_approx(target.hp, more_hp - Spells.PUNCH_MAX_DAMAGE), "La charge maximale applique les dégâts du coup de poing")
 	sim.place(target, Vector3(2, -10.2, 0), Vector3.DOWN)
 	await _frames(1)
 	_expect(target.deaths == 1 and source.kills == 1 and target.respawn > 2.0 and _has_effect("kill", -1), "Une chute crédite le dernier agresseur")
@@ -276,7 +404,65 @@ func _kills_and_training() -> void:
 	await _frames(240)
 	_expect(sim.snapshot().players.size() == 4 and sim.players.has(-1), "Entraînement ajoute les deux IA et le mannequin")
 	_expect(absf(sim.players[-1].position.z + 5.0) < 0.1 and sim.players[-2].position.distance_to(Vector3(6, 0.03, -5)) > 1.0,
-		"Le mannequin reste fixe et l’IA se déplace")
+		"Le mannequin reste fixe de lui-même et l’IA se déplace")
+	sim.bots_active = false
+	var dummy = sim.players[-1]
+	source = sim.players[1]
+	await _cast(0, dummy.center())
+	_expect(source.position.distance_to(dummy.position) < 1.57 and dummy.stun > 0.79,
+		"Le mannequin d’entraînement peut être attiré à portée et étourdi")
+	await _frames(1, {1: {"punch": true}})
+	await _frames(1)
+	var first_hit: float = 100.0 - dummy.hp
+	await _frames(10)
+	await _frames(1, {1: {"punch": true}})
+	await _frames(1)
+	_expect(first_hit >= Spells.PUNCH_MIN_DAMAGE and first_hit < 19.0
+		and is_equal_approx(100.0 - dummy.hp, first_hit * 2.0) and dummy.stun > 0.50,
+		"Deux directs légers consécutifs touchent pendant l’étourdissement d’Effacement")
+
+func _training_powers() -> void:
+	for spell in range(12):
+		sim.start({1: {}}, {1: [spell, 13]}, [Vector3(0, 0.03, 0), Vector3(0, 0.03, -5),
+			Vector3(6, 0.03, -5), Vector3(-6, 0.03, -5)], [], true)
+		sim.bots_active = false
+		events.clear()
+		await _frames(195 if spell == 4 else 32 if spell == 10 else 5)
+		var source = sim.players[1]
+		var dummy = sim.players[-1]
+		if spell == 4:
+			sim.place(source, Vector3(2, 0.03, 0), Vector3.ZERO)
+		await _cast(spell, dummy.center())
+		if Spells.SPEED[spell] > 0.0:
+			await _frames(14)
+		var success := false
+		match spell:
+			0:
+				success = dummy.stun > 0.7 and dummy.position.z > -1.6
+			1:
+				success = dummy.stun > 0.6 and dummy.hp == 94.0
+			2:
+				success = dummy.velocity.z < -10.0 and dummy.hp < 90.0
+			3:
+				success = absf(dummy.position.z) < 0.1 and source.position.z < -4.9
+			4:
+				success = absf(source.position.x) < 0.1
+			5:
+				success = dummy.hp == 76.0
+			6:
+				success = dummy.inverted and dummy.inv > 2.0
+			7:
+				success = dummy.anchor > 1.5
+			8:
+				success = dummy.silence > 2.0
+			9:
+				success = source.reflect > 2.0
+			10:
+				success = sim.clones.size() == 1
+			11:
+				success = dummy.hp == 92.0
+		var effect := "impact" if Spells.SPEED[spell] > 0.0 else "cast"
+		_expect(success and _has_effect(effect, spell), "Le pouvoir %d fonctionne en entraînement" % spell)
 
 func _pacts():
 	sim.start({1:{},2:{}},{1:[0,1,2,9,13],2:[1,2,3,7,12]},[Vector3(0,.1,4),Vector3(0,.1,-4)],[],false,{1:2,2:1})
@@ -294,5 +480,6 @@ func _pacts():
 	x.pact=3
 	await _frames(1,{1:{"cast":9}})
 	_expect(x.cd[9]<6.0 and x.cd[9]>5.5,"Immobile réduit la recharge")
-	await _frames(1,{1:{"pitch":-0.18,"cast":0}})
-	_expect(x.position.z<0.,"Effacement rasant le sol")
+	await _frames(1, {1: {"yaw": PI, "cast": 0}})
+	_expect(x.position.z > 3.9 and x.cd[0] > 0.0 and _has_effect("miss", 0),
+		"Effacement vers un espace vide laisse le lanceur en place")

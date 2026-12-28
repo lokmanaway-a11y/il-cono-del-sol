@@ -17,8 +17,7 @@ const TRANSPORT_LIMIT := 12
 const CHANNEL_CONTROL := 1
 const CHANNEL_STATE := 2
 const CHANNEL_VOICE := 3
-const CHANNEL_EFFECT := 4
-const CHANNEL_COUNT := 5
+const CHANNEL_COUNT := 4
 const HELLO_TIMEOUT_MS := 5000
 const CONNECT_TIMEOUT_MS := 9000
 const INPUT_TIMEOUT_MS := 350
@@ -27,7 +26,7 @@ const VOICE_BUDGET := Vector2(50.0, 5.0)
 const CONTROL_BUDGET := Vector2(8.0, 6.0)
 const ID_LIMIT := 2147483647
 const INPUT_FLAGS := ["jump", "run", "crouch", "punch", "alt", "dash"]
-const EMPTY_TICKS := {"serial": 0, "jump": 0, "dash": 0, "cast": 0, "spell": -1}
+const EMPTY_TICKS := {"serial": 0, "jump": 0, "dash": 0, "cast": 0, "punch": 0, "spell": -1}
 const IDLE_INPUT := {
 	"move": Vector2.ZERO, "yaw": 0.0, "pitch": 0.0,
 	"jump": false, "run": false, "crouch": false, "punch": false, "alt": false,
@@ -51,6 +50,7 @@ var _join_deadline := 0
 var _epoch := 0
 var _state_serial := 0
 var _send_ticks := EMPTY_TICKS.duplicate()
+var _punch_down := false
 var _inputs := {}
 var _limits := {}
 
@@ -186,6 +186,11 @@ func send_input(data: Dictionary) -> void:
 			_send_ticks[key] = 0
 			if key == "cast":
 				_send_ticks.spell = -1
+	if input.punch and not _punch_down:
+		_send_ticks.punch = _send_ticks.serial
+	elif _send_ticks.serial - int(_send_ticks.punch) >= Wire.RETRY_TICKS:
+		_send_ticks.punch = 0
+	_punch_down = input.punch
 	if hosting:
 		_apply_input(mine, input, _send_ticks)
 	else:
@@ -208,8 +213,16 @@ func take_inputs() -> Dictionary:
 			released.yaw = latest.yaw
 			released.pitch = latest.pitch
 			result[id] = released
+			saved.punch_taken = saved.ticks.punch
 		else:
-			result[id] = latest.duplicate()
+			var consumed := latest.duplicate()
+			if saved.ticks.punch > saved.punch_taken:
+				# Une prise doit distinguer le nouveau front du maintien précédent.
+				consumed.punch = not saved.punch_held
+				if consumed.punch:
+					saved.punch_taken = saved.ticks.punch
+			result[id] = consumed
+		saved.punch_held = result[id].punch
 		latest.jump = false
 		latest.dash = false
 		latest.cast = -1
@@ -243,10 +256,7 @@ func send_fx(event: Dictionary) -> void:
 		elif roster.has(source):
 			_send(source, packet, CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 		return
-	if kind == "warn" or kind == "kill":
-		_send_all(packet, CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
-	else:
-		_send_all(packet, CHANNEL_EFFECT, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+	_send_all(packet, CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 	effect.emit(event)
 
 func send_voice(bytes: PackedByteArray) -> void:
@@ -300,6 +310,10 @@ func _peer_connected(id: int) -> void:
 	var packet_peer := _peer.get_peer(id)
 	if packet_peer != null:
 		packet_peer.set_timeout(8, 2500, 8000)
+		var address := packet_peer.get_remote_address()
+		var loopback := address == "::1" or address.begins_with("127.") or address.begins_with("::ffff:127.")
+		# En boucle locale, le poll par image suffit à faire osciller le RTT et à provoquer des pertes artificielles.
+		packet_peer.throttle_configure(5000, 8, 0 if loopback else 1)
 	if hosting:
 		_pending[id] = Time.get_ticks_msec() + HELLO_TIMEOUT_MS
 	elif id == SERVER:
@@ -343,6 +357,7 @@ func _reset() -> void:
 
 func _clear_match() -> void:
 	_send_ticks = EMPTY_TICKS.duplicate()
+	_punch_down = false
 	_state_serial = 0
 	_inputs.clear()
 
@@ -428,7 +443,7 @@ func _register(source: int, values: Array) -> void:
 		_reject(source, "Identification du salon invalide.")
 		return
 	if _integer(values[1], Wire.VERSION, Wire.VERSION) == -1:
-		_reject(source, "Les versions de DICTUM sont incompatibles.")
+		_reject(source, "Les versions d’Il Cono del Sol sont incompatibles.")
 		return
 	if not values[2] is String or values[2] != _room_code:
 		_reject(source, "Code du salon incorrect.")
@@ -517,7 +532,7 @@ func _receive_host_game(kind: int, channel: int, mode: int, packet: PackedByteAr
 			if not roster.has(id):
 				players.erase(id)
 		frame.emit(parsed.state, parsed.personal)
-	elif kind == Wire.EFFECT and _is_effect_channel(channel, mode):
+	elif kind == Wire.EFFECT and channel == CHANNEL_CONTROL and mode == MultiplayerPeer.TRANSFER_MODE_RELIABLE:
 		var event := Wire.read_effect(packet, _epoch)
 		if not event.is_empty() and (event.kind != "deny" or event.id == mine):
 			effect.emit(event)
@@ -525,10 +540,6 @@ func _receive_host_game(kind: int, channel: int, mode: int, packet: PackedByteAr
 		var voice := Wire.read_voice(packet, _epoch)
 		if not voice.is_empty() and voice.id != mine and roster.has(voice.id):
 			speech.emit(voice.id, voice.bytes)
-
-func _is_effect_channel(channel: int, mode: int) -> bool:
-	return (channel == CHANNEL_CONTROL and mode == MultiplayerPeer.TRANSFER_MODE_RELIABLE) \
-		or (channel == CHANNEL_EFFECT and mode == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 
 func _validated_input(data: Dictionary) -> Dictionary:
 	var move: Variant = data.get("move")
@@ -554,13 +565,16 @@ func _validated_input(data: Dictionary) -> Dictionary:
 	return result
 
 func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
-	var saved: Dictionary = _inputs.get(source, {})
-	var previous_ticks: Dictionary = saved.get("ticks", EMPTY_TICKS)
+	var saved: Dictionary = _inputs.get(source, {
+		"data": IDLE_INPUT, "ticks": EMPTY_TICKS, "punch_taken": 0, "punch_held": false,
+	})
+	var previous_ticks: Dictionary = saved.ticks
 	if int(ticks.serial) <= int(previous_ticks.serial):
 		return
-	var previous: Dictionary = saved.get("data", IDLE_INPUT)
+	var previous: Dictionary = saved.data
 	var accepted_ticks := previous_ticks.duplicate()
 	accepted_ticks.serial = ticks.serial
+	accepted_ticks.punch = maxi(ticks.punch, previous_ticks.punch)
 	var next := data.duplicate()
 	for key: String in ["jump", "dash", "cast"]:
 		var fresh := int(ticks[key]) > int(previous_ticks[key])
@@ -571,7 +585,10 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 			next.cast = ticks.spell if fresh and kit.has(ticks.spell) else previous.cast
 		else:
 			next[key] = fresh or bool(previous[key])
-	_inputs[source] = {"data": next, "ticks": accepted_ticks, "at": Time.get_ticks_msec()}
+	saved.data = next
+	saved.ticks = accepted_ticks
+	saved.at = Time.get_ticks_msec()
+	_inputs[source] = saved
 
 func _allow(id: int, kind: int, budget: Vector2) -> bool:
 	if not _limits.has(id):

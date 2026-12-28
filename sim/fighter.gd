@@ -9,6 +9,9 @@ const CROUCH_SPEED := 3.35
 const JUMP_SPEED := 7.5
 const GRAVITY := 22.0
 const STEP_HEIGHT := 0.36
+const PUNCH_CHARGE_TIME := 0.65
+const PUNCH_MIN_DELAY := 0.15
+const PUNCH_MAX_DELAY := 0.32
 
 var id := 0
 var kit: Array = []
@@ -256,10 +259,10 @@ func _track_punch(dt: float, input: Dictionary) -> void:
 		return
 	if input.get("punch", false) and punch_delay <= 0.0:
 		charging = true
-		charge = minf(1.0, charge + dt / 0.82)
+		charge = minf(1.0, charge + dt / PUNCH_CHARGE_TIME)
 	elif charging:
 		release_charge = charge
-		punch_delay = 0.30
+		punch_delay = lerpf(PUNCH_MIN_DELAY, PUNCH_MAX_DELAY, charge)
 		charge = 0.0
 		charging = false
 

@@ -5,10 +5,11 @@ func go():
 	var game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.kit=[0,1,2,4,13]
+	game.kit=[0,1,2,5,13]
 	game.cfg.voice=0
 	game.cfg.pact=0
 	game.begin(true)
+	game.sim.bots_active=true
 	var start=Time.get_ticks_msec()
 	var death_count=0
 	var peak=0
@@ -30,5 +31,8 @@ func go():
 	print("Manche ",game.screen," morts ",death_count," temps mur (ms) ",Time.get_ticks_msec()-start," pic mesuré de nœuds ",peak)
 	var ok=game.screen=="results" and death_count>0
 	game.leave()
-	await process_frame
+	# Le mixeur rend ses références en temps réel, même avec --fixed-fps.
+	for frame in range(10):
+		await process_frame
+		OS.delay_msec(20)
 	quit(0 if ok else 1)

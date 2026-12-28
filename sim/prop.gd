@@ -1,5 +1,7 @@
 extends RigidBody3D
 
+const SIZE := 0.75
+
 var home := Vector3.ZERO
 var inv := 0.0
 var anchor := 0.0
@@ -12,7 +14,7 @@ var impact_cd := 0.0
 func _init() -> void:
 	var collider := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3.ONE * 0.75
+	box.size = Vector3.ONE * SIZE
 	collider.shape = box
 	add_child(collider)
 	collision_layer = 4

@@ -6,14 +6,23 @@ const Spells = preload("res://sim/spells.gd")
 
 var sim: Node3D
 var zones: Array[Dictionary] = []
+var projectiles: Array[Dictionary] = []
+var previous_bodies: Dictionary = {}
+var previous_clones: Dictionary = {}
 
 func clear() -> void:
 	zones.clear()
+	projectiles.clear()
+	previous_bodies.clear()
+	previous_clones.clear()
 
 func remove_owner(id: int) -> void:
 	for index in range(zones.size() - 1, -1, -1):
 		if zones[index].source == id:
 			zones.remove_at(index)
+	for index in range(projectiles.size() - 1, -1, -1):
+		if projectiles[index].source == id:
+			projectiles.remove_at(index)
 
 func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if spell < 0 or spell >= Spells.CD.size() or not player.kit.has(spell) or not sim.alive(player):
@@ -35,12 +44,16 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		return
 	player.spawn_guard = 0.0
 	var origin := player.eye()
-	var still := player.is_on_floor() and player.velocity.length() < 0.8
+	var cooldown: float = Spells.CD[spell]
+	if player.pact == 3 and player.is_on_floor() and player.velocity.length() < 0.8:
+		cooldown *= 0.78
+	if Spells.SPEED[spell] > 0.0:
+		player.cd[spell] = cooldown
+		_launch(player, spell)
+		return
 	var result: Dictionary
 	match spell:
-		0:
-			result = _pull(player) if alt else _blink(player)
-		1, 3, 5, 6, 7, 8:
+		0, 1, 3, 7:
 			result = _targeted(player, spell, alt)
 		2:
 			result = _repel(player)
@@ -59,32 +72,79 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if result.has("error"):
 		_deny(player, spell, result.error)
 		return
-	player.cd[spell] = Spells.CD[spell]
-	if player.pact == 3 and still:
-		player.cd[spell] *= 0.78
-	sim.emit_effect("cast", player.id, result.get("target", 0), spell, origin,
-		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
+	player.cd[spell] = cooldown
+	_emit_result("cast", player, spell, origin, result)
 
 func punch(player: Fighter, strength: float) -> void:
 	player.spawn_guard = 0.0
-	var range_m := lerpf(1.95, 2.65, strength)
-	var selected := _aimed(player, range_m, 0.58)
-	var target: Node3D = selected.get("body")
+	var range_m := lerpf(Spells.PUNCH_MIN_RANGE, Spells.PUNCH_MAX_RANGE, strength)
 	var origin := player.eye()
+	var selected := _trace(player, origin, origin + player.aim() * range_m)
+	if not selected.has("body") and not selected.has("clone"):
+		selected = _punch_target(player, selected, range_m)
+	var target: Node3D = selected.get("body")
 	var point: Vector3 = selected.at
-	var power := lerpf(4.1, 15.1, strength)
 	var id := 0
 	if _dispel_clone(selected, player, -1):
 		id = selected.clone.id
 	elif target is Fighter:
 		id = target.id
-		if sim.damage(target, lerpf(9.0, 27.0, strength), player.id, -1, "Coup de poing"):
+		var damage := lerpf(Spells.PUNCH_MIN_DAMAGE, Spells.PUNCH_MAX_DAMAGE, strength)
+		if sim.damage(target, damage, player.id, -1, "Coup de poing"):
 			var direction: Vector3 = (target.center() - player.center()).normalized()
-			sim.push(target, (direction + target.up_direction * (0.17 + strength * 0.23)).normalized() * power, player.id, -1)
+			var power := lerpf(0.55, 12.5, strength * strength)
+			var impulse: Vector3 = (direction + target.up_direction * strength * 0.28).normalized() * power
+			sim.push(target, impulse, player.id, -1, strength >= 0.60)
 	elif target is Prop:
+		var power := lerpf(4.1, 15.1, strength)
 		target.apply_push(player.aim() * power + Vector3.UP * power * 0.24, player.id, -1)
 		target.apply_torque_impulse(Vector3.UP.cross(player.aim()) * power * 0.14)
 	sim.emit_effect("punch", player.id, id, -1, origin, point, strength)
+
+func _launch(player: Fighter, spell: int) -> void:
+	var origin := player.eye()
+	var direction := player.aim()
+	var reach: float = Spells.RANGE[spell]
+	var speed: float = Spells.SPEED[spell]
+	projectiles.append({"source": player.id, "spell": spell, "origin": origin, "point": origin,
+		"direction": direction, "remaining": reach, "speed": speed})
+	sim.emit_effect("shot", player.id, 0, spell, origin, origin + direction * reach, speed)
+
+func advance_projectiles(dt: float) -> void:
+	for index in range(projectiles.size() - 1, -1, -1):
+		var shot := projectiles[index]
+		var player: Fighter = sim.players.get(shot.source)
+		var travel := minf(shot.remaining, shot.speed * dt)
+		var end: Vector3 = shot.point + shot.direction * travel
+		var selected := _trace_projectile(player, shot.point, end)
+		shot.remaining -= travel
+		if shot.remaining <= 0.0 or selected.has("body") or selected.has("clone") or selected.has("blocked"):
+			projectiles.remove_at(index)
+			var result := _resolve_target(player, shot.spell, selected)
+			_emit_result("impact", player, shot.spell, shot.origin, result)
+		else:
+			shot.point = end
+
+func record_projectile_positions() -> void:
+	previous_bodies.clear()
+	previous_clones.clear()
+	if projectiles.is_empty():
+		return
+	for body: Fighter in sim.players.values():
+		if sim.alive(body):
+			previous_bodies[body] = body.center()
+	for cube: Prop in sim.props:
+		previous_bodies[cube] = cube.position
+	for clone: Dictionary in sim.clones:
+		previous_clones[clone.id] = clone.pos
+
+func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, result: Dictionary) -> void:
+	var miss: String = result.get("miss", "")
+	if not miss.is_empty():
+		sim.emit_effect("miss", player.id, 0, spell, origin, result.b, 0.0, miss)
+		return
+	sim.emit_effect(kind, player.id, result.get("target", 0), spell, origin,
+		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
 
 func tick(dt: float) -> void:
 	for player: Fighter in sim.players.values():
@@ -125,118 +185,130 @@ func interrupt(player: Fighter, msg: String) -> void:
 func _deny(player: Fighter, spell: int, message: String) -> void:
 	sim.emit_effect("deny", player.id, player.id, spell, player.eye(), player.eye(), 0.0, message)
 
-func _blink(player: Fighter) -> Dictionary:
-	if player.anchor > 0.0:
-		return {"error": "Déplacement bloqué par Ancrage"}
-	var direction := player.aim()
-	# Évite que le premier millimètre de sol absorbe un élan légèrement plongeant.
-	if player.is_on_floor() and direction.dot(player.up_direction) < 0.0:
-		direction = direction.slide(player.up_direction).normalized()
-	var start := player.position
-	var hit := player.move_and_collide(direction * float(Spells.RANGE[0]), false, player.safe_margin)
-	var traveled := player.position.distance_to(start)
-	if traveled < 0.15:
-		return {"error": "Effacement bloqué"}
-	player.velocity = (player.velocity + direction * 11.5).limit_length(24.0)
-	if hit != null:
-		var normal := hit.get_normal()
-		if player.velocity.dot(normal) < 0.0:
-			player.velocity = player.velocity.slide(normal)
-	player.stagger = maxf(player.stagger, 0.24)
-	player.force_update_transform()
-	return {"b": player.eye(), "value": traveled}
-
-func _pull(player: Fighter) -> Dictionary:
-	var selected := _aimed(player, Spells.PULL_RANGE)
-	if _dispel_clone(selected, player, 0):
-		return {"b": selected.at, "target": selected.clone.id}
-	var target: Node3D = selected.get("body")
-	if target is Fighter:
-		var pair := _reflect(player, target, 0)
-		var source: Fighter = pair[0]
-		var victim: Fighter = pair[1]
-		var direction := (source.center() - victim.center()).normalized()
-		var speed := clampf(source.center().distance_to(victim.center()) * 1.9, 6.0, 21.0)
-		if not sim.push(victim, direction * speed + victim.up_direction * 1.1, source.id, 0):
-			return {"error": "La cible résiste à l’attraction"}
-		return {"b": victim.center(), "target": victim.id, "value": speed, "msg": "Attraction"}
-	if target is Prop and target.anchor <= 0.0:
-		var direction := (player.center() - target.position).normalized()
-		var speed := clampf(player.center().distance_to(target.position) * 2.05, 7.0, 22.0)
-		target.apply_push(direction * speed + Vector3.UP * 1.6, player.id, 0)
-		return {"b": target.position, "value": speed, "msg": "Attraction"}
-	return {"error": "Aucune cible à attirer"}
-
 func _targeted(player: Fighter, spell: int, alt: bool) -> Dictionary:
 	if spell == 7 and alt:
 		return _anchor(player, player)
-	var selected := _aimed(player, Spells.RANGE[spell])
+	var origin := player.eye()
+	var selected := _trace(player, origin, origin + player.aim() * float(Spells.RANGE[spell]))
+	if spell == 7 and not selected.has("body") and not selected.has("clone"):
+		return _anchor(player, player)
+	return _resolve_target(player, spell, selected)
+
+func _resolve_target(player: Fighter, spell: int, selected: Dictionary) -> Dictionary:
 	if _dispel_clone(selected, player, spell):
-		return {"b": selected.at, "target": selected.clone.id}
+		return {"b": selected.at, "msg": "Double dissipé"}
 	var target: Node3D = selected.get("body")
 	if target == null:
-		return _anchor(player, player) if spell == 7 else {"error": "Aucune cible dans la visée"}
+		return {"b": selected.at, "miss": "Obstacle" if selected.has("blocked") else "Tir manqué"}
 	var source := player
 	if target is Fighter:
 		if target.spawn_guard > 0.0:
-			return {"error": "Cible protégée"}
+			return {"b": selected.at, "miss": "Cible protégée"}
 		var pair := _reflect(source, target, spell)
 		source = pair[0]
 		target = pair[1]
+	var result: Dictionary
 	match spell:
+		0:
+			result = _pull(source, target)
 		1:
-			return _paralyze(source, target)
+			result = _paralyze(source, target)
 		3:
-			return _swap(source, target)
+			result = _swap(source, target)
 		5:
-			return _gravity(source, target)
+			result = _gravity(source, target)
 		6:
-			return _invert(source, target)
+			result = _invert(source, target)
 		7:
-			return _anchor(source, target)
+			result = _anchor(source, target)
 		8:
-			return _silence(target)
-	return {"error": "Cette cible résiste au pouvoir"}
+			result = _silence(target)
+	if result.has("error"):
+		return {"b": selected.at, "miss": result.error}
+	result.b = selected.at
+	return result
+
+func _pull(source: Fighter, target: Node3D) -> Dictionary:
+	if target.anchor > 0.0:
+		return {"error": "Cible ancrée"}
+	if target is Prop:
+		var toward := source.center() - target.position
+		var speed := clampf(toward.length() * 2.05, 7.0, 22.0)
+		target.apply_push(toward.normalized() * speed + Vector3.UP * 1.6, source.id, 0)
+		return {"value": speed, "msg": "Attraction"}
+	var victim := target as Fighter
+	var flat := (victim.position - source.position).slide(source.up_direction)
+	var offset := flat.limit_length(Spells.PULL_STOP)
+	var destination := source.position + offset
+	if victim.up_direction != source.up_direction:
+		destination += source.up_direction * victim.height()
+	var start := victim.position
+	var travel := destination - start
+	if travel.length_squared() > 0.0001:
+		victim.move_and_collide(travel, false, victim.safe_margin)
+		victim.force_update_transform()
+		if victim.position.distance_squared_to(start) < 0.0001 and flat.length() > Spells.PULL_STOP:
+			return {"error": "Attraction obstruée"}
+	victim.impact_time = 0.0
+	victim.last_attacker = source.id
+	victim.attacker_time = 5.0
+	var duration := _stun(victim, Spells.PULL_STUN, "Effacement")
+	victim.velocity = Vector3.ZERO
+	return {"target": victim.id, "value": duration, "msg": "Attraction"}
 
 func _paralyze(source: Fighter, target: Node3D) -> Dictionary:
 	if target is Prop:
 		target.lock(0.40)
 		return {"b": target.position, "value": 0.40}
-	var duration: float = sim.control(target, 0.68)
+	var duration := _stun(target, Spells.PARALYSIS_STUN, "Paralysie")
+	sim.damage(target, Spells.PARALYSIS_DAMAGE, source.id, 1, "Paralysie")
+	return {"target": target.id, "value": duration}
+
+func _stun(target: Fighter, base_duration: float, spell_name: String) -> float:
+	var duration: float = sim.control(target, base_duration)
 	target.stun = maxf(target.stun, duration)
 	target.velocity = target.up_direction * minf(0.0, target.velocity.dot(target.up_direction))
 	target.charging = false
 	target.charge = 0.0
-	interrupt(target, "Canalisation interrompue par Paralysie")
-	sim.damage(target, 6.0, source.id, 1, "Paralysie")
-	return {"b": target.center(), "target": target.id, "value": duration}
+	target.slide = 0.0
+	target.jump_buffer = 0.0
+	interrupt(target, "Canalisation interrompue par %s" % spell_name)
+	return duration
 
 func _repel(player: Fighter) -> Dictionary:
 	var from := player.eye()
 	var forward := player.aim()
 	var reach: float = Spells.RANGE[2]
 	var hit: Dictionary = sim.ray(from, from + forward * reach)
+	var result := {"b": hit.get("position", from + forward * reach), "miss": "Aucune cible dans le cône"}
+	var closest := INF
 	for entry in _around(player.center(), reach, player.id):
 		var target = entry.body
 		var delta: Vector3 = entry.point - from
-		if delta.length_squared() <= 0.001 or forward.dot(delta.normalized()) < 0.31:
+		var distance := delta.length()
+		if distance <= 0.03 or distance > reach or forward.dot(delta / distance) < 0.31:
 			continue
-		var strength := lerpf(23.0, 13.5, clampf(delta.length() / reach, 0.0, 1.0))
+		var strength := lerpf(23.0, 13.5, distance / reach)
 		if target is Prop:
+			if target.anchor > 0.0:
+				continue
 			target.apply_push((delta.normalized() + Vector3.UP * 0.26).normalized() * strength, player.id, 2)
-			continue
-		if target.spawn_guard > 0.0:
-			continue
-		var pair := _reflect(player, target, 2)
-		var source: Fighter = pair[0]
-		var victim: Fighter = pair[1]
-		var away := (victim.center() - source.center()).normalized()
-		sim.damage(victim, lerpf(16.0, 8.0, delta.length() / reach), source.id, 2, "Répulsion")
-		sim.push(victim, (away.slide(victim.up_direction).normalized() + victim.up_direction * 0.36).normalized() * strength, source.id, 2)
-	return {"b": hit.get("position", from + forward * reach), "value": reach}
+		else:
+			if target.spawn_guard > 0.0:
+				continue
+			var pair := _reflect(player, target, 2)
+			var source: Fighter = pair[0]
+			var victim: Fighter = pair[1]
+			var away := (victim.center() - source.center()).normalized()
+			sim.damage(victim, lerpf(16.0, 8.0, distance / reach), source.id, 2, "Répulsion")
+			sim.push(victim, (away.slide(victim.up_direction).normalized() + victim.up_direction * 0.36).normalized() * strength, source.id, 2)
+		if distance < closest:
+			closest = distance
+			result = {"b": entry.point, "value": reach, "target": target.id if target is Fighter else 0}
+	return result
 
 func _swap(source: Fighter, target: Node3D) -> Dictionary:
-	if source.anchor > 0.0 or target.anchor > 0.0 or target is Fighter and target.id == -1:
+	if source.anchor > 0.0 or target.anchor > 0.0:
 		return {"error": "Permutation bloquée par Ancrage"}
 	var source_center := source.center()
 	var target_center: Vector3 = target.center() if target is Fighter else target.position
@@ -305,9 +377,6 @@ func _invert(source: Fighter, target: Node3D) -> Dictionary:
 		target.gravity_scale = -1.0
 		target.apply_push(Vector3.UP * 4.2, source.id, 6)
 		return {"b": target.position, "value": target.inv}
-	if target.id == -1:
-		sim.damage(target, 10.0, source.id, 6, "Inversion")
-		return {"b": target.center(), "target": target.id, "value": 0.0}
 	var duration: float = sim.control(target, 2.15)
 	target.inv = maxf(target.inv, duration)
 	target.set_inverted(true)
@@ -439,7 +508,7 @@ func _loop_tick(zone: Dictionary) -> bool:
 			continue
 		var saved: Dictionary = records[target]
 		if target is Fighter:
-			if target.id == -1 or target.deaths != saved.deaths or target.spawn_guard > 0.0:
+			if target.deaths != saved.deaths or target.spawn_guard > 0.0:
 				continue
 			var feet: Vector3 = saved.center - target.up_direction * target.height() * 0.5
 			var destination: Vector3 = sim.nearest_walkable(target, feet)
@@ -456,11 +525,7 @@ func _field_center(player: Fighter, reach: float) -> Vector3:
 	var hit: Dictionary = sim.ray(player.eye(), at, 1 | 2 | 4, [player.get_rid()])
 	if hit.is_empty():
 		return at
-	if hit.collider is Fighter:
-		return hit.collider.center()
-	if hit.collider is Prop:
-		return hit.collider.position
-	return hit.position + hit.normal * 0.28
+	return hit.position + hit.normal * 0.28 if hit.collider is StaticBody3D else hit.position
 
 func _around(point: Vector3, radius: float, exclude_id: int) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
@@ -475,49 +540,106 @@ func _around(point: Vector3, radius: float, exclude_id: int) -> Array[Dictionary
 			candidates.append({"body": target, "point": target.position})
 	return candidates
 
-func _aimed(player: Fighter, reach: float, tolerance: float = 0.42) -> Dictionary:
-	var origin := player.eye()
-	var forward := player.aim()
-	var end := origin + forward * reach
-	var collision: Dictionary = sim.ray(origin, end, 1 | 2 | 4, [player.get_rid()])
+func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 	var selected := {"at": end}
-	var physical_depth := reach + 0.2
+	var collision: Dictionary = sim.ray(origin, end, 1 | 2 | 4, [player.get_rid()], true)
 	if not collision.is_empty():
 		selected.at = collision.position
-		physical_depth = origin.distance_to(collision.position)
 		if collision.collider is Fighter and sim.alive(collision.collider) or collision.collider is Prop:
 			selected.body = collision.collider
-	var clone_score := physical_depth
+		else:
+			selected.blocked = true
+	var nearest := origin.distance_squared_to(selected.at)
 	for clone: Dictionary in sim.clones:
 		if clone.id == player.id:
 			continue
-		var body_center: Vector3 = clone.pos + Vector3.UP * 0.90
-		var relative := body_center - origin
-		var depth := relative.dot(forward)
-		if depth <= 0.0 or depth > reach or depth >= clone_score:
+		var center: Vector3 = clone.pos + Vector3.UP * (Fighter.STAND * 0.5)
+		var point := _capsule_intersection(origin, end, center, Fighter.STAND)
+		if point.is_finite() and origin.distance_squared_to(point) < nearest:
+			nearest = origin.distance_squared_to(point)
+			selected = {"at": point, "clone": clone}
+	return selected
+
+func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
+	var hit: Dictionary = sim.ray(origin, end, 1, [], true)
+	var selected := {"at": end}
+	var nearest := 1.00001
+	if not hit.is_empty():
+		selected = {"at": hit.position, "blocked": true}
+		nearest = _segment_fraction(origin, end, hit.position)
+	# Le trajet relatif couvre les corps qui traversent la ligne de tir entre deux pas.
+	for body: Fighter in sim.players.values():
+		if body == player or not sim.alive(body):
 			continue
-		if relative.slide(forward).length() < 0.72 and sim.visible_to(origin, body_center):
-			clone_score = depth
-			selected = {"at": body_center, "clone": clone}
-	if selected.has("body") or selected.has("clone"):
-		return selected
-	var best := INF
-	var all: Array = sim.players.values() + sim.props
-	for candidate in all:
-		if candidate == player or candidate is Fighter and not sim.alive(candidate):
+		var center := body.center()
+		var relative_origin: Vector3 = origin + center - previous_bodies.get(body, center)
+		var contact := _capsule_intersection(relative_origin, end, center, body.height())
+		var fraction := _segment_fraction(relative_origin, end, contact)
+		if fraction < nearest:
+			nearest = fraction
+			selected = {"at": origin.lerp(end, fraction), "body": body}
+	for cube: Prop in sim.props:
+		var relative_origin: Vector3 = origin + cube.position - previous_bodies.get(cube, cube.position)
+		var to_local := cube.transform.affine_inverse()
+		const BOUNDS := AABB(-Vector3.ONE * (Prop.SIZE * 0.5), Vector3.ONE * Prop.SIZE)
+		var contact: Variant = BOUNDS.intersects_segment(to_local * relative_origin, to_local * end)
+		if contact == null:
 			continue
-		var point: Vector3 = candidate.center() + candidate.up_direction * 0.25 if candidate is Fighter else candidate.position
-		var relative := point - origin
-		var depth := relative.dot(forward)
-		if depth <= 0.02 or depth > reach:
+		var fraction := _segment_fraction(relative_origin, end, cube.transform * contact)
+		if fraction < nearest:
+			nearest = fraction
+			selected = {"at": origin.lerp(end, fraction), "body": cube}
+	for clone: Dictionary in sim.clones:
+		if clone.id == player.id:
 			continue
-		var miss := relative.slide(forward).length()
-		if miss > tolerance + depth * 0.013 or not sim.visible_to(origin, point):
+		var center: Vector3 = clone.pos + Vector3.UP * (Fighter.STAND * 0.5)
+		var relative_origin: Vector3 = origin + clone.pos - previous_clones.get(clone.id, clone.pos)
+		var contact := _capsule_intersection(relative_origin, end, center, Fighter.STAND)
+		var fraction := _segment_fraction(relative_origin, end, contact)
+		if fraction < nearest:
+			nearest = fraction
+			selected = {"at": origin.lerp(end, fraction), "clone": clone}
+	return selected
+
+func _segment_fraction(origin: Vector3, end: Vector3, point: Vector3) -> float:
+	if not point.is_finite():
+		return INF
+	var distance_squared := origin.distance_squared_to(end)
+	return sqrt(origin.distance_squared_to(point) / distance_squared) if distance_squared > 0.0 else 0.0
+
+func _capsule_intersection(origin: Vector3, end: Vector3, center: Vector3, height: float) -> Vector3:
+	const RADIUS := Fighter.RADIUS
+	var half_cylinder := height * 0.5 - RADIUS
+	var relative := origin - center
+	var closest_on_axis := Vector3.UP * clampf(relative.y, -half_cylinder, half_cylinder)
+	if relative.distance_squared_to(closest_on_axis) <= RADIUS * RADIUS:
+		return origin
+	var nearest := Vector3.INF
+	var cylinder := Geometry3D.segment_intersects_cylinder(relative, end - center, 2.0 * half_cylinder, RADIUS)
+	if not cylinder.is_empty():
+		nearest = cylinder[0] + center
+	for offset in [-half_cylinder, half_cylinder]:
+		var cap := Geometry3D.segment_intersects_sphere(origin, end, center + Vector3.UP * offset, RADIUS)
+		if not cap.is_empty() and origin.distance_squared_to(cap[0]) < origin.distance_squared_to(nearest):
+			nearest = cap[0]
+	return nearest
+
+func _punch_target(player: Fighter, selected: Dictionary, reach: float) -> Dictionary:
+	var origin := player.eye() - player.up_direction * 0.30
+	var forward := player.aim()
+	var closest := minf(reach, player.eye().distance_to(selected.at))
+	for target: Fighter in sim.players.values():
+		if target == player or not sim.alive(target):
 			continue
-		var score := miss + depth * 0.017
-		if score < best:
-			best = score
-			selected = {"body": candidate, "at": point}
+		var point := target.center() + target.up_direction * 0.23
+		var delta := point - origin
+		var depth := delta.dot(forward)
+		if depth <= 0.0 or depth > closest or delta.slide(forward).length_squared() > 0.62 * 0.62:
+			continue
+		var hit: Dictionary = sim.ray(origin, point, 1 | 2 | 4, [player.get_rid()])
+		if not hit.is_empty() and hit.collider == target:
+			closest = depth
+			selected = {"body": target, "at": hit.position}
 	return selected
 
 func _dispel_clone(selected: Dictionary, player: Fighter, spell: int) -> bool:

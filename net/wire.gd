@@ -1,13 +1,13 @@
 extends RefCounted
 
-const VERSION := 2
+const VERSION := 3
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
 const EFFECT := 4
 const VOICE := 5
 
-const INPUT_SIZE := 29
+const INPUT_SIZE := 33
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
 const PLAYER_SIZE := 48
@@ -22,7 +22,7 @@ const MAX_PROPS := 32
 const MAX_CLONES := 32
 const RETRY_TICKS := 10
 const STATUS_TIMERS := ["respawn", "stun", "anchor", "silence", "reflect", "inv", "shield"]
-const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny"]
+const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny", "shot", "impact", "miss"]
 
 static func control(values: Array) -> PackedByteArray:
 	var packet := PackedByteArray([CONTROL])
@@ -52,6 +52,7 @@ static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> Pa
 	buffer.put_u32(ticks.jump)
 	buffer.put_u32(ticks.dash)
 	buffer.put_u32(ticks.cast)
+	buffer.put_u32(ticks.punch)
 	buffer.put_8(ticks.spell)
 	return buffer.data_array
 
@@ -70,13 +71,15 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	var jump := buffer.get_u32()
 	var dash := buffer.get_u32()
 	var cast := buffer.get_u32()
+	var punch := buffer.get_u32()
 	var spell := buffer.get_8()
 	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
 		return {}
 	var move := Vector2(move_x, move_y) / 127.0
 	if move.length_squared() > 1.025 or raw_yaw == -32768 or absi(raw_pitch) > 16384 or flags > 15:
 		return {}
-	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) or not _valid_tick(cast, serial):
+	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) \
+			or not _valid_tick(cast, serial) or not _valid_tick(punch, serial):
 		return {}
 	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 14)):
 		return {}
@@ -87,7 +90,7 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 			"run": bool(flags & 1), "crouch": bool(flags & 2),
 			"punch": bool(flags & 4), "alt": bool(flags & 8),
 		},
-		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "spell": spell},
+		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "punch": punch, "spell": spell},
 	}
 
 static func _valid_tick(tick: int, serial: int) -> bool:

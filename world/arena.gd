@@ -13,6 +13,9 @@ var game
 var wave=0.
 var kick=0.
 var hand_move=0.
+var arm=1
+var next_arm=1
+var is_punch=false
 var warp=0.
 var elapsed=0.
 var fold
@@ -69,11 +72,15 @@ func effect(e):
 	if e.kind=="hit":
 		if actors.has(e.target):actors[e.target].recoil=1.
 		if e.target==game.mine:kick=.74
-	if e.kind in ["cast","punch"] and e.msg!="Réapparition":
+	var instant_miss=e.kind=="miss" and FX.S.SPEED[e.spell]==0.
+	if (e.kind in ["cast","punch","shot"] or instant_miss) and e.msg!="Réapparition":
 		if e.id==game.mine:
 			hand_move=1.
-			kick=.24 if e.kind=="punch" else .4
-			if e.spell in [0,3,4]:warp=1.
+			is_punch=e.kind=="punch"
+			arm=next_arm if is_punch else 1
+			if is_punch:next_arm=1-arm
+			kick=(.26+.32*e.value) if is_punch else .4
+			if e.spell in [0,3,4]:warp=.62 if e.spell==0 else 1.
 		elif actors.has(e.id):actors[e.id].strike=1.
 
 func avatar(key,id,p,dt):
@@ -158,7 +165,8 @@ func render(state,dt):
 		var side=i*2-1
 		var m=hands[i]
 		m.visible=p.respawn<=0
-		var reach=sin(hand_move*PI) if i else 0.
-		var charge=p.charge if i else 0.
+		var reach=sin(hand_move*PI) if i==arm else 0.
+		if is_punch:reach*=1.24
+		var charge=p.charge if i==next_arm else 0.
 		m.position=Vector3(side*(.375-reach*.235+.046*charge),-.316+reach*.151+.052*charge+.019*side*sin(wave)*run+.006*sin(elapsed*2.),-.511-reach*.25+charge*.085)
 		m.rotation=Vector3(.24+reach*.18,side*.24,-side*(.28+charge*.52))

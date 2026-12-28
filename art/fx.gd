@@ -98,33 +98,89 @@ func bolt(a,b,color,ragged):
 	tween.tween_interval(.12)
 	tween.tween_callback(beam.queue_free)
 
+# Le serveur décide de la collision. Seul le trajet visuel est interpolé ici.
+var shots={}
+
+func hand_origin(a,b):
+	var dir=(b-a).normalized()
+	var side=dir.cross(Vector3.UP).normalized()
+	return a+side*.26+dir*.36-Vector3.UP*.21
+
+func stop_shot(key):
+	if shots.has(key):
+		shots[key].queue_free()
+		shots.erase(key)
+
+func projectile(e,col,key):
+	stop_shot(key)
+	var g=G.new()
+	var dir=(e.b-e.a).normalized()
+	var side=dir.cross(Vector3.UP).normalized()
+	var up=side.cross(dir)
+	var white=Color("fff9d6")
+	g.bar(-dir*.26,dir*.14,.175,col)
+	g.bar(-side*.19,side*.19,.043,white)
+	g.bar(-up*.19,up*.19,.043,white)
+	g.bar(-dir*.32,dir*.19,.121,white)
+	for j in 6:
+		var arm=side*cos(TAU*j/6.)+up*sin(TAU*j/6.)
+		g.bar(arm*.09-dir*.09,arm*.16-dir*(.46+.47*(j%2)),.037,col)
+		g.bar(arm*.09-dir*.09,dir*.122,.028,white)
+	var mesh=g.finish(self,false)
+	shots[key]=mesh
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position=hand_origin(e.a,e.b)
+	var tw=mesh.create_tween()
+	tw.tween_property(mesh,"position",e.b,e.a.distance_to(e.b)/e.value)
+	tw.tween_callback(stop_shot.bind(key))
+	ring(mesh.position+dir*.8,.33,col,dir,.16)
+	play_at(e.a,e.spell)
+
 func effect(e):
 	var id=e.spell
 	var col=Color(P.COLORS[id]) if id>=0 else Color("ffdca1")
 	var p=e.b
 	var axis=e.b-e.a
+	var key=Vector2i(e.id,id)
+	if e.kind in ["miss","impact"]:stop_shot(key)
 	match e.kind:
+		"shot":projectile(e,col,key)
+		"miss":
+			if S.SPEED[id]<=0.:
+				play_at(e.a,id)
+				if id==2:
+					for i in 5:ring(e.a.lerp(p,(i+1)*.2),1.2+i*.68,col,axis,.26,0,i*.04)
+				else:bolt(hand_origin(e.a,p),p,col,id==1)
+				if id in [0,3]:
+					for i in 5:ring(e.a.lerp(p,(i+1)/5.),.87,col,axis,.22,1,i*.024)
+			burst(p,col,9,.58)
+			ring(p,.44,col,axis,.19)
 		"warn":
 			play_at(p,18)
 			for i in 3:ring(p,S.ULT_RADIUS[id-12],col,Vector3.UP.rotated(Vector3.RIGHT,PI*i/3),e.value,2)
 			bolt(e.a,p,col,true)
 		"hit":
-			play_at(p,16,-4)
-			burst(p,col,13,.83)
+			if e.value>0:
+				play_at(p,16,-1 if e.spell==-1 else -4)
+				burst(p,col,17,.92)
+				if e.msg=="Coup de poing":
+					ring(p,.5,col,axis,.135)
+			else:burst(p,Color("92bfff"),7,.45)
 		"punch":play_at(e.a,15,-5)
 		"kill":
 			play_at(p,17)
 			burst(p+Vector3.UP,Color("ff3936"),32,1.7)
-		"cast":
+		"cast","impact":
 			if id<0:
 				burst(p+Vector3.UP,Color("ffffdb"),13,1.3,true)
 				return
-			play_at(e.a,id)
+			if e.kind=="cast":play_at(e.a,id)
+			else:play_at(p,id,-8)
 			burst(p,col,22 if id<12 else 50,1.15 if id<12 else 4.2,id in [0,4,11,13])
 			match id:
 				0,3,4:
-					bolt(e.a,p,col,false)
-					for i in 6:ring(e.a.lerp(p,(i+1)/6.),1.3,col,axis,.32,1,i*.025)
+					bolt(hand_origin(e.a,p),p,col,false)
+					for i in 6:ring(e.a.lerp(p,(i+1)/6.),1.3,col,axis,.25,1,(5-i if id==0 else i)*.025)
 				5,6:
 					var d=Vector3.UP*(1. if id==6 else -1.)
 					for i in 7:
@@ -133,7 +189,7 @@ func effect(e):
 						bolt(start,start+d*2.7,col,false)
 						ring(p+d*(i*.5-.9),1.2,col,d,.23,1 if id==5 else 0,i*.027)
 				1,7,8,9:
-					bolt(e.a,p,col,id==1)
+					if id!=8:bolt(hand_origin(e.a,p),p,col,id==1)
 					for i in 3:
 						ring(p+Vector3.UP*(i-1)*.52,.88,col,Vector3.UP,.38,1 if id==8 else 0,i*.05)
 					if id==1:bolt(p+Vector3.UP*5,p,col,true)
@@ -141,7 +197,7 @@ func effect(e):
 					for i in 5:ring(e.a.lerp(p,(i+1)*.2),1.2+i*.68,col,axis,.26,0,i*.04)
 				10:ring(p+Vector3.UP,.94,col,axis,.4)
 				11,12,13,14:
-					var r=S.ULT_RADIUS[id-12] if id>=12 else 4.2
+					var r=S.ULT_RADIUS[id-12] if id>=12 else 5.
 					var period=[.38,.33,1.23,1.12][id-11]
 					for i in (3 if id in [12,14] else 1):
 						for j in 6:
