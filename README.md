@@ -1,5 +1,9 @@
 # DICTUM · Alpha 0.1 · Essai Windows x64
 
+**[Télécharger DICTUM pour Windows x64 · 97 Mio](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/8da1eb19f706497ed555b134c9e8bd58238ac843/DICTUM-0.1-Windows-x64.zip)**
+
+Le ZIP contient le jeu, ses données et la reconnaissance vocale française hors ligne.
+
 ## Jouer tout de suite
 
 1. Extrais toute l’archive dans un dossier local. Garde ensemble DICTUM.exe, DICTUM.pck et le dossier voice_runtime. Lance DICTUM.exe. Le programme Windows n’est pas signé.
