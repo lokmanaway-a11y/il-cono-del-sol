@@ -1,0 +1,152 @@
+extends Node3D
+const G=preload("res://art/geometry.gd")
+const P=preload("res://art/powers.gd")
+const S=preload("res://sim/spells.gd")
+var sounds={}
+var rng=RandomNumberGenerator.new()
+
+func _ready():
+	rng.seed=12135
+
+# Transitoires et balayages de fréquence générés à la première utilisation.
+func sound(id):
+	if sounds.has(id):return sounds[id]
+	var frequency=[820,2200,124,610,407,88,344,126,1010,1610,540,95,162,69,758,164,92,58,385,68][id]
+	var len_s=[.37,.32,.4,.32,.58,.54,.49,.3,.38,.32,.47,.59,.78,1.34,1.05,.15,.19,.56,.58,.085][id]
+	var total=int(len_s*22050)
+	var data=PackedByteArray()
+	data.resize(total*2)
+	var ph=0.
+	var noise=0.
+	for i in total:
+		var t=float(i)/total
+		var modulate_f=(.16+1.6*t*t) if id in [0,4,6,11,13,18] else (1.3-t)
+		if id in [3,10,12,14]:modulate_f+=.33*sin(t*21.)
+		ph+=frequency*TAU*modulate_f/22050
+		noise=lerpf(noise,rng.randf_range(-1,1),.16 if id!=1 else .9)
+		var pulse=.62+.38*cos(t*36) if id in [1,8,10,14,18] else 1.
+		var sample=(sin(ph)*.39+sin(ph*1.52)*.17+noise*(1.9 if id in [0,1,2,12,15,16,19] else .74))*pulse
+		sample*=minf(1.,t*80)*pow(1.-t,1.65)
+		data.encode_s16(i*2,int(clampf(sample,-1,1)*29800))
+	var audio=AudioStreamWAV.new()
+	audio.format=AudioStreamWAV.FORMAT_16_BITS
+	audio.mix_rate=22050
+	audio.data=data
+	sounds[id]=audio
+	return audio
+
+func play_at(p,id,vol=0.):
+	var player=AudioStreamPlayer3D.new()
+	add_child(player)
+	player.position=p
+	player.stream=sound(id)
+	player.volume_db=vol
+	player.max_distance=42
+	player.unit_size=8
+	player.pitch_scale=randf_range(.94,1.06)
+	player.finished.connect(player.queue_free)
+	player.play()
+
+func ring(p,r,col,axis,duration,mode=0,delay=0.):
+	var m=MeshInstance3D.new()
+	var torus=TorusMesh.new()
+	torus.rings=46
+	torus.ring_segments=4
+	torus.inner_radius=.966
+	torus.outer_radius=1.
+	m.mesh=torus
+	m.material_override=StandardMaterial3D.new()
+	m.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override.albedo_color=col
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	m.position=p
+	m.basis=Basis(Quaternion(Vector3.UP,axis.normalized())) if axis.length_squared()>.001 else Basis()
+	m.scale=Vector3.ONE*r*(1. if mode else .04)
+	m.visible=delay==0.
+	var tween=m.create_tween()
+	if delay:
+		tween.tween_interval(delay)
+		tween.tween_callback(m.show)
+	tween.tween_property(m,"scale",Vector3.ONE*(.03 if mode==1 else r),duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(m.queue_free)
+
+func burst(point,color,count,radius,reverse=false):
+	var g=G.new()
+	for i in count:
+		var d=Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1)).normalized()
+		var p=d*randf_range(.25,1.)
+		g.bar(p,p+d*randf_range(.08,.38),.017,Color("fffddb") if i%3==0 else color)
+	var rays=g.finish(self,false)
+	rays.position=point
+	rays.scale=Vector3.ONE*(radius if reverse else .05)
+	var tw=rays.create_tween()
+	tw.tween_property(rays,"scale",Vector3.ONE*(.03 if reverse else radius),.23).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(rays.queue_free)
+
+func bolt(a,b,color,ragged):
+	var g=G.new()
+	for n in (3 if ragged else 1):
+		var last=a
+		for i in range(1,14):
+			var p=a.lerp(b,i/13.)
+			if ragged and i!=13:p+=Vector3(randf_range(-.34,.34),randf_range(-.25,.25),randf_range(-.34,.34))
+			g.bar(last,p,.041 if !n else .016,color if n!=1 else Color.WHITE)
+			last=p
+	var beam=g.finish(self,false)
+	var tween=beam.create_tween()
+	tween.tween_interval(.12)
+	tween.tween_callback(beam.queue_free)
+
+func effect(e):
+	var id=e.spell
+	var col=Color(P.COLORS[id]) if id>=0 else Color("ffdca1")
+	var p=e.b
+	var axis=e.b-e.a
+	match e.kind:
+		"warn":
+			play_at(p,18)
+			for i in 3:ring(p,S.ULT_RADIUS[id-12],col,Vector3.UP.rotated(Vector3.RIGHT,PI*i/3),e.value,2)
+			bolt(e.a,p,col,true)
+		"hit":
+			play_at(p,16,-4)
+			burst(p,col,13,.83)
+		"punch":play_at(e.a,15,-5)
+		"kill":
+			play_at(p,17)
+			burst(p+Vector3.UP,Color("ff3936"),32,1.7)
+		"cast":
+			if id<0:
+				burst(p+Vector3.UP,Color("ffffdb"),13,1.3,true)
+				return
+			play_at(e.a,id)
+			burst(p,col,22 if id<12 else 50,1.15 if id<12 else 4.2,id in [0,4,11,13])
+			match id:
+				0,3,4:
+					bolt(e.a,p,col,false)
+					for i in 6:ring(e.a.lerp(p,(i+1)/6.),1.3,col,axis,.32,1,i*.025)
+				5,6:
+					var d=Vector3.UP*(1. if id==6 else -1.)
+					for i in 7:
+						var v=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7.)
+						var start=p+v*.74-d
+						bolt(start,start+d*2.7,col,false)
+						ring(p+d*(i*.5-.9),1.2,col,d,.23,1 if id==5 else 0,i*.027)
+				1,7,8,9:
+					bolt(e.a,p,col,id==1)
+					for i in 3:
+						ring(p+Vector3.UP*(i-1)*.52,.88,col,Vector3.UP,.38,1 if id==8 else 0,i*.05)
+					if id==1:bolt(p+Vector3.UP*5,p,col,true)
+				2:
+					for i in 5:ring(e.a.lerp(p,(i+1)*.2),1.2+i*.68,col,axis,.26,0,i*.04)
+				10:ring(p+Vector3.UP,.94,col,axis,.4)
+				11,12,13,14:
+					var r=S.ULT_RADIUS[id-12] if id>=12 else 4.2
+					var period=[.38,.33,1.23,1.12][id-11]
+					for i in (3 if id in [12,14] else 1):
+						for j in 6:
+							var direction=Vector3.UP.rotated(Vector3.FORWARD,j*.53)
+							if id==14:direction=Vector3.UP
+							ring(p+Vector3.UP*((j-2.5)*.49 if id==14 else 0.),r,col,direction,period,1,i*period+j*.025)
+					if id==13:
+						for j in 4:ring(p,r,Color.WHITE,Vector3.UP.rotated(Vector3.RIGHT,j*.82),.22,0,1.23)

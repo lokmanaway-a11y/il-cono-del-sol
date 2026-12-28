@@ -1,0 +1,25 @@
+# Caches Godot et configuration locale
+.godot/
+.import/
+export_credentials.cfg
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+
+# Exports et dépendances vocales installées localement
+/builds/
+/exports/
+*.pck
+*.exe
+*.dll
+*.pdb
+*.zip
+voice_runtime/
+.runtime/
+.venv/
+__pycache__/
+*.pyc

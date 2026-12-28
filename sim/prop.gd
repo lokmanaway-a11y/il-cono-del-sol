@@ -1,0 +1,83 @@
+extends RigidBody3D
+
+var home := Vector3.ZERO
+var inv := 0.0
+var anchor := 0.0
+var last_attacker := 0
+var attack_time := 0.0
+var attack_spell := -1
+var last_velocity := Vector3.ZERO
+var impact_cd := 0.0
+
+func _init() -> void:
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3.ONE * 0.75
+	collider.shape = box
+	add_child(collider)
+	collision_layer = 4
+	collision_mask = 1 | 2 | 4
+	mass = 1.65
+	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 6
+	linear_damp = 0.16
+	angular_damp = 0.37
+	var material := PhysicsMaterial.new()
+	material.friction = 0.55
+	material.bounce = 0.17
+	physics_material_override = material
+
+func initialize(start: Vector3) -> void:
+	home = start
+	position = start
+
+func tick(dt: float) -> void:
+	if inv > 0.0:
+		if linear_velocity.y > 13.0:
+			linear_velocity.y = 13.0
+		inv = maxf(0.0, inv - dt)
+		if inv == 0.0:
+			gravity_scale = 1.0
+			sleeping = false
+	if anchor > 0.0:
+		anchor = maxf(0.0, anchor - dt)
+		if anchor == 0.0:
+			freeze = false
+			sleeping = false
+	attack_time = maxf(0.0, attack_time - dt)
+	impact_cd = maxf(0.0, impact_cd - dt)
+	if position.y < -10.0 or position.y > 68.0 or absf(position.x) > 85.0 or absf(position.z) > 85.0:
+		reset_at(home)
+
+func reset_at(destination: Vector3) -> void:
+	freeze = false
+	gravity_scale = 1.0
+	inv = 0.0
+	anchor = 0.0
+	attack_time = 0.0
+	impact_cd = 0.0
+	place_at(destination, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
+
+func place_at(destination: Vector3, euler: Vector3, speed: Vector3, spin: Vector3) -> void:
+	transform = Transform3D(Basis.from_euler(euler), destination)
+	linear_velocity = speed
+	angular_velocity = spin
+	last_velocity = speed
+	force_update_transform()
+	sleeping = false
+
+func lock(duration: float) -> void:
+	anchor = maxf(anchor, duration)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	freeze = true
+
+func apply_push(velocity_delta: Vector3, source: int, spell: int) -> void:
+	if anchor > 0.0:
+		return
+	sleeping = false
+	apply_central_impulse(velocity_delta * mass)
+	last_attacker = source
+	attack_spell = spell
+	attack_time = 4.0

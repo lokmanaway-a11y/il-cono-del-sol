@@ -1,0 +1,274 @@
+extends SceneTree
+
+const Session := preload("res://net/session.gd")
+const Wire := preload("res://net/wire.gd")
+const CODE := "DICTUM_TEST"
+const KIT_HOST := [0, 1, 2, 3, 12]
+const KIT_A := [4, 5, 6, 7, 13]
+const KIT_B := [8, 9, 10, 11, 14]
+
+var session := Session.new()
+var role := ""
+var port := 43842
+var failures := 0
+var starts := 0
+var replays := 0
+var private_frames := 0
+var notices: Array[String] = []
+var events: Array[Dictionary] = []
+var heard := {}
+var exits: Array[int] = []
+var scores := {}
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	role = args[0]
+	port = int(args[1])
+	root.add_child(session)
+	session.started.connect(func() -> void: starts += 1)
+	session.returned.connect(func() -> void: replays += 1)
+	session.ended.connect(func(value: Dictionary) -> void: scores = value)
+	session.problem.connect(func(message: String) -> void: notices.append(message))
+	session.effect.connect(func(event: Dictionary) -> void: events.append(event))
+	session.speech.connect(func(id: int, data: PackedByteArray) -> void: heard[id] = data)
+	session.dropped.connect(func(id: int) -> void: exits.append(id))
+	if role in ["host", "a", "b"]:
+		session.frame.connect(_check_frame)
+	if role == "host":
+		await _host()
+	elif role in ["wrong", "late", "overflow"]:
+		await _rejected()
+	elif role == "capacity":
+		await _capacity()
+	elif role.begins_with("seat"):
+		await _seat()
+	else:
+		await _client()
+	session.leave()
+	print("%s %s" % [role, "OK" if failures == 0 else "ÉCHEC"])
+	quit(int(failures > 0))
+
+func _host() -> void:
+	if not _check(session.host(port, CODE, "Hôte", 0), "ouverture UDP"):
+		return
+	_check(not session.launch(), "le minimum de deux joueurs")
+	_check(session.ready_up(KIT_HOST, 0), "kit hôte")
+	if not await _until(func() -> bool: return session.kits.size() == 3, "les deux clients prêts"):
+		return
+	var id_a := _id_named("Ariane")
+	var id_b := _id_named("Basile")
+	_check(session.kits[id_a] == KIT_A and session.kits[id_b] == KIT_B, "les seuls kits reçus sont valides")
+	_check(session.launch(), "lancement côté hôte")
+	print("MATCH")
+	var cast_count := 0
+	var jump_count := 0
+	var dash_count := 0
+	var moved := false
+	var emitted := false
+	var end_at := Time.get_ticks_msec() + 1800
+	while Time.get_ticks_msec() < end_at:
+		var inputs: Dictionary = session.take_inputs()
+		var first: Dictionary = inputs[id_a]
+		var second: Dictionary = inputs[id_b]
+		cast_count += int(first.cast == 4)
+		jump_count += int(first.jump)
+		dash_count += int(first.dash)
+		moved = moved or (first.move.y < -0.49 and first.punch)
+		_check(second.cast == -1 and not second.dash and second.move == Vector2.ZERO, "entrée invalide rejetée")
+		_publish(id_a, id_b)
+		if not emitted and private_frames >= 3:
+			emitted = true
+			session.send_fx(_event("deny", id_a, "Accès individuel A"))
+			session.send_fx(_event("deny", 1, "Accès individuel hôte"))
+			session.send_fx(_event("kill", id_a, "Point public"))
+			session.send_voice(PackedByteArray([31]))
+		await create_timer(0.05).timeout
+	_check(moved, "mouvement et coup continus reçus")
+	_check(cast_count == 1 and jump_count == 1 and dash_count == 1, "impulsions répétées dédupliquées")
+	_check(session.take_inputs()[id_a].move == Vector2.ZERO, "arrêt après perte prolongée d’entrées")
+	_check(heard.get(id_a) == PackedByteArray([41]), "voix de A reçue par l’hôte")
+	_check(heard.get(id_b) == PackedByteArray([51]), "voix de B attribuée par l’hôte")
+	_check(events.size() == 2 and events[0].msg == "Accès individuel hôte", "événement A opaque à l’hôte local")
+	session.finish({id_a: {"kills": 2, "deaths": 1, "cd": [9.0]}, id_b: {"kills": 1, "deaths": 2}})
+	_check(scores[id_a].kills == 2 and not scores[id_a].has("cd"), "score public final")
+	_check(session.rematch() and session.kits.is_empty(), "rejouer réinitialise les kits")
+	_check(session.ready_up(KIT_HOST, 0), "kit hôte au deuxième tour")
+	if not await _until(func() -> bool: return session.kits.size() == 3, "tous prêts au deuxième tour"):
+		return
+	_check(session.launch() and starts == 2, "lancement du deuxième tour")
+	await create_timer(0.18).timeout
+	var newest: Dictionary = session.take_inputs()
+	_check(newest[id_b].move == Vector2.ZERO, "ancien numéro de partie rejeté")
+	await _until(func() -> bool: return exits.has(id_a), "déconnexion de A signalée")
+	_check(not session.roster.has(id_a) and not session.kits.has(id_a), "déconnexion nettoyée")
+	await create_timer(0.35).timeout
+
+func _client() -> void:
+	var is_a := role == "a"
+	var nick := "Ariane" if is_a else "Basile"
+	var kit := KIT_A if is_a else KIT_B
+	var skin := 1 if is_a else 2
+	_check(session.join_room("127.0.0.1", port, CODE, nick, skin), "connexion ENet")
+	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon"):
+		return
+	_check(session.kits.is_empty(), "kits privés au salon")
+	if not is_a:
+		_check(not session.ready_up([8, 8, 10, 11, 14], skin), "kit dupliqué refusé localement")
+		session._control_to(1, ["ready", [8, 9, 10, 11, 12.5], skin, 0])
+		await _until(func() -> bool: return notices.has("Composition du kit invalide."), "décimale dans le kit refusée par l’hôte")
+		_check(not session.roster[session.mine].ready, "le kit invalide ne modifie pas le salon")
+	_check(session.ready_up(kit, skin), "kit sélectionné")
+	if not await _until(func() -> bool: return starts == 1, "lancement reçu"):
+		return
+	if not await _until(func() -> bool: return private_frames > 0, "premier instantané reçu"):
+		return
+	if is_a:
+		# Le premier envoi est omis pour simuler sa perte. Les suivants portent les mêmes fronts.
+		session._send_ticks = {"serial": 1, "jump": 1, "dash": 1, "cast": 1, "spell": 4}
+		session.send_voice(PackedByteArray([41]))
+		var input: Dictionary = Session.IDLE_INPUT.duplicate()
+		input.move = Vector2(0, -0.5)
+		input.punch = true
+		for _index in range(12):
+			session.send_input(input)
+			await create_timer(0.024).timeout
+	else:
+		var spoof := Wire.voice(session._epoch, _id_named("Ariane"), PackedByteArray([51]))
+		session._send(1, spoof, Session.CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+		var input: Dictionary = Session.IDLE_INPUT.duplicate()
+		input.cast = 4
+		session.send_input(input)
+		input.move = Vector2.ONE
+		var ticks := {"serial": 2, "jump": 0, "dash": 2, "cast": 0, "spell": -1}
+		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+	if not await _until(func() -> bool: return replays == 1, "résultats puis retour reçus"):
+		return
+	_check(not scores.is_empty() and scores[_id_named("Ariane")].kills == 2, "scores reçus")
+	_check(session.kits.is_empty(), "aucun kit divulgué en partie")
+	_check(not session.roster[session.mine].ready, "rejouer réinitialise le statut prêt")
+	_check(heard.get(1) == PackedByteArray([31]), "voix de l’hôte reçue")
+	var other := _id_named("Basile" if is_a else "Ariane")
+	_check(heard.get(other) == PackedByteArray([51 if is_a else 41]), "voix relayée avec l’ID authentifié")
+	_check(not heard.has(session.mine), "la voix propre ne revient pas")
+	_check(events.size() == (2 if is_a else 1), "refus réservé au lanceur")
+	_check(events.back().kind == "kill" and events.back().msg == "Point public", "effet public reçu")
+	if is_a:
+		_check(events[0].kind == "deny" and events[0].msg == "Accès individuel A", "message privé complet")
+	_check(session.ready_up(kit, skin), "prêt pour rejouer")
+	if not await _until(func() -> bool: return starts == 2, "deuxième lancement reçu"):
+		return
+	if is_a:
+		await create_timer(0.3).timeout
+	else:
+		var input: Dictionary = Session.IDLE_INPUT.duplicate()
+		input.move = Vector2(1, 0)
+		var ticks := {"serial": 500, "jump": 0, "dash": 0, "cast": 0, "spell": -1}
+		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		await _until(func() -> bool: return exits.has(other), "départ du joueur vu par le second client")
+		await _until(func() -> bool: return session.phase == "idle", "fermeture de l’hôte signalée")
+		_check(not notices.is_empty() and notices.back() == "Connexion avec l’hôte interrompue.", "erreur de déconnexion")
+
+func _rejected() -> void:
+	var code := "FAUX" if role == "wrong" else CODE
+	var message := "Code du salon incorrect." if role == "wrong" else "La partie est en cours. Réessayez au retour au salon."
+	if role == "overflow":
+		message = "Le salon est complet (8 joueurs)."
+	_check(session.join_room("127.0.0.1", port, code, "Candidat", 3), "tentative de connexion")
+	await _until(func() -> bool: return notices.has(message), "motif de refus reçu")
+	_check(session.mine == 0 and session.roster.is_empty(), "aucun accès aux états")
+
+func _capacity() -> void:
+	if not _check(session.host(port, CODE, "Capacité", 0), "ouverture UDP"):
+		return
+	session.ready_up(KIT_HOST, 0)
+	if not await _until(func() -> bool: return session.kits.size() == 8, "connexion de sept invités"):
+		return
+	print("FULL")
+	await create_timer(1.0).timeout
+	_check(session.roster.size() == 8 and session.launch(), "partie de huit joueurs")
+	var players := {}
+	var personals := {}
+	var props := []
+	var clones := []
+	for id: int in session.roster:
+		players[id] = {"hp": 100.0}
+		personals[id] = _private(9.0)
+	for index in range(16):
+		props.append({"pos": Vector3(index, 0.4, 0)})
+		clones.append({"id": 1, "pos": Vector3(index, 0, 0)})
+	var state := {"time": 91.25, "players": players, "props": props, "clones": clones}
+	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
+	_check(packet.size() + Wire.PRIVATE_SIZE == 1008, "instantané compact à pleine capacité")
+	for _index in range(6):
+		session.broadcast(state, personals)
+		await create_timer(0.05).timeout
+	session.finish(players)
+	await create_timer(0.2).timeout
+
+func _seat() -> void:
+	session.frame.connect(func(state: Dictionary, personal: Dictionary) -> void:
+		if private_frames == 0:
+			_check(state.players.size() == 8 and state.props.size() == 16 and state.clones.size() == 16, "capacité de l’instantané")
+			_check(personal == _private(9.0), "données individuelles à pleine capacité")
+		private_frames += 1)
+	_check(session.join_room("127.0.0.1", port, CODE, role, 0), "connexion ENet")
+	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon complet"):
+		return
+	_check(session.ready_up(KIT_A, 0), "état prêt")
+	await _until(func() -> bool: return not scores.is_empty(), "scores de huit joueurs")
+	_check(scores.size() == 8 and private_frames > 0, "instantanés et scores reçus")
+
+func _publish(id_a: int, id_b: int) -> void:
+	var player := {
+		"pos": Vector3(1.25, 0, -4.75), "vel": Vector3(3.21, 0, 2.98),
+		"yaw": 1.25, "pitch": -0.33, "hp": 82.4, "kills": 2, "deaths": 1,
+		"respawn": 0.0, "crouch": true, "stun": 0.17, "anchor": 0.4, "silence": 0.78,
+		"reflect": 0.9, "inv": 0.2, "shield": 0.34, "charge": 0.65,
+	}
+	var state := {
+		"time": 91.25, "players": {1: player, id_a: player, id_b: player},
+		"props": [{"pos": Vector3(1, 2, 3), "rot": Vector3(0, 1, 0)}],
+		"clones": [{"id": id_a, "pos": Vector3(-2, 0, 5), "yaw": 0.6}],
+	}
+	session.broadcast(state, {1: _private(9.0), id_a: _private(17.0), id_b: _private(25.0)})
+
+func _check_frame(state: Dictionary, personal: Dictionary) -> void:
+	if private_frames == 0:
+		var expected := 9.0 if role == "host" else (17.0 if role == "a" else 25.0)
+		_check(personal == _private(expected), "instantané privé isolé")
+		_check(state.players.size() == 3 and state.props.size() == 1 and state.clones.size() == 1, "contenu complet de l’instantané")
+		var player: Dictionary = state.players[session.mine]
+		_check(player.pos == Vector3(1.25, 0, -4.75) and player.crouch, "position et posture")
+		_check(is_equal_approx(player.stun, 0.17) and absf(player.yaw - 1.25) < 0.001, "quantification de l’instantané")
+		_check(not player.has("kit") and not player.has("cd") and not player.has("ult"), "état public sans kit ni délais")
+	private_frames += 1
+
+func _private(value: float) -> Dictionary:
+	var cooldowns := []
+	cooldowns.resize(15)
+	cooldowns.fill(value)
+	return {"cd": cooldowns, "ult": value}
+
+func _event(kind: String, id: int, message: String) -> Dictionary:
+	return {"kind": kind, "id": id, "msg": message}
+
+func _id_named(nick: String) -> int:
+	for id: int in session.roster:
+		if session.roster[id].nick == nick:
+			return id
+	return 0
+
+func _until(condition: Callable, message: String, timeout_ms: int = 5500) -> bool:
+	var stop := Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < stop and not condition.call():
+		await process_frame
+	return _check(condition.call(), message)
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		failures += 1
+		printerr("%s — %s" % [role, message])
+	return condition

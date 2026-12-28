@@ -1,0 +1,303 @@
+extends Node
+const Session=preload("res://net/session.gd")
+const Voice=preload("res://voice/voice.gd")
+const Arena=preload("res://world/arena.gd")
+const Simulation=preload("res://sim/sim.gd")
+const Powers=preload("res://art/powers.gd")
+const Interface=preload("res://ui/interface.gd")
+const DEFAULT_KIT=[0,1,2,4,13]
+const PORT=27461
+const MATCH_SECONDS=360.
+var net=Session.new()
+var voice=Voice.new()
+var ui=Interface.new()
+var arena
+var sim
+var screen="title"
+var previous="title"
+var solo=false
+var playing=false
+var mine=1
+var kit=DEFAULT_KIT.duplicate()
+var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":0,"chat":false,"talk":true,"device":"Default","fullscreen":false}
+var address="127.0.0.1"
+var code=""
+var port=PORT
+var remaining=MATCH_SECONDS
+var aim=Vector2.ZERO
+var state={}
+var personal={}
+var scores={}
+var muted={}
+var jump=false
+var dash=false
+var cast=-1
+var tick=0
+var toast=""
+var toast_end=0
+var word=""
+var word_end=0
+var flash=0.
+var marker=0.
+var feed=[]
+var selection=0
+
+func _ready():
+	var config=ConfigFile.new()
+	if config.load("user://dictum.cfg")==OK:
+		for k in cfg:
+			var v=config.get_value("profil",k,cfg[k])
+			if typeof(v)==typeof(cfg[k]):cfg[k]=v
+		var spells=config.get_value("profil","kit",[])
+		if spells is Array and spells.size()==5:
+			var seen=[]
+			for i in 5:
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12) if i<4 else range(12,15)):seen.append(spells[i])
+			if seen.size()==5:kit=seen
+	cfg.pact=clampi(cfg.pact,0,3)
+	cfg.skin=clampi(cfg.skin,0,3)
+	cfg.voice=clampi(cfg.voice,0,2)
+	add_child(net)
+	add_child(voice)
+	var canvas=CanvasLayer.new()
+	canvas.layer=5
+	add_child(canvas)
+	ui.game=self
+	canvas.add_child(ui)
+	net.changed.connect(lobby_change)
+	net.started.connect(func():begin(false))
+	net.ended.connect(results)
+	net.returned.connect(func():go("lobby"))
+	net.problem.connect(func(msg):
+		if net.phase=="idle" and screen not in ["create","join","title"]:
+			dispose_match()
+			go("title")
+		notify(msg))
+	net.dropped.connect(func(id):
+		if sim!=null:sim.remove_player(id)
+		if playing and net.hosting and net.roster.size()<2:finish.call_deferred())
+	net.frame.connect(receive)
+	net.effect.connect(event)
+	net.speech.connect(voice.receive)
+	voice.packet.connect(net.send_voice)
+	voice.recognized.connect(func(id,text):
+		word=text
+		word_end=Time.get_ticks_msec()+2500
+		if playing and screen=="game":cast=id)
+	if cfg.fullscreen:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	go("title")
+
+func save():
+	var file=ConfigFile.new()
+	for k in cfg:file.set_value("profil",k,cfg[k])
+	file.set_value("profil","kit",kit)
+	file.save("user://dictum.cfg")
+
+func notify(msg):
+	toast=msg
+	toast_end=Time.get_ticks_msec()+2450
+
+func nick(id):
+	if id<=0:return ["Kasumi","Mannequin","Hibari","Minato"][clampi(-id,0,3)]
+	if solo:return cfg.nick
+	return net.roster.get(id,{}).get("nick","Parti")
+
+func skin_of(id):
+	if id==-1:return 4
+	if id<0:return -id
+	if solo:return cfg.skin
+	return net.roster.get(id,{}).get("skin",0)
+
+func lobby_change():
+	if net.phase=="lobby" and screen in ["create","join","waiting","results"]:
+		go("lobby")
+	elif net.phase=="idle" and screen in ["lobby","waiting","results"]:
+		go("title")
+
+func mic():
+	var active=screen in ["game","settings"]
+	voice.configure(kit,cfg.device,cfg.sens,cfg.voice==2,playing and !solo and cfg.chat,active and cfg.voice>0,cfg.volume)
+	voice.set_transmit(cfg.talk and screen=="game")
+
+func go(dest):
+	screen=dest
+	jump=false
+	dash=false
+	cast=-1
+	voice.hold(false)
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if dest=="game" else Input.MOUSE_MODE_VISIBLE
+	if dest=="loadout":selection=kit[0]
+	ui.show_page(dest)
+	mic()
+
+func back():
+	match screen:
+		"game":go("pause")
+		"pause":go("game")
+		"settings":
+			save()
+			go(previous)
+		"loadout":go("title" if solo else "lobby")
+		"waiting","lobby","results":leave()
+		"create","join":go("title")
+
+func leave():
+	dispose_match()
+	net.leave()
+	muted.clear()
+	voice.clear_peers()
+	go("title")
+
+func dispose_match():
+	playing=false
+	for node in [sim,arena]:
+		if is_instance_valid(node):
+			remove_child(node)
+			node.queue_free()
+	sim=null
+	arena=null
+	state={}
+	personal={}
+	voice.clear_peers()
+
+func begin(training):
+	dispose_match()
+	solo=training
+	mine=1 if solo else net.mine
+	arena=Arena.new()
+	add_child(arena)
+	arena.setup(self)
+	arena.quality(cfg.shadow)
+	remaining=MATCH_SECONDS+(0. if solo else 3.)
+	tick=0
+	aim=Vector2.ZERO
+	flash=0
+	marker=0
+	feed.clear()
+	word=""
+	toast=""
+	if solo or net.hosting:
+		sim=Simulation.new()
+		add_child(sim)
+		var points=Arena.City.SPOTS.duplicate()
+		if !solo:points.shuffle()
+		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.CRATES,solo,{1:cfg.pact} if solo else net.pacts)
+		if solo:
+			sim.fx.connect(event)
+			sim.players[1].ult=100.
+		else:sim.fx.connect(net.send_fx)
+	playing=true
+	for id in muted:voice.mute(id,muted[id])
+	go("game")
+	if solo:notify("1 à 4   /   Sorts      F   /   Ultime      T   /   Suspendre les bots      Échap   /   Commandes")
+
+func finish():
+	if !playing:return
+	if solo:results(state.players)
+	elif net.hosting:net.finish(sim.snapshot().players)
+
+func results(data):
+	scores={}
+	for id in data:
+		if id==-1:continue
+		scores[id]={"nick":data[id].get("nick",nick(id)),"kills":data[id].kills,"deaths":data[id].deaths}
+	dispose_match()
+	go("results")
+
+func receive(s,personal_data):
+	if !playing:return
+	state=s
+	personal=personal_data
+	if !solo and !net.hosting:remaining=s.time
+
+func event(e):
+	if !playing:return
+	arena.effect(e)
+	match e.kind:
+		"deny":
+			if e.id==mine:notify(e.msg)
+		"warn":notify(nick(e.id)+"   /   "+Powers.NAMES[e.spell].to_upper())
+		"hit":
+			if e.target==mine:flash=.6
+			elif e.id==mine:marker=.24
+		"kill":
+			feed.push_front([nick(e.id)+"   ×   "+nick(e.target),Time.get_ticks_msec()+3800])
+			if feed.size()>4:feed.pop_back()
+
+func _input(e):
+	if e is InputEventKey and e.pressed and !e.echo:
+		if e.keycode==KEY_ESCAPE:
+			back()
+			get_viewport().set_input_as_handled()
+			return
+		if e.keycode==KEY_F11:
+			cfg.fullscreen=!cfg.fullscreen
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+			save()
+	if screen!="game":return
+	if e is InputEventMouseMotion:
+		aim-=e.relative*(.00045+cfg.speed*.0038)
+		aim.x=wrapf(aim.x,-PI,PI)
+		aim.y=clampf(aim.y,-1.52,1.52)
+	if e is InputEventKey and e.pressed and !e.echo:
+		if e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
+		match e.keycode:
+			KEY_SPACE:jump=true
+			KEY_E:dash=true
+			KEY_F:cast=kit[4]
+			KEY_M:
+				cfg.talk=!cfg.talk
+				mic()
+				notify("Chat désactivé dans les réglages" if !cfg.chat else ("Émission active" if cfg.talk else "Émission coupée"))
+			KEY_T:
+				if solo and sim!=null:
+					sim.bots_active=!sim.bots_active
+					notify("Adversaires actifs" if sim.bots_active else "Adversaires passifs")
+			KEY_R:
+				if solo and sim!=null:
+					sim.players[1].ult=100.
+					sim.players[1].cd.fill(0.)
+					notify("Techniques rechargées")
+
+func controls():
+	var f=screen=="game"
+	var movement=Vector2.ZERO
+	if f:
+		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
+		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
+	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
+	cast=-1
+	jump=false
+	dash=false
+	return data
+
+func commands_step(dt,data):
+	var commands={1:data} if solo else net.take_inputs()
+	if remaining<=MATCH_SECONDS:sim.step(dt,commands)
+
+func _physics_process(dt):
+	if !playing or (solo and screen!="game"):return
+	var data=controls()
+	if !solo:net.send_input(data)
+	if !solo and !net.hosting:return
+	commands_step(dt,data)
+	remaining=maxf(0.,remaining-dt)
+	tick+=1
+	var snap=sim.snapshot()
+	snap.time=remaining
+	if solo or tick%3!=0:receive(snap,sim.private_state(mine))
+	else:
+		var individual={}
+		for id in net.roster:individual[id]=sim.private_state(id)
+		net.broadcast(snap,individual)
+	if remaining<=0:finish()
+
+func _process(dt):
+	voice.hold(screen in ["game","settings"] and Input.is_key_pressed(KEY_V))
+	if !playing:return
+	flash=move_toward(flash,0.,dt*1.6)
+	marker=move_toward(marker,0.,dt)
+	if !state.is_empty():arena.render(state,dt)
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and screen=="game" and playing:go("pause")

@@ -1,0 +1,280 @@
+extends RefCounted
+
+const VERSION := 2
+const CONTROL := 1
+const INPUT := 2
+const SNAPSHOT := 3
+const EFFECT := 4
+const VOICE := 5
+
+const INPUT_SIZE := 29
+const VOICE_LIMIT := 1100
+const CONTROL_LIMIT := 3072
+const PLAYER_SIZE := 48
+const PROP_SIZE := 18
+const CLONE_SIZE := 18
+const PRIVATE_SIZE := 32
+const SNAPSHOT_HEADER := 16
+const FX_HEADER := 43
+const FX_MESSAGE_LIMIT := 240
+const MAX_PLAYERS := 8
+const MAX_PROPS := 32
+const MAX_CLONES := 32
+const RETRY_TICKS := 10
+const STATUS_TIMERS := ["respawn", "stun", "anchor", "silence", "reflect", "inv", "shield"]
+const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny"]
+
+static func control(values: Array) -> PackedByteArray:
+	var packet := PackedByteArray([CONTROL])
+	packet.append_array(JSON.stringify(values).to_utf8_buffer())
+	return packet
+
+static func read_control(packet: PackedByteArray) -> Array:
+	if packet.size() <= 2 or packet.size() > CONTROL_LIMIT:
+		return []
+	var parser := JSON.new()
+	if parser.parse(packet.slice(1).get_string_from_utf8()) != OK or not parser.data is Array:
+		return []
+	return parser.data
+
+static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> PackedByteArray:
+	var buffer := StreamPeerBuffer.new()
+	buffer.put_u8(INPUT)
+	buffer.put_u32(epoch)
+	buffer.put_u32(ticks.serial)
+	buffer.put_8(int(round(inputs.move.x * 127.0)))
+	buffer.put_8(int(round(inputs.move.y * 127.0)))
+	_put_angle(buffer, inputs.yaw)
+	_put_angle(buffer, inputs.pitch)
+	var flags := int(inputs.run) | (int(inputs.crouch) << 1)
+	flags |= (int(inputs.punch) << 2) | (int(inputs.alt) << 3)
+	buffer.put_u8(flags)
+	buffer.put_u32(ticks.jump)
+	buffer.put_u32(ticks.dash)
+	buffer.put_u32(ticks.cast)
+	buffer.put_8(ticks.spell)
+	return buffer.data_array
+
+static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
+	if packet.size() != INPUT_SIZE:
+		return {}
+	var buffer := _read(packet)
+	if buffer.get_u32() != epoch:
+		return {}
+	var serial := buffer.get_u32()
+	var move_x := buffer.get_8()
+	var move_y := buffer.get_8()
+	var raw_yaw := buffer.get_16()
+	var raw_pitch := buffer.get_16()
+	var flags := buffer.get_u8()
+	var jump := buffer.get_u32()
+	var dash := buffer.get_u32()
+	var cast := buffer.get_u32()
+	var spell := buffer.get_8()
+	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
+		return {}
+	var move := Vector2(move_x, move_y) / 127.0
+	if move.length_squared() > 1.025 or raw_yaw == -32768 or absi(raw_pitch) > 16384 or flags > 15:
+		return {}
+	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) or not _valid_tick(cast, serial):
+		return {}
+	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 14)):
+		return {}
+	return {
+		"data": {
+			"move": move.limit_length(), "yaw": raw_yaw * PI / 32767.0,
+			"pitch": clampf(raw_pitch * PI / 32767.0, -PI / 2.0, PI / 2.0),
+			"run": bool(flags & 1), "crouch": bool(flags & 2),
+			"punch": bool(flags & 4), "alt": bool(flags & 8),
+		},
+		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "spell": spell},
+	}
+
+static func _valid_tick(tick: int, serial: int) -> bool:
+	return tick == 0 or (tick <= serial and serial - tick < RETRY_TICKS)
+
+static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteArray:
+	var players: Dictionary = state.get("players", {})
+	var props: Array = state.get("props", [])
+	var clones: Array = state.get("clones", [])
+	if players.size() > MAX_PLAYERS or props.size() > MAX_PROPS or clones.size() > MAX_CLONES:
+		return PackedByteArray()
+	var buffer := StreamPeerBuffer.new()
+	buffer.put_u8(SNAPSHOT)
+	buffer.put_u32(epoch)
+	buffer.put_u32(serial)
+	buffer.put_float(state.get("time", 0.0))
+	buffer.put_u8(players.size())
+	buffer.put_u8(props.size())
+	buffer.put_u8(clones.size())
+	for id: int in players:
+		var player: Dictionary = players[id]
+		buffer.put_u32(id)
+		_put_vector(buffer, player.get("pos", Vector3.ZERO))
+		_put_velocity(buffer, player.get("vel", Vector3.ZERO))
+		_put_angle(buffer, player.get("yaw", 0.0))
+		_put_angle(buffer, player.get("pitch", 0.0))
+		buffer.put_u16(clampi(int(round(player.get("hp", 0.0) * 100.0)), 0, 65535))
+		buffer.put_u16(clampi(player.get("kills", 0), 0, 65535))
+		buffer.put_u16(clampi(player.get("deaths", 0), 0, 65535))
+		for timer: String in STATUS_TIMERS:
+			_put_timer(buffer, player.get(timer, 0.0))
+		buffer.put_u8(int(player.get("crouch", false)))
+		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
+	for prop: Dictionary in props:
+		_put_vector(buffer, prop.get("pos", Vector3.ZERO))
+		var rotation: Vector3 = prop.get("rot", Vector3.ZERO)
+		_put_angle(buffer, rotation.x)
+		_put_angle(buffer, rotation.y)
+		_put_angle(buffer, rotation.z)
+	for clone: Dictionary in clones:
+		buffer.put_u32(clone.get("id", 0))
+		_put_vector(buffer, clone.get("pos", Vector3.ZERO))
+		_put_angle(buffer, clone.get("yaw", 0.0))
+	return buffer.data_array
+
+static func personal(state: Dictionary) -> PackedByteArray:
+	var buffer := StreamPeerBuffer.new()
+	var cooldowns: Array = state.get("cd", [])
+	for index in range(15):
+		_put_timer(buffer, cooldowns[index] if index < cooldowns.size() else 0.0)
+	buffer.put_u16(clampi(int(round(state.get("ult", 0.0) * 100.0)), 0, 10000))
+	return buffer.data_array
+
+static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int) -> Dictionary:
+	if packet.size() < SNAPSHOT_HEADER + PRIVATE_SIZE:
+		return {}
+	var buffer := _read(packet)
+	if buffer.get_u32() != epoch:
+		return {}
+	var serial := buffer.get_u32()
+	var match_time := buffer.get_float()
+	var player_count := buffer.get_u8()
+	var prop_count := buffer.get_u8()
+	var clone_count := buffer.get_u8()
+	if serial <= last_serial or not is_finite(match_time):
+		return {}
+	if player_count > MAX_PLAYERS or prop_count > MAX_PROPS or clone_count > MAX_CLONES:
+		return {}
+	var expected := SNAPSHOT_HEADER + PRIVATE_SIZE + player_count * PLAYER_SIZE
+	expected += prop_count * PROP_SIZE + clone_count * CLONE_SIZE
+	if expected != packet.size():
+		return {}
+	var players := {}
+	var props := []
+	var clones := []
+	for _index in range(player_count):
+		var id := buffer.get_u32()
+		var player := {
+			"pos": _get_vector(buffer), "vel": _get_velocity(buffer),
+			"yaw": _get_angle(buffer), "pitch": _get_angle(buffer),
+			"hp": buffer.get_u16() / 100.0, "kills": buffer.get_u16(), "deaths": buffer.get_u16(),
+		}
+		for timer: String in STATUS_TIMERS:
+			player[timer] = _get_timer(buffer)
+		player.crouch = bool(buffer.get_u8())
+		player.charge = buffer.get_u8() / 255.0
+		players[id] = player
+	for _index in range(prop_count):
+		props.append({
+			"pos": _get_vector(buffer),
+			"rot": Vector3(_get_angle(buffer), _get_angle(buffer), _get_angle(buffer)),
+		})
+	for _index in range(clone_count):
+		clones.append({"id": buffer.get_u32(), "pos": _get_vector(buffer), "yaw": _get_angle(buffer)})
+	var cooldowns := []
+	for _index in range(15):
+		cooldowns.append(_get_timer(buffer))
+	return {
+		"serial": serial,
+		"state": {"players": players, "props": props, "clones": clones, "time": match_time},
+		"personal": {"cd": cooldowns, "ult": buffer.get_u16() / 100.0},
+	}
+
+static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
+	var kind := FX_KINDS.find(event.get("kind", ""))
+	if kind == -1:
+		return PackedByteArray()
+	var buffer := StreamPeerBuffer.new()
+	buffer.put_u8(EFFECT)
+	buffer.put_u32(epoch)
+	buffer.put_u8(kind)
+	buffer.put_32(event.get("id", 0))
+	buffer.put_32(event.get("target", 0))
+	buffer.put_8(event.get("spell", -1))
+	_put_vector(buffer, event.get("a", Vector3.ZERO))
+	_put_vector(buffer, event.get("b", Vector3.ZERO))
+	buffer.put_float(event.get("value", 0.0))
+	var packet := buffer.data_array
+	var message: String = event.get("msg", "")
+	var encoded := message.left(FX_MESSAGE_LIMIT).to_utf8_buffer()
+	if encoded.size() > FX_MESSAGE_LIMIT:
+		encoded = message.left(FX_MESSAGE_LIMIT >> 2).to_utf8_buffer()
+	packet.append_array(encoded)
+	return packet
+
+static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
+	if packet.size() < FX_HEADER or packet.size() > FX_HEADER + FX_MESSAGE_LIMIT:
+		return {}
+	var buffer := _read(packet)
+	if buffer.get_u32() != epoch:
+		return {}
+	var kind := buffer.get_u8()
+	if kind >= FX_KINDS.size():
+		return {}
+	return {
+		"kind": FX_KINDS[kind], "id": buffer.get_32(), "target": buffer.get_32(),
+		"spell": buffer.get_8(), "a": _get_vector(buffer), "b": _get_vector(buffer),
+		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
+	}
+
+static func voice(epoch: int, source: int, bytes: PackedByteArray) -> PackedByteArray:
+	var buffer := StreamPeerBuffer.new()
+	buffer.put_u8(VOICE)
+	buffer.put_u32(epoch)
+	buffer.put_u32(source)
+	var packet := buffer.data_array
+	packet.append_array(bytes)
+	return packet
+
+static func read_voice(packet: PackedByteArray, epoch: int) -> Dictionary:
+	if packet.size() <= 9 or packet.size() > 9 + VOICE_LIMIT:
+		return {}
+	var buffer := _read(packet)
+	if buffer.get_u32() != epoch:
+		return {}
+	return {"id": buffer.get_u32(), "bytes": packet.slice(9)}
+
+static func _read(packet: PackedByteArray) -> StreamPeerBuffer:
+	var buffer := StreamPeerBuffer.new()
+	buffer.data_array = packet
+	buffer.seek(1)
+	return buffer
+
+static func _put_vector(buffer: StreamPeerBuffer, vector: Vector3) -> void:
+	buffer.put_float(vector.x)
+	buffer.put_float(vector.y)
+	buffer.put_float(vector.z)
+
+static func _get_vector(buffer: StreamPeerBuffer) -> Vector3:
+	return Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
+
+static func _put_velocity(buffer: StreamPeerBuffer, vector: Vector3) -> void:
+	buffer.put_16(clampi(roundi(vector.x * 100.0), -32767, 32767))
+	buffer.put_16(clampi(roundi(vector.y * 100.0), -32767, 32767))
+	buffer.put_16(clampi(roundi(vector.z * 100.0), -32767, 32767))
+
+static func _get_velocity(buffer: StreamPeerBuffer) -> Vector3:
+	return Vector3(buffer.get_16(), buffer.get_16(), buffer.get_16()) / 100.0
+
+static func _put_angle(buffer: StreamPeerBuffer, angle: float) -> void:
+	buffer.put_16(roundi(wrapf(angle, -PI, PI) * 32767.0 / PI))
+
+static func _get_angle(buffer: StreamPeerBuffer) -> float:
+	return buffer.get_16() * PI / 32767.0
+
+static func _put_timer(buffer: StreamPeerBuffer, seconds: float) -> void:
+	buffer.put_u16(clampi(roundi(seconds * 1000.0), 0, 65535))
+
+static func _get_timer(buffer: StreamPeerBuffer) -> float:
+	return buffer.get_u16() / 1000.0
