@@ -304,7 +304,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 			return
 		_leave_wall()
 	elif holding_wall and not wall_used and direction.length_squared() > 0.04:
-		if _try_enter_wall(dt, direction, grounded, movement.y < -0.15):
+		if _try_enter_wall(dt, direction, grounded, movement.y < -0.15 and absf(movement.x) < 0.35):
 			return
 	var speed := CROUCH_SPEED if crouch else RUN_SPEED if input.get("run", false) else WALK_SPEED
 	if pact == 3:
@@ -367,7 +367,7 @@ func _try_enter_wall(dt: float, direction: Vector3, grounded: bool, forward: boo
 	var normal := _find_wall(wish)
 	if normal == Vector3.ZERO:
 		return false
-	var mode := WallMode.CLIMB if wish.dot(-normal) >= 0.84 else WallMode.RUN
+	var mode := WallMode.CLIMB if forward and wish.dot(-normal) >= 0.93 else WallMode.RUN
 	if mode == WallMode.CLIMB:
 		if mantle_result == MantleResult.NO_LEDGE:
 			mantle_result = _start_mantle(-normal, velocity)
@@ -405,9 +405,17 @@ func _probe_wall(direction: Vector3) -> Dictionary:
 	var from := global_position + Vector3.UP * 0.87
 	var query := PhysicsRayQueryParameters3D.create(from, from + direction * WALL_REACH, 1)
 	var wall := get_world_3d().direct_space_state.intersect_ray(query)
-	if wall.is_empty() or not wall.collider is StaticBody3D or absf(wall.normal.y) > 0.22:
+	if wall.is_empty() or wall.collider.is_in_group("limites") or not wall.collider is StaticBody3D or absf(wall.normal.y) > 0.22:
 		return {}
 	var normal: Vector3 = wall.normal
+	# Valider la largeur de la façade. Un poteau ne suffit pas.
+	var lateral := normal.cross(Vector3.UP).normalized() * .28
+	for offset in [lateral,-lateral]:
+		query.from=from+offset
+		query.to=query.from-normal*WALL_REACH
+		var contact=get_world_3d().direct_space_state.intersect_ray(query)
+		if contact.is_empty() or contact.collider!=wall.collider or normal.dot(contact.normal)<.94:
+			return {}
 	return {"normal": normal.slide(Vector3.UP).normalized(), "distance": from.distance_to(wall.position)}
 
 func _enter_wall(mode: WallMode, normal: Vector3) -> void:
@@ -450,7 +458,7 @@ func _move_wall(dt: float, direction: Vector3) -> bool:
 	wall_normal = wall.normal
 	wall_jump_normal = wall_normal
 	wall_jump_time = WALL_JUMP_GRACE
-	var inward := -wall_normal * 3.6
+	var inward := -wall_normal * 5.2
 	if climbing:
 		var upward := minf(WALL_CLIMB_SPEED, (wall_climb_top - global_position.y) / dt)
 		velocity = inward + Vector3.UP * upward
@@ -479,10 +487,10 @@ func _jump_from_wall(flat: Vector3) -> void:
 func _start_mantle(direction: Vector3, flat: Vector3) -> MantleResult:
 	var start := global_transform
 	var wall := KinematicCollision3D.new()
-	if not test_move(start, direction * 0.48, wall, safe_margin):
+	if not test_move(start, direction * 0.29, wall, safe_margin):
 		return MantleResult.NO_LEDGE
-	if not wall.get_collider() is StaticBody3D or absf(wall.get_normal().y) > 0.28 \
-		or direction.dot(-wall.get_normal()) < 0.55:
+	if wall.get_collider().is_in_group("limites") or not wall.get_collider() is StaticBody3D or absf(wall.get_normal().y) > 0.28 \
+		or direction.dot(-wall.get_normal()) < 0.90:
 		return MantleResult.NO_LEDGE
 	var beyond_wall := maxf(0.0, (wall.get_position() - start.origin).dot(direction)) + RADIUS + 0.17
 	var across := direction * beyond_wall

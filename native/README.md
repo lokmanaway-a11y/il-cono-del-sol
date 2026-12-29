@@ -47,3 +47,9 @@ Un énoncé dépassant quatre secondes renvoie un texte vide.
 ```json
 {"kind":"transcript","protocol":2,"utterance":8,"text":"La répulsion."}
 ```
+
+## Entrée directe sous Windows (0.3.2)
+
+Le script compile aussi microphone.c avec WinMM et Winsock. Le jeu ouvre un port UDP éphémère sur 127.0.0.1 et démarre sol-mic.exe avec le PID du jeu, le port et le nom du périphérique. Les blocs PCM mono 16 bits à 16 kHz durent 40 ms. Le processus s’arrête à la fermeture de l’entrée ou du parent. En cas d’échec, la capture repasse par Godot. Le chat de proximité et les incantations reçoivent les trames locales séparément.
+
+Pour produire l’installateur avec NSIS 3, réunir les fichiers de l’export, les notices et voice_runtime dans ../builds/v032/windows puis lancer `makensis tools/windows.nsi` à la racine du projet. Le jeu s’installe dans le profil courant.

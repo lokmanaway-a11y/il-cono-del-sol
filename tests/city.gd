@@ -11,6 +11,12 @@ func go():
 	sim.start({1:{}},{1:[0,1,2,4,13]},[Vector3(0,.1,10)],City.CRATES,false)
 	var p=sim.players[1]
 	for i in 5:await physics_frame
+	for direction in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		p.reset_to(direction*25.55 + Vector3.UP*30.)
+		var hit=KinematicCollision3D.new()
+		if not p.test_move(p.global_transform,direction*3.,hit) or not hit.get_collider().is_in_group("limites"):
+			failures+=1
+		if not p._probe_wall(direction).is_empty():failures+=1
 	for v in City.SPOTS:
 		var ok=sim.can_place(p,v)
 		if !ok:

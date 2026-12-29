@@ -280,7 +280,7 @@ func chase(dt,eye,state,p):
 	var lean:float=basis_aim.x.dot(wall) if running else 0.
 	if running and offset.dot(wall)<.56:
 		offset+=wall*(.56-offset.dot(wall))
-	bank=lerpf(bank,lean*.063,1.-exp(-dt*12.))
+	bank=lerpf(bank,lean*.09,1.-exp(-dt*12.))
 	cam_probe.transform=Transform3D(Basis.IDENTITY,eye)
 	cam_probe.motion=offset
 	var fractions=get_world_3d().direct_space_state.cast_motion(cam_probe)

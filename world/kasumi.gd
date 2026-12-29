@@ -34,6 +34,17 @@ func _ready():
 	add_child(ground)
 	light()
 	block(Vector3(0,-1.5,0),Vector3(EDGE*2,3,EDGE*2),"524c61")
+	# Les limites arrêtent aussi les objets, sans fournir de prise de parkour.
+	var perimeter=StaticBody3D.new()
+	perimeter.add_to_group("limites")
+	add_child(perimeter)
+	for axis in [Vector3.RIGHT,Vector3.BACK]:
+		for side in [-1,1]:
+			var fence=CollisionShape3D.new()
+			fence.shape=BoxShape3D.new()
+			fence.shape.size=Vector3(4,240,60) if axis==Vector3.RIGHT else Vector3(60,240,4)
+			fence.position=axis*side*(EDGE+2)+Vector3.UP*100
+			perimeter.add_child(fence)
 	roads()
 	building(-12,16,11,12,7.2,0)
 	building(-22.4,22,5.6,6,10.8,1)
@@ -281,9 +292,9 @@ func building(x,z,w,d,h,k):
 	var p=base+Vector3(side*(w*.5+.66),h-2.27,sign(-z)*(d*.5-.3))
 	if x < -22:p.z=24.68
 	signboard(p,Vector3(1.24,4.25,.46),INK)
-	lit.box(p,Vector3(1.09,4.09,.46),[RED,"3860a8","feaf36"][k])
+	lit.box(p,Vector3(1.09,4.09,.485),[RED,"3860a8","feaf36"][k])
 	var txt=["電\n気\n商\n店","星\n空\n酒\n場","映\n画\n館"][k]
-	for a in [1,-1]:label(p+Vector3(0,0,a*.25),txt,.74,0 if a==1 else PI)
+	for a in [1,-1]:label(p+Vector3(0,0,a*.269),txt,.74,0 if a==1 else PI)
 	signboard(base+Vector3(0,3.42,sign(-z)*(d*.5+.24)),Vector3(w*.98,.68,.48),[RED,"446986","bd4a3c"][k])
 	label(base+Vector3(0,3.45,sign(-z)*(d*.5+.5)),["霞市  電気商店","夕暮  珈琲","ラーメン  一番"][k],.46,0 if z<0 else PI)
 

@@ -1,6 +1,6 @@
-# Il Cono del Sol · Aperçu 0.3.1 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.2 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.1/Il-Cono-del-Sol-031.exe)
+[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.2/Il-Cono-del-Sol-032.exe)
 
 Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
 
@@ -13,7 +13,7 @@ Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. 
 
 ## Micro et voix
 
-La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les réglages d’une installation précédente sont conservés. Si tu avais choisi « Clavier seul » ou « Tenir V », le sélecteur au-dessus des cartes permet de revenir à **Voix / Auto**.
+La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
 
 Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Un dossier voice_runtime de la version 0.3 ne contient pas le nouveau moteur.
 
@@ -21,7 +21,7 @@ Le chat de proximité est indépendant et désactivé par défaut. En mode autom
 
 ## Parcours et brèches
 
-- Le long d’une façade, saute et maintiens **Espace** avec la direction de course. L’appui dure jusqu’à 0,96 s. Relâche et réappuie rapidement pour rebondir.
+- Le long d’une façade, saute et maintiens **Espace** avec la direction de course. En diagonale vers le mur, tu cours le long de la façade. L’appui dure jusqu’à 0,96 s. Relâche et réappuie rapidement pour rebondir.
 - Face à la façade, maintiens **avance + Espace** pour grimper jusqu’à 3 m et saisir un rebord à portée. Le sol rétablit l’appui.
 - Les **quatre cloisons jaunes fissurées** se percent au centre avec un poing chargé ou Répulsion. Deux ouvrent un raccourci à travers la supérette et deux se trouvent au parking. Rupture spatiale et Sphère de l’espace infini les brisent aussi. Le reste des immeubles conserve sa structure.
 - Les douze caisses, deux ballons et deux fûts sont physiques. Un projectile improvisé peut blesser un rival.
@@ -69,7 +69,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Tout le salon doit utiliser la 0.3.1, protocole 5. L’hôte choisit Créer un salon, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
+Tout le salon doit utiliser la 0.3.2, protocole 5. L’hôte choisit Créer un salon, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
 
 Sur Internet, l’hôte doit être joignable. Il peut être nécessaire d’autoriser le port UDP dans son pare-feu et de le transférer sur son routeur vers son PC. Un NAT partagé peut empêcher cette méthode. Un réseau privé virtuel commun est une autre possibilité. Aucun relais fourni. L’accès depuis des connexions Internet distinctes reste à tester.
 

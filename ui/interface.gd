@@ -70,7 +70,7 @@ func show_page(dest):
 		add_child(preview)
 		var cam=Camera3D.new()
 		preview.add_child(cam)
-		cam.position=Vector3(0,1.08,3.55)
+		cam.position=Vector3(0,.96,3.88)
 		if dest=="gallery":
 			cam.position=Vector3(0,.94,4.35)
 			cam.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -248,7 +248,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.1",1377,755,14,W)
+	right("APERÇU    0.3.2",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3

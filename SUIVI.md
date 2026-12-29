@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.2
+
+Publier chaque mise à jour des sources sur main et l’installateur Windows unique sur une branche windows-alpha dédiée. Vérifier le fichier téléchargé et fournir le lien direct. Exclure les vidéos et pistes privées.
+
+Capture directe WinMM, secours Godot et migration unique du mode V des anciens profils vers Auto. Cadrage du personnage revu, faces des enseignes séparées, quatre limites invisibles sans prise. Les appuis diagonaux favorisent la course et les prises verticales nécessitent une façade suffisamment large. À confirmer sur du matériel Windows réel.
+
 # Il Cono del Sol · Aperçu 0.3.1
 
 Cible Windows x64. La préversion v0.3.1 succède à la v0.2 sur `lokmanaway-a11y/il-cono-del-sol`. Le script tools/windows.nsi prépare l’installateur Windows unique. Le protocole 5 exige la même version chez tous les joueurs.

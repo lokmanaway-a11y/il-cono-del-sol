@@ -83,6 +83,7 @@ def stage(platform, output, cache, header, model, notices, zig, cc):
         compiler = [zig, "cc", "-target", "x86_64-windows-gnu"]
         flags = ["-municode", "-lws2_32"]
         executable = application / "sol-voice.exe"
+        subprocess.run([*compiler, "-O2", "-s", str(ROOT / "microphone.c"), *flags, "-lwinmm", "-o", str(application / "sol-mic.exe")], env=env, check=True)
     else:
         compiler = [cc] if cc else [zig, "cc", "-target", "x86_64-linux-gnu.2.17"]
         flags = ["-ldl"]

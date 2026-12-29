@@ -280,11 +280,36 @@ func _select_device(selected: String) -> void:
 	_ambient_floor = DEFAULT_NOISE_FLOOR
 	_ambient.clear()
 	_reset_recognition()
-	if _microphone != null:
-		AudioServer.input_device = _device
-		_reset_capture_reading()
+	if _capture != null or _suspended_capture != null:
+		_stop_capture()
+		_refresh_capture()
+
+var _direct: PacketPeerUDP
+var _direct_pid := -1
+
+func _stop_direct() -> void:
+	if _direct_pid>0 and OS.is_process_running(_direct_pid):
+		OS.kill(_direct_pid)
+	_direct_pid=-1
+	if _direct:
+		_direct.close()
+		_direct=null
 
 func _start_capture() -> void:
+	# Capturer directement à 16 kHz, indépendamment du mixeur de sortie.
+	var path=OS.get_executable_path().get_base_dir().path_join("voice_runtime/sol-voice/sol-mic.exe")
+	if OS.get_name()=="Windows" and FileAccess.file_exists(path):
+		_direct=PacketPeerUDP.new()
+		if _direct.bind(0,"127.0.0.1",131072)==OK:
+			_direct_pid=OS.create_process(path,[str(OS.get_process_id()),str(_direct.get_local_port()),_device],false)
+			if _direct_pid>0:
+				_capture=AudioEffectCapture.new()
+				_reset_capture_reading()
+				return
+		_stop_direct()
+	_start_godot_input()
+
+func _start_godot_input() -> void:
 	if AudioServer.input_device != _device:
 		AudioServer.input_device = _device
 	var index := AudioServer.bus_count
@@ -305,6 +330,7 @@ func _start_capture() -> void:
 	_microphone.play()
 
 func _stop_capture() -> void:
+	_stop_direct()
 	if is_instance_valid(_microphone):
 		# L’ancien flux ferme l’entrée du pilote pendant le mixage suivant.
 		_capture_restart_at = Time.get_ticks_msec() + MIC_REOPEN_DELAY_MS
@@ -344,6 +370,19 @@ func _reset_sampler() -> void:
 	_peak = 0.0
 
 func _process_capture() -> void:
+	if _direct:
+		var now=Time.get_ticks_msec()
+		while _direct.get_available_packet_count()>0:
+			var pcm=_direct.get_packet()
+			if pcm.size()!=1280:continue
+			_capture_last_frames=now
+			for i in range(0,1280,2):
+				_append_sample(pcm.decode_s16(i)/32768.)
+		if not OS.is_process_running(_direct_pid) or now-maxi(_capture_started,_capture_last_frames)>(2200 if _capture_last_frames else 5500):
+			_stop_direct()
+			_reset_recognition()
+			_start_godot_input()
+		return
 	var available := _capture.get_frames_available()
 	if available == 0:
 		return
@@ -387,7 +426,7 @@ func _check_microphone(now: int) -> void:
 		if level > 0.004 and level < _current_gate() * 12.0 and detail.is_empty():
 			mic_detail = "Le micro capte un signal faible. Parlez près du micro ou augmentez son volume."
 		else:
-			mic_detail = "Signal micro reçu."
+			mic_detail = "Signal reçu · Windows direct" if _direct else "Signal reçu · Godot"
 	else:
 		mic_detail = "Ouverture du micro…"
 	if OS.get_name() == "Windows" and mic_detail.begins_with("Aucun"):

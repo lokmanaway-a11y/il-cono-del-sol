@@ -76,13 +76,13 @@ func move(parts, s, dt: float, speed: float):
 		var tangent: Vector3 = s.vel.slide(Vector3.UP).slide(normal).normalized()
 		var heading := tangent.rotated(Vector3.UP,-yaw)
 		angle = atan2(-heading.x,-heading.z)
-		lean = normal.dot(tangent.cross(Vector3.UP)) * .32
+		lean = normal.dot(tangent.cross(Vector3.UP)) * .48
 	elif speed > .6 and not pin:
 		angle = atan2(-local.x,-local.z)
 		if backwards and not dash:
 			angle = wrapf(angle+PI,-PI,PI)
 		angle = clampf(angle,-1.23,1.23)
-	turn = lerp_angle(turn,angle,1.-exp(-dt*13.))
+	turn = lerp_angle(turn,angle,1.-exp(-dt*(24. if wall else 13.)))
 	wall_lean = lerpf(wall_lean,lean,1.-exp(-dt*16.))
 	if wall != last_wall_mode:
 		wall_time = 0.

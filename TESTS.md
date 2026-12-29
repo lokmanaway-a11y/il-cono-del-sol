@@ -1,3 +1,9 @@
+# Essais de la 0.3.2
+
+Le scénario de contrôle audio sur l’export Windows sous Wine a reçu une piste de 24 s via un micro virtuel. Sur le passage avec capture WinMM directe, les huit noms ont été reconnus, répétitions comprises. La voie de secours Godot a reconnu sept noms sur huit lors de son essai. La reconnaissance d’un mot reste distincte du lancement du pouvoir, soumis aux recharges. Ces essais portent sur un seul enregistrement. Aucun essai sur un poste Windows natif avec un micro USB physique. Les fichiers audio personnels restent exclus du dépôt.
+
+Contrôle visuel du cadrage de Mika. Test des quatre limites de Kasumi avec déplacement de la capsule et recherche de prise murale. Les tests de simulation, de course murale, des escaliers, des panneaux et du parcours sont repris dans cette version. Les résultats réseau détaillés ci-dessous concernent la version précédente.
+
 # Il Cono del Sol · Essais de la 0.3.1
 
 L’export Windows x64 a été produit avec Godot 4.7.2 stable et le rendu GL Compatibility. Tests de simulation sous Linux, exécutable Windows lancé sous Wine, micro virtuel alimenté par des enregistrements. Il reste à essayer un PC Windows natif, son micro, son GPU et deux connexions Internet distinctes.

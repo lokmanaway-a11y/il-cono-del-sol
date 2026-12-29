@@ -26,10 +26,10 @@ func run():
 		if event.kind=="cast":spells.append(event.spell))
 	var end=Time.get_ticks_msec()+12000
 	while game.voice._worker_port==0 and Time.get_ticks_msec()<end:await get_tree().process_frame
-	verify(game.voice._worker_port>0 and game.voice._microphone.stream is AudioStreamMicrophone,"Micro et moteur prêts")
+	verify(game.voice._worker_port>0 and (game.voice._direct!=null or game.voice._microphone!=null),"Micro et moteur prêts")
 	await get_tree().create_timer(.8).timeout
 	for id in [2,13]:
-		print("AUDIO-",id)
+		print("AUDIO-",id," direct=",game.voice._direct!=null)
 		end=Time.get_ticks_msec()+10000
 		while id not in spells and Time.get_ticks_msec()<end:await get_tree().process_frame
 		await get_tree().create_timer(.52).timeout

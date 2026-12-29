@@ -29,6 +29,16 @@ func _run() -> void:
 	await _climb_wall()
 	await _climb_ledge()
 	await _climb_under_ceiling()
+	await _setup()
+	var diagonal={"move":Vector2(1,-1).normalized(),"climb":true,"jump":true}
+	await _frames(1,diagonal)
+	diagonal.jump=false
+	await _frames(3,diagonal)
+	_expect(player.wall_mode==Fighter.WallMode.RUN and player.velocity.x>5., "Le saut diagonal part le long du mur")
+	_box(Vector3(0,4,5),Vector3(.16,8,.2))
+	await _setup(Vector3(0,.03,5.51))
+	await _frames(10,FORWARD)
+	_expect(player.wall_mode==Fighter.WallMode.NONE and player.position.y<.1, "Un poteau étroit ne donne pas de prise")
 	print("Il Cono del Sol · Murs : %d vérifications, %d échec(s)." % [checks, failures])
 	quit(failures)
 

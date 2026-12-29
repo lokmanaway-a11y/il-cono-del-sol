@@ -58,6 +58,9 @@ func _ready():
 		for k in cfg:
 			var v=config.get_value("profil",k,cfg[k])
 			if typeof(v)==typeof(cfg[k]):cfg[k]=v
+		# Mise à niveau unique des anciens profils bloqués sur le maintien de V.
+		if cfg.voice==1 and not config.has_section_key("profil","voice_revision"):
+			cfg.voice=2
 		var spells=config.get_value("profil","kit",[])
 		if spells is Array and spells.size()==5:
 			var seen=[]
@@ -103,6 +106,7 @@ func save():
 	var file=ConfigFile.new()
 	for k in cfg:file.set_value("profil",k,cfg[k])
 	file.set_value("profil","kit",kit)
+	file.set_value("profil","voice_revision",2)
 	file.save("user://apercu_parkour.cfg")
 
 func notify(msg):
