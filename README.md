@@ -1,6 +1,6 @@
 # Il Cono del Sol · Aperçu 0.3.1 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.1/Il-Cono-del-Sol-031.exe)
+[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.1/Il-Cono-del-Sol-031.exe)
 
 Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
 
