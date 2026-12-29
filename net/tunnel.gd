@@ -13,13 +13,34 @@ var _log := ""
 var _deadline := 0
 var _next := 0
 var _port := 0
+var _guest := ""
+var local_url := ""
+var _exe := EXE
 
-func start(port: int) -> void:
+func connect_guest(hostname: String) -> void:
+	var probe := TCPServer.new()
+	if probe.listen(0, "127.0.0.1") != OK:
+		_fail("Impossible de réserver le port local.")
+		return
+	var port := probe.get_local_port()
+	probe.stop()
+	start(port, hostname)
+
+
+func start(port: int, guest := "") -> void:
 	stop()
 	_port = port
+	_guest = guest
 	failed = false
 	if OS.get_name() != "Windows":
-		status = "WebSocket local"
+		if guest.is_empty():
+			status = "WebSocket local"
+		else:
+			_exe = "user://cloudflared-linux-amd64"
+			if FileAccess.file_exists(_exe) and FileAccess.get_sha256(_exe) == "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2":
+				_launch()
+			else:
+				_fail("Client cloudflared Linux manquant.")
 		return
 	if FileAccess.file_exists(EXE) and FileAccess.get_sha256(EXE) == SHA:
 		_launch()
@@ -51,8 +72,11 @@ func _launch() -> void:
 	status = "Ouverture du tunnel…"
 	_log = "user://tunnel-%d-%d.log" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var args := ["tunnel", "--no-autoupdate", "--protocol", "http2", "--logfile",
-		ProjectSettings.globalize_path(_log), "--url", "http://127.0.0.1:%d" % _port]
-	_pid = OS.create_process(ProjectSettings.globalize_path(EXE), args, false)
+		ProjectSettings.globalize_path(_log), "--url", "tcp://127.0.0.1:%d" % _port]
+	if not _guest.is_empty():
+		args = ["access", "tcp", "--hostname", _guest, "--url", "127.0.0.1:%d" % _port,
+			"--logfile", ProjectSettings.globalize_path(_log)]
+	_pid = OS.create_process(ProjectSettings.globalize_path(_exe), args, false)
 	_deadline = Time.get_ticks_msec() + 45000
 	if _pid <= 0:
 		_fail("Impossible de lancer cloudflared.")
@@ -67,11 +91,16 @@ func _process(_delta: float) -> void:
 	if not OS.is_process_running(_pid):
 		_pid = -1
 		_fail("Tunnel arrêté. Vérifie le réseau.")
-	elif link.is_empty():
+	elif link.is_empty() and local_url.is_empty():
 		if now > _deadline:
 			_fail("Cloudflare ne répond pas.")
 		elif FileAccess.file_exists(_log):
 			var log_text := FileAccess.get_file_as_string(_log)
+			if not _guest.is_empty():
+				if log_text.contains("Start Websocket listener"):
+					local_url = "ws://127.0.0.1:%d" % _port
+					status = "Connexion au salon…"
+				return
 			if not log_text.contains("Registered tunnel connection"): return
 			var pattern := RegEx.create_from_string("https://[a-z0-9-]+[.]trycloudflare[.]com")
 			var found := pattern.search(log_text)
@@ -83,6 +112,19 @@ func _fail(reason: String) -> void:
 	stop()
 	status = reason
 	failed = true
+
+func diagnosis() -> String:
+	if not _log.is_empty() and FileAccess.file_exists(_log):
+		var log_text := FileAccess.get_file_as_string(_log).to_lower()
+		if log_text.contains("no such host") or log_text.contains("getaddrinfo"):
+			return "Adresse Cloudflare introuvable. Vérifie le lien."
+		if log_text.contains("certificate"):
+			return "Certificat Cloudflare refusé. Vérifie la date du PC."
+		if log_text.contains("bad handshake"):
+			return "Cloudflare refuse le lien. Demande le lien du salon actif."
+		if log_text.contains("timeout"):
+			return "Cloudflare ne répond pas. Vérifie la connexion."
+	return "Salon inaccessible. Vérifie le lien et la version 0.3.5 des deux jeux."
 
 func stop() -> void:
 	if _request != null:
@@ -96,6 +138,8 @@ func stop() -> void:
 		DirAccess.remove_absolute(_log)
 	_log = ""
 	link = ""
+	local_url = ""
+	_guest = ""
 	status = ""
 
 func _exit_tree() -> void:

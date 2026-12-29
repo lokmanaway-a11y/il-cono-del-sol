@@ -129,6 +129,7 @@ func field(key,value,y,limit):
 
 func connect_room():
 	if !fields.has("nick"):return
+	game.join_error=""
 	game.cfg.nick=fields.nick.text.strip_edges()
 	game.code=fields.code.text.strip_edges()
 	game.port=int(fields.port.text)
@@ -266,7 +267,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.4",1377,755,14,W)
+	right("APERÇU    0.3.5",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -356,6 +357,7 @@ func title_click(j):
 			game.solo=true
 			game.go("loadout")
 		1,2:
+			game.join_error=""
 			game.code=str(randi_range(100000,999999)) if j==1 else ""
 			game.go("create" if j==1 else "join")
 		3:options()
@@ -376,7 +378,8 @@ func connection():
 	var create=game.screen=="create"
 	if game.screen=="waiting":
 		header("CONNEXION…")
-		text("Recherche du salon sur "+game.address,102,205,23)
+		text(game.net.tunnel.status if game.net.tunnel.status else "Recherche du salon…",102,205,23)
+		text(game.address,102,246,18,FADE,R,1130)
 		btn("ANNULER",102,285,220,game.leave)
 		return
 	header("CRÉER UN SALON" if create else "REJOINDRE UN SALON","TOUS CONTRE TOUS   /   KASUMI")
@@ -393,7 +396,13 @@ func connection():
 			text("Le tunnel ferme quand tu quittes le salon.",725,464,19,FADE,R)
 		else:text("Partage ton IP, le port UDP et le code.",725,333,20,W,R)
 	else:
-		text("Avec un lien Cloudflare, seul le code est nécessaire. Le port est ignoré.",102,589,18,W,R)
+		text("Avec un lien Cloudflare, le port est ignoré.",102,589,18,W,R)
+		text("CLOUDFLARE   /   0.3.5",725,200,16,GOLD)
+		text("Utilise le lien du salon actif et son code.",725,248,20,W,R)
+		text("Le jeu télécharge cloudflared si nécessaire",725,294,18,FADE,R)
+		text("depuis GitHub (56 Mo, une seule fois).",725,321,18,FADE,R)
+		if game.join_error:
+			draw_multiline_string(B,Vector2(725,405),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,535,21,5,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 

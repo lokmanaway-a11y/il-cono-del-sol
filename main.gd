@@ -43,6 +43,7 @@ var damage_numbers=[]
 var dash=false
 var cast=-1
 var tick=0
+var join_error=""
 var toast=""
 var toast_end=0
 var word=""
@@ -82,6 +83,10 @@ func _ready():
 	net.ended.connect(results)
 	net.returned.connect(func():go("lobby"))
 	net.problem.connect(func(msg):
+		if screen in ["waiting","join"]:
+			join_error=msg
+			if screen=="waiting":go("join")
+			return
 		if net.phase=="idle" and screen not in ["create","join","title"]:
 			dispose_match()
 			go("title")
@@ -127,7 +132,7 @@ func skin_of(id):
 func lobby_change():
 	if net.phase=="lobby" and screen in ["create","join","waiting","results"]:
 		go("lobby")
-	elif net.phase=="idle" and screen in ["lobby","waiting","results"]:
+	elif net.phase=="idle" and screen in ["lobby","results"]:
 		go("title")
 
 func mic():

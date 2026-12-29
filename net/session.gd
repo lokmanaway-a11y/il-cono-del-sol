@@ -42,6 +42,9 @@ var phase := "idle"
 
 var _peer: MultiplayerPeer
 var tls_options: TLSOptions
+var _joining_tunnel := false
+var _attempt := 0
+var _next_attempt := 0
 var tunnel = preload("res://net/tunnel.gd").new()
 
 func web() -> bool:
@@ -109,8 +112,14 @@ func join_room(address: String, port: int, code: String, nick: String, skin: int
 	if address.is_empty() or address.length() > 253:
 		return _problem("Saisissez une adresse IP ou un nom d’hôte valide.")
 	leave()
-	if address.trim_suffix("/").ends_with(".trycloudflare.com") and not address.contains("://"):
-		address = "https://" + address
+	var host_name := address.to_lower().trim_prefix("https://").trim_prefix("wss://").trim_suffix("/")
+	if host_name.contains("trycloudflare"):
+		if not RegEx.create_from_string("^[a-z0-9][a-z0-9-]+[.]trycloudflare[.]com$").search(host_name):
+			return _problem("Lien Cloudflare incomplet. Recopie le lien entier.")
+		_hello = ["hello", Wire.VERSION, code, nick.strip_edges(), skin]
+		_joining_tunnel = true
+		tunnel.connect_guest(host_name)
+		return true
 	var cloud := address.begins_with("https://") or address.begins_with("wss://") or address.begins_with("ws://127.0.0.1:")
 	if cloud:
 		var ws := _socket()
@@ -128,7 +137,7 @@ func join_room(address: String, port: int, code: String, nick: String, skin: int
 	return true
 
 func leave() -> void:
-	if _peer == null and phase == "idle":
+	if _peer == null and phase == "idle" and not _joining_tunnel:
 		return
 	_reset()
 	changed.emit()
@@ -300,7 +309,33 @@ func send_voice(bytes: PackedByteArray) -> void:
 	else:
 		_send(SERVER, packet, CHANNEL_VOICE)
 
+func _retry_tunnel() -> void:
+	if _peer != null:
+		var old := _peer
+		_peer = null
+		old.peer_connected.disconnect(_peer_connected)
+		old.peer_disconnected.disconnect(_peer_disconnected)
+		old.close()
+	if _attempt >= 4:
+		_lose_connection(tunnel.diagnosis())
+		return
+	_next_attempt = Time.get_ticks_msec() + 1200 * _attempt
+	tunnel.status = "Nouvel essai · %d / 4" % (_attempt + 1)
+
 func _process(_delta: float) -> void:
+	if _joining_tunnel and phase == "idle":
+		if tunnel.failed:
+			_lose_connection(tunnel.status)
+			return
+		if _peer == null and tunnel.local_url != "" and Time.get_ticks_msec() >= _next_attempt:
+			_attempt += 1
+			tunnel.status = "Connexion au salon · %d / 4" % _attempt
+			var ws := _socket()
+			if ws.create_client(tunnel.local_url) != OK:
+				_retry_tunnel()
+				return
+			_bind(ws)
+			_join_deadline = Time.get_ticks_msec() + 15500
 	if _peer == null:
 		return
 	var transport := _peer
@@ -333,6 +368,8 @@ func _process(_delta: float) -> void:
 			if now >= int(_rejected[id]):
 				_rejected.erase(id)
 				transport.disconnect_peer(id, true)
+	elif _joining_tunnel and phase == "idle" and (now >= _join_deadline or transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED):
+		_retry_tunnel()
 	elif phase == "idle" and now >= _join_deadline:
 		_lose_connection("Aucune réponse du salon. Vérifie le lien ou l’adresse.")
 	elif transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
@@ -379,6 +416,9 @@ func _peer_disconnected(id: int) -> void:
 
 func _reset() -> void:
 	tunnel.stop()
+	_joining_tunnel = false
+	_attempt = 0
+	_next_attempt = 0
 	var transport := _peer
 	_peer = null
 	if transport != null:

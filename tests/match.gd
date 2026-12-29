@@ -1,6 +1,11 @@
 extends SceneTree
 # Deux processus exécutent la scène de production. Les seules conditions imposées
 # sont la disposition initiale du duel, les PV de la cible et la durée de manche.
+class TestTunnel extends "res://net/tunnel.gd":
+	func _launch():
+		_guest="localhost:35878"
+		super._launch()
+
 var game
 var host=false
 var failed=false
@@ -12,7 +17,7 @@ func check(valid,msg):
 		printerr("ÉCHEC ",msg)
 		failed=true
 func wait_for(predicate,desc):
-	var limit=Time.get_ticks_msec()+9000
+	var limit=Time.get_ticks_msec()+(30000 if desc=="salon" else 9000)
 	while !predicate.call():
 		if Time.get_ticks_msec()>limit:
 			printerr("Délai dépassé ",desc," ",game.screen," ",game.toast)
@@ -23,6 +28,11 @@ func wait_for(predicate,desc):
 func go():
 	host=OS.get_cmdline_user_args()[0]=="host"
 	game=load("res://main.tscn").instantiate()
+	if !host and OS.has_environment("ICS_CF_TEST"):
+		game.net.tunnel.free()
+		game.net.tunnel=TestTunnel.new()
+		var binary=ProjectSettings.globalize_path("user://cloudflared-linux-amd64")
+		check(DirAccess.copy_absolute(OS.get_environment("ICS_CF_TEST"),binary,448)==OK,"copie cloudflared")
 	root.add_child(game)
 	await process_frame
 	var audio=!OS.get_environment("DICTUM_VOICE_TEST_WAVS").is_empty()

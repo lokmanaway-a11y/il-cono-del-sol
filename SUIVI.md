@@ -1,3 +1,7 @@
+# Il Cono del Sol · 0.3.5
+
+Le tunnel Quick Tunnel transporte maintenant du TCP via cloudflared sur les deux PC. Recréer le salon à chaque changement de version. Prochaine vérification sur deux PC Windows via le service public, en relevant le message persistant de l’écran Rejoindre en cas d’échec.
+
 # Il Cono del Sol · 0.3.4
 
 Transport WebSocket et tunnel éphémère Windows dans net/session.gd et net/tunnel.gd. Tester en priorité le téléchargement automatique, l’ouverture du lien sur deux réseaux réels, la latence et la fermeture du tunnel. Le service vocal retente un démarrage et affiche une panne distincte du niveau micro. Si l’arrêt persiste, relever le code affiché sur le PC concerné.

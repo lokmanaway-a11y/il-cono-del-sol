@@ -1,3 +1,10 @@
+# Essais de la 0.3.5
+
+- Export Windows sous Wine avec sortie muette. Contrôle visuel du formulaire et du message sur lien incomplet. Comme en 0.3.4, quatre ressources audio encore référencées sont signalées à la fermeture.
+- Depuis la racine, lancer CONO_DUEL=1 python3 tests/cloudflare.py /chemin/vers/cloudflared-linux-amd64 (2026.12.2, websockets 16, OpenSSL). Deux processus Godot. Le client officiel cloudflared dialogue avec un relais WSS local de test qui refuse le premier essai en HTTP 503 puis relaie le flux vers l’hôte. Deux connexions observées et duel complet réussi, du salon au classement et au retour au salon. Même test avec audio de synthèse, Paralysie reconnue et 20 trames de voix reçues.
+- tests/join_error.gd vérifie quatre connexions fermées par un serveur local, la conservation des trois champs, le message d’échec et l’annulation du nouvel essai. Les tests réseau ENet et le duel UDP direct passent également.
+- La création d’un Quick Tunnel public depuis la machine de développement échoue à la connexion vers api.trycloudflare.com. Ce test local remplace le service distant et le connecteur hôte par un relais de test. L’origine exacte de l’échec sur les deux PC en 0.3.4 reste inconnue.
+
 # Essais de la 0.3.4
 
 - tests/restart_voice.gd sous Linux. Arrêt forcé avant le premier signal de disponibilité, reprise automatique, deuxième arrêt puis relance manuelle réussie.

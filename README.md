@@ -1,8 +1,12 @@
-# Il Cono del Sol · Aperçu 0.3.4 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.5 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.4/Il-Cono-del-Sol-034.exe)
+[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.5/Il-Cono-del-Sol-035.exe)
 
 Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
+
+## Nouveautés de la 0.3.5
+
+Installez la 0.3.5 des deux côtés et recréez le salon. Les anciens liens de la 0.3.4 ne sont pas compatibles. Le jeu utilise le client officiel cloudflared sur les deux PC. Après un échec réseau, il tente jusqu’à quatre connexions avant de revenir au formulaire avec le lien, le pseudo et le code déjà saisis.
 
 ## Nouveautés de la 0.3.4
 
@@ -79,13 +83,13 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Installez tous la 0.3.4.
+Installez tous la 0.3.5.
 
 ### Internet · Cloudflare (expérimental)
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows télécharge la première fois [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) depuis GitHub (56 Mo, licence Apache 2.0) et vérifie son SHA-256 avant lancement.
 2. Attends **Copier le lien**. Envoie le lien et le code privé à tes amis. Garde le jeu ouvert.
-3. Chaque invité ouvre **Rejoindre un salon**, colle le lien HTTPS dans le champ d’adresse, saisit le code et clique sur **Rejoindre**. Le port est ignoré. Aucun logiciel supplémentaire pour les invités.
+3. Chaque invité ouvre **Rejoindre un salon**, colle le lien HTTPS dans le champ d’adresse, saisit le code et clique sur **Rejoindre**. Le port est ignoré. Comme chez l’hôte, cloudflared se télécharge automatiquement au premier usage si nécessaire (56 Mo). Autorise la sortie HTTPS sur le port 443.
 4. Si le tunnel échoue, clique sur Réessayer. Vérifie que le PC hôte peut joindre GitHub, api.trycloudflare.com et le réseau de Cloudflare en TCP sortant sur 7844. Un fichier de configuration cloudflared préexistant peut empêcher les Quick Tunnels.
 
 Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.

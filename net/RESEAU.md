@@ -2,7 +2,7 @@
 
 ## Cloudflare Quick Tunnel
 
-Voir le README pour le parcours Windows. Le serveur WebSocket écoute uniquement sur 127.0.0.1. Le client transforme le lien HTTPS en WSS. Le tunnel fournit la terminaison TLS. Contrôle, états et voix partagent un flux fiable et ordonné, ce qui peut augmenter le délai en cas de perte. Le type du paquet détermine le canal logique. Si le tampon sortant dépasse 64 Kio, la simulation abandonne les nouveaux paquets éphémères pour éviter de les accumuler. Les règles de validation et de confidentialité restent communes aux deux transports.
+Voir le README pour le parcours Windows. Le serveur WebSocket écoute uniquement sur 127.0.0.1. Depuis la 0.3.5, pour les liens trycloudflare.com, l’hôte lance cloudflared tunnel avec une origine tcp://127.0.0.1 et l’invité lance cloudflared access tcp sur un port local dynamique. Le WebSocket de Godot circule dans le flux TCP sans modification de ses en-têtes par un proxy HTTP. Le client officiel transporte ce flux en WSS vers Cloudflare. Le code est envoyé par le jeu après ouverture de son WebSocket. Il ne fait pas partie du lien. Un refus explicite du salon termine la tentative. Seuls les échecs de transport avant admission sont retentés. Le mode WSS direct reste disponible pour un proxy personnalisé. Contrôle, états et voix partagent un flux fiable et ordonné, ce qui peut augmenter le délai en cas de perte. Le type du paquet détermine le canal logique. Si le tampon sortant dépasse 64 Kio, la simulation abandonne les nouveaux paquets éphémères pour éviter de les accumuler. Les règles de validation et de confidentialité restent communes aux deux transports.
 
 ## Direct UDP
 
