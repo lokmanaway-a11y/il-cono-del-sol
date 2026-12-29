@@ -1,3 +1,9 @@
+# Essais de la 0.3.3
+
+Le test tests/gestures.gd vérifie les fichiers audio, la prise du tissu pour les deux variantes, son retour au repos et l’écart entre le bassin et le buste en sprint sur les quatre tenues jouables. Tests en pas fixe et vérification visuelle sur écran virtuel. Les appuis muraux utilisent un plan de contact estimé à partir de la normale et du rayon du personnage. Des écarts sont possibles sur les angles et les reliefs. Le mixage reste à évaluer avec plusieurs joueurs et des haut-parleurs réels.
+
+Les essais de la 0.3.3 ont validé les gestes, les 119 vérifications de simulation, les 76 vérifications de déplacement mural, les coups chargés, le parcours et une manche complète à 29 éliminations avec les bots. Le duel à deux processus a validé lancement de projectile, échec du tir, attraction, poing et élimination en boucle locale. Le rendu de démonstration emploie des poses pilotées et une caméra dédiée. Aucun essai de cette version sur deux PC distants.
+
 # Essais de la 0.3.2
 
 Le scénario de contrôle audio sur l’export Windows sous Wine a reçu une piste de 24 s via un micro virtuel. Sur le passage avec capture WinMM directe, les huit noms ont été reconnus, répétitions comprises. La voie de secours Godot a reconnu sept noms sur huit lors de son essai. La reconnaissance d’un mot reste distincte du lancement du pouvoir, soumis aux recharges. Ces essais portent sur un seul enregistrement. Aucun essai sur un poste Windows natif avec un micro USB physique. Les fichiers audio personnels restent exclus du dépôt.

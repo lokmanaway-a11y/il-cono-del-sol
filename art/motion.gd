@@ -34,6 +34,7 @@ var knock_time := 0.
 var last_wall_mode := 0
 var wall_time := 0.
 var wall_lean := 0.
+const IK=preload("res://art/pose_ik.gd")
 var rebound_window := 0.
 var rebound_normal := Vector3.ZERO
 
@@ -76,7 +77,7 @@ func move(parts, s, dt: float, speed: float):
 		var tangent: Vector3 = s.vel.slide(Vector3.UP).slide(normal).normalized()
 		var heading := tangent.rotated(Vector3.UP,-yaw)
 		angle = atan2(-heading.x,-heading.z)
-		lean = normal.dot(tangent.cross(Vector3.UP)) * .48
+		lean = normal.dot(tangent.cross(Vector3.UP)) * -.49
 	elif speed > .6 and not pin:
 		angle = atan2(-local.x,-local.z)
 		if backwards and not dash:
@@ -166,3 +167,20 @@ func move(parts, s, dt: float, speed: float):
 		for i in 6:
 			parts[i].position = pivot+tilt*(parts[i].position-pivot)
 			parts[i].basis = tilt*parts[i].basis
+
+		if wall==WALL_RUN:
+			# Les semelles poussent alternativement contre la paroi.
+			var side=signf(wall_lean)
+			var weight=smoothstep(0.,.105,wall_time)
+			var cycle=wall_time*clampf(speed/3.25,1.85,3.2)
+			for leg in 2:
+				var u=fposmod(cycle+.5*leg,1.)
+				var push=sin(PI*clampf((u-.35)/.65,0.,1.))
+				var z=lerpf(-.30,.30,u/.35) if u<.35 else .30*cos((u-.35)*PI/.65)
+				var ankle=pivot+Vector3(side*(.245-.34*push),-.49+.165*push+.055*(leg*2-1),z)
+				var thigh=parts[4+leg]
+				var knee=parts[8+leg]
+				var foot=parts[10+leg]
+				IK.reach(thigh,knee,foot.position,ankle,Vector3(-side*.2,.2,-1.),weight)
+				var sole=Basis(Vector3.BACK,side*(1.4-.92*push))*Basis(Vector3.RIGHT,.32*push)
+				foot.basis=foot.basis.slerp((thigh.basis*knee.basis).inverse()*sole,weight)

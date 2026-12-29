@@ -13,6 +13,30 @@ var elbows=[]
 var phase=0.
 var recoil=0.
 var strike=0.
+var scarf:MeshInstance3D
+var gesture:=0.
+var sideways:=false
+const IK=preload("res://art/pose_ik.gd")
+
+func incant():
+	gesture=.57
+	sideways=not sideways
+
+func pull_mask(dt:float):
+	if not scarf or gesture<=0.:return
+	gesture=maxf(0.,gesture-dt)
+	var t=.57-gesture
+	var grab=smoothstep(.0,.13,t)*(1.-smoothstep(.38,.57,t))
+	var pull=smoothstep(.105,.255,t)*(1.-smoothstep(.335,.475,t))
+	var offset=(Vector3(.158,-.088,-.076) if sideways else Vector3(.018,-.133,-.064))*pull
+	scarf.material_override.set_shader_parameter("pull",offset)
+	var hand=0 if next_fist==1 and windup>.05 else 1
+	var sign_x=hand*2.-1.
+	var head=limbs[1]
+	head.basis=head.basis*Basis(Vector3.RIGHT,-.11*grab)
+	var target=head.transform*(Vector3(.046*sign_x,-.067,-.178)+offset)
+	IK.reach(limbs[hand+2],elbows[hand],Vector3(0,-.293,-.02),target,Vector3(sign_x*.92,-.9,-.35),grab)
+
 var fist=1
 var skin:int
 var body:Node3D
@@ -87,7 +111,7 @@ func build(index:int):
 			g.box(Vector3(.045*side,-.014,-.13),Vector3(.017,.023,.014),DARK)
 			g.bar(Vector3(.023*side,.001,-.137),Vector3(.082*side,.016,-.111),.011,DARK)
 			g.box(Vector3(.126*side,-.035,.004),Vector3(.019,.046,.032),color)
-		g.taper(Vector3(0,-.134,-.036),Vector3(0,-.05,-.012),.081,.119,black,1.12,9)
+		g.bar(Vector3(-.023,-.082,-.114),Vector3(.023,-.082,-.114),.007,DARK)
 		if skin in [0,3]:
 			g.taper(Vector3(.012,.111,.089),Vector3(.024,.158,.14),.074,.058,color,1.,7)
 			g.taper(Vector3(.024,.15,.13),Vector3(.029,.207,.19),.079,.054,hair,1.,7)
@@ -98,6 +122,16 @@ func build(index:int):
 	var head=g.finish(self)
 	head.position=Vector3(0,1.641,-.027)
 	limbs.append(head)
+	if not robot:
+		g=_skin_mesh()
+		g.taper(Vector3(0,-.15,-.019),Vector3(0,-.092,-.019),.1,.122,NAVY,1.12,16,false)
+		g.taper(Vector3(0,-.092,-.019),Vector3(0,-.048,-.019),.122,.13,DARK,1.12,16,false)
+		g.taper(Vector3(0,-.054,-.019),Vector3(0,-.046,-.019),.132,.132,color,1.13,16,false)
+		scarf=g.finish(head)
+		scarf.extra_cull_margin=.3
+		var cloth=ShaderMaterial.new()
+		cloth.shader=preload("res://art/bandana.gdshader")
+		scarf.material_override=cloth
 	if !robot:
 		for i in 2:
 			g=_skin_mesh()
@@ -154,6 +188,7 @@ func build(index:int):
 		shoe.position=Vector3(0,-.393,.012)
 		shoes.append(shoe)
 	pieces=limbs+elbows+knees+shoes+ribbons
+	if scarf:pieces.append(scarf)
 	preview("Idle_Loop",0.)
 	var ring=TorusMesh.new()
 	ring.inner_radius=.49
@@ -235,9 +270,15 @@ func windup_pose(s):
 		return
 	var side := float(active * 2 - 1)
 	var hips: Vector3 = (limbs[4].position + limbs[5].position) * .5
+	var running=clampf(Vector2(s.vel.x,s.vel.z).length()/7.,0.,1.)
 	var torso := Basis.from_euler(Vector3(.17 * loaded - .14 * reach,
 		-side * (.56 * loaded - .49 * reach), -side * (.16 * loaded - .08 * reach)))
 	var lean := Vector3(side * (.043 * loaded - .021 * reach), -.073 * loaded, .066 * loaded - .052 * reach)
+	# Le pivot suit la ceinture pendant la foulée, sans translation du bassin.
+	var waist:Vector3=body.position-body.basis.y*.225
+	hips=hips.lerp(waist,running)
+	lean*=1.-running
+	torso=Basis.IDENTITY.slerp(torso,1.-running*.56)
 	for i in 4:
 		limbs[i].position = hips + torso * (limbs[i].position - hips) + lean
 	limbs[0].basis = torso * limbs[0].basis
@@ -303,6 +344,8 @@ func pose(s,dt):
 		history.clear()
 		motion.current=""
 	if reverse:
+		if scarf:scarf.material_override.set_shader_parameter("pull",Vector3.ZERO)
+		gesture=0.
 		rewind_pose(s.rewind)
 	else:
 		if spirit!=null:
@@ -329,6 +372,9 @@ func pose(s,dt):
 					arm.basis=arm.basis.slerp(Basis(Vector3.RIGHT,1.52+s.pitch*.8),kick)
 					elbows[i].basis=elbows[i].basis.slerp(Basis(Vector3.RIGHT,.09),kick)
 			windup_pose(s)
+		if pin or s.get("respawn",0.)>0 or punch_time>0.:gesture=0.
+		if gesture>0.:pull_mask(dt)
+		elif scarf:scarf.material_override.set_shader_parameter("pull",Vector3.ZERO)
 		for i in ribbons.size():
 			var intensity=clampf(speed*.119,0.,1.)
 			ribbons[i].rotation=Vector3(-.38-.81*intensity+.1*sin(phase+i),.16*i,.21+sin(phase+i)*.15)

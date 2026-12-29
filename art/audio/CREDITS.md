@@ -1,0 +1,9 @@
+# Sons de la 0.3.3
+
+Les bruitages OGG sont des extraits des banques de Kenney sous licence CC0 1.0, fournis sans modification. Les hauteurs et les niveaux changent pendant le jeu. Les trois collections restent séparées par leurs noms de fichiers.
+
+- [RPG Audio](https://github.com/Boyquotes/kenney-rpg-audio-for-godot) pour les pas, vêtements, objets, lames et impacts.
+- [Digital Audio](https://github.com/Boyquotes/kenney-digital-audio-for-godot) pour les effets électroniques.
+- [Interface Sounds](https://opengameart.org/content/interface-sounds) pour select, switch, confirmation, back et bong.
+
+Le morceau instrumental kasumi.ogg a été généré pour Il Cono del Sol avec Sound et encodé en Vorbis. Les autres couches des sorts sont synthétisées en jeu. La licence CC0 jointe concerne les bruitages Kenney.

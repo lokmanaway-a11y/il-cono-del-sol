@@ -1,8 +1,14 @@
-# Il Cono del Sol · Aperçu 0.3.2 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.3 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.2/Il-Cono-del-Sol-032.exe)
+[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.3/Il-Cono-del-Sol-033.exe)
 
 Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
+
+## Nouveautés de la 0.3.3
+
+Les quatre personnages tirent le bandana sur le côté ou vers le bas quand ils incantent. Le geste accompagne le lancement, sans délai de simulation. Le poing chargé pivote autour de la ceinture pendant le sprint. Pendant la course murale, les jambes prennent appui en alternance. Gravité a un projectile et des traînées plus épais, avec les mêmes dégâts et la même collision.
+
+**F8** coupe ou réactive la musique. Le choix est mémorisé. Le niveau diminue en jeu et à la détection de voix. Les bruits de course, sauts, glissades, tissus et impacts sont localisés en 3D. Voir [les crédits audio](art/audio/CREDITS.md).
 
 ## Première partie
 
@@ -69,7 +75,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Tout le salon doit utiliser la 0.3.2, protocole 5. L’hôte choisit Créer un salon, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
+Tout le salon doit utiliser la 0.3.3, protocole 5. L’hôte choisit Créer un salon, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
 
 Sur Internet, l’hôte doit être joignable. Il peut être nécessaire d’autoriser le port UDP dans son pare-feu et de le transférer sur son routeur vers son PC. Un NAT partagé peut empêcher cette méthode. Un réseau privé virtuel commun est une autre possibilité. Aucun relais fourni. L’accès depuis des connexions Internet distinctes reste à tester.
 
@@ -93,7 +99,7 @@ Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
-La ville, les personnages, les effets 3D, les pictogrammes et les sons de combat sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
+La ville, les personnages, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
 
 Les 27 animations sont adaptées des Universal Animation Library 1 et 2 de Quaternius, fournies dans Course_Parkour.zip sous licence CC0 1.0. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque à partir de cette archive, lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
 

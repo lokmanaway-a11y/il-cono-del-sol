@@ -18,7 +18,7 @@ var hand_move=0.
 var warp=0.
 var elapsed=0.
 var fold
-var next_step=0.
+var foley={}
 var first=true
 var up=1.62
 var displayed=Vector3.ZERO
@@ -124,6 +124,11 @@ func effect(e):
 	if e.kind=="hit":
 		if actors.has(e.target):actors[e.target].recoil=1.
 		if e.target==game.mine:kick=.74
+	var spoken=e.kind=="warn" or (e.spell>=0 and e.spell<12 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
+	if spoken and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
+		var caster=actors[e.id]
+		caster.incant()
+		fx.cue(caster.position+Vector3.UP*1.5,"cloth_1" if caster.sideways else "cloth_3",-12.)
 	if e.kind=="punch":
 		var side: int = punch_arms.get(e.id, 1)
 		punch_arms[e.id]=1-side
@@ -138,9 +143,6 @@ func effect(e):
 			hand_move=1.
 			kick=.4
 			if e.spell in [0,3]:warp=.62 if e.spell==0 else 1.
-		if actors.has(e.id):
-			actors[e.id].strike=1.
-			actors[e.id].fist=1 if e.id==game.mine else 1-actors[e.id].fist
 
 func avatar(key,id,p,dt):
 	if !actors.has(key):
@@ -160,6 +162,7 @@ func avatar(key,id,p,dt):
 	if p.has("hp"):
 		actor.next_fist=punch_arms.get(id,1)
 		actor.pose(p,dt)
+		movement_audio(key,p,dt)
 		if id>0 and id!=game.mine:game.voice.locate(id,actor.position+Vector3.UP*1.35)
 	else:
 		actor.pose({"vel":Vector3.RIGHT*5,"stun":0.,"crouch":false,"pitch":0.,"charge":0.,"anchor":0.,"shield":0.,"reflect":0.,"silence":0.},dt)
@@ -179,6 +182,7 @@ func render(state,dt):
 		if !existing.has(k):
 			actors[k].queue_free()
 			actors.erase(k)
+			foley.erase(k)
 	for i in state.props.size():
 		var data=state.props[i]
 		if i>=boxes.size():
@@ -196,9 +200,6 @@ func render(state,dt):
 	var run=clampf(speed*.12,0.,1.) if abs(p.vel.y)<.2 else 0.
 	elapsed+=dt
 	wave+=dt*minf(17,speed*1.55)
-	if run>.35 and wave>=next_step:
-		next_step=wave+PI
-		fx.play_at(p.pos,19,-15)
 	kick=move_toward(kick,0.,dt*2.7)
 	hand_move=move_toward(hand_move,0.,dt*4.6)
 	warp=move_toward(warp,0.,dt*3.35)
@@ -297,3 +298,43 @@ func chase(dt,eye,state,p):
 	me.visible=p.respawn<=0 and boom>.92
 	me.position=displayed
 	me.rotation.y=game.aim.x
+
+# Les transitions utilisent les mêmes états pour le joueur local et les autres.
+func movement_audio(key,p,dt):
+	if p.respawn>0.:
+		foley.erase(key)
+		return
+	var on_floor=bool(p.get("grounded",false))
+	var wall=int(p.get("wall_mode",0))
+	var sliding=bool(p.get("sliding",false))
+	var speed=Vector2(p.vel.x,p.vel.z).length()
+	var volume=-10. if key==game.mine else -13.
+	var f=foley.get(key,{"floor":on_floor,"wall":wall,"slide":false,"vy":0.,"phase":0.,"charge":0.,"dash":false,"step":0})
+	var pos=p.pos
+	if wall!=0 and f.wall==0:
+		fx.cue(pos,"cloth_belt",volume,1.22)
+		f.phase=.88
+	if f.wall!=0 and not wall and p.vel.y>3.5:
+		fx.cue(pos,"drop_leather",volume+3.,.93)
+		fx.cue(pos,"knife_slice",volume,1.38)
+	elif f.floor and not on_floor and p.vel.y>3.:
+		fx.cue(pos,"cloth_3",volume,1.12)
+	elif not f.floor and on_floor and f.vy < -2.:
+		fx.cue(pos,"drop_leather",volume+minf(4.,-f.vy*.31),.82)
+	if p.get("dashing",false) and not f.dash:fx.cue(pos,"knife_slice",volume,1.27)
+	if sliding and not f.slide:fx.cue(pos,"cloth_belt",volume,.64)
+	if p.charge>.42 and f.charge<=.42:fx.cue(pos,"metal_latch",volume,.74)
+	if wall or (on_floor and speed>1.3 and not sliding):
+		f.phase+=dt*(clampf(speed/1.625,3.7,6.4) if wall==1 else (3.4 if wall==2 else speed/1.93))
+		if f.phase>=1.:
+			f.phase=fmod(f.phase,1.)
+			f.step=(f.step+1)%FX.STEPS.size()
+			fx.cue(pos,FX.STEPS[f.step],volume-2. if not wall else volume+2.,1.16 if wall else .98)
+	else:f.phase=.6
+	f.floor=on_floor
+	f.wall=wall
+	f.slide=sliding
+	f.charge=p.charge
+	f.dash=p.get("dashing",false)
+	f.vy=p.vel.y
+	foley[key]=f

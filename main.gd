@@ -19,7 +19,7 @@ var solo=false
 var playing=false
 var mine=1
 var kit=DEFAULT_KIT.duplicate()
-var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
+var cfg={"music":true,"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
 var address="127.0.0.1"
 var code=""
 var port=PORT
@@ -155,6 +155,8 @@ func go(dest):
 	mic()
 
 func back():
+	ui.sound.stream=preload("res://art/audio/back_002.ogg")
+	ui.sound.play()
 	match screen:
 		"game":go("pause")
 		"pause":go("game")
@@ -305,6 +307,11 @@ func _input(e):
 		if e.keycode==KEY_ESCAPE:
 			back()
 			get_viewport().set_input_as_handled()
+			return
+		if e.keycode==KEY_F8:
+			cfg.music=not cfg.music
+			save()
+			notify("Musique activée" if cfg.music else "Musique coupée")
 			return
 		if e.keycode==KEY_F11:
 			cfg.fullscreen=!cfg.fullscreen

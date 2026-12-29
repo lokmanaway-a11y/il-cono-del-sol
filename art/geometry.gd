@@ -57,7 +57,7 @@ func triangle(a,b,c,col):
 	st.set_normal((c-a).cross(b-a).normalized())
 	for v in [a,b,c]:st.add_vertex(v)
 
-func taper(a:Vector3,b:Vector3,r:float,t:float,c,ratio=1.0,n=7):
+func taper(a:Vector3,b:Vector3,r:float,t:float,c,ratio=1.0,n=7,capped=true):
 	var rot: Basis = Basis(Quaternion(Vector3.UP,(b-a).normalized()))
 	if smooth_skin and n >= 7: n = maxi(12, n + 4)
 	for i in n:
@@ -77,8 +77,8 @@ func taper(a:Vector3,b:Vector3,r:float,t:float,c,ratio=1.0,n=7):
 		else:
 			triangle(a+m*r,a+k*r,b+k*t,c)
 			triangle(a+m*r,b+k*t,b+m*t,c)
-		triangle(a,a+k*r,a+m*r,c)
-		triangle(b,b+m*t,b+k*t,c)
+		if capped:triangle(a,a+k*r,a+m*r,c)
+		if capped:triangle(b,b+m*t,b+k*t,c)
 
 func finish(parent,shaded=true):
 	var mesh = MeshInstance3D.new()

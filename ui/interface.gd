@@ -32,17 +32,22 @@ var paused=false
 var preview
 var doll
 var sound
+var music=AudioStreamPlayer.new()
 var select_slot=0
-var click_fx=preload("res://art/fx.gd").new()
+
 
 func _ready():
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size=SCREEN.size
-	add_child(click_fx)
+	add_child(music)
+	music.stream=preload("res://art/audio/kasumi.ogg")
+	music.stream.loop=true
+	music.volume_db=-17.
+	if DisplayServer.get_name()!="headless":music.play()
 	sound=AudioStreamPlayer.new()
 	add_child(sound)
 	sound.volume_db=-17
-	sound.stream=click_fx.sound(15)
+	sound.stream=preload("res://art/audio/select_003.ogg")
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func show_page(dest):
@@ -136,6 +141,10 @@ func connect_room():
 
 func _process(dt):
 	clock+=dt
+	music.stream_paused=not game.cfg.music
+	var db=-26. if game.screen=="game" else -16.
+	if game.screen=="settings" or game.voice.level>.1:db-=8.
+	music.volume_db=move_toward(music.volume_db,db,dt*38.)
 	if is_instance_valid(doll):
 		if game.screen=="gallery":show_movement(dt)
 		else:
@@ -146,6 +155,8 @@ func _process(dt):
 func play_click():
 	# La sortie immédiate ne laisse pas le temps au mixeur de rendre le clic.
 	if game.screen=="title" and index==4:return
+	sound.stream=preload("res://art/audio/confirmation_002.ogg") if game.screen=="loadout" else preload("res://art/audio/select_003.ogg")
+	sound.pitch_scale=randf_range(.96,1.04)
 	sound.play()
 
 func _input(e):
@@ -158,6 +169,10 @@ func _input(e):
 		cursor=get_local_mouse_position()
 		for i in areas.size():
 			if !areas[i][0].has_point(cursor):continue
+			if i!=index and e is InputEventMouseMotion:
+				sound.stream=preload("res://art/audio/switch_005.ogg")
+				sound.pitch_scale=1.1
+				sound.play()
 			index=i
 			if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 				var fn=areas[i][1]
@@ -248,7 +263,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.2",1377,755,14,W)
+	right("APERÇU    0.3.3",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3

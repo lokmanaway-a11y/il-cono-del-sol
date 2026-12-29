@@ -35,15 +35,31 @@ func sound(id):
 	sounds[id]=audio
 	return audio
 
+# Une couche enregistrée par sort, en complément de sa signature synthétique.
+const LAYERS=["phase_jump_4","zap_1","space_trash_1","phase_jump_1","phaser_down_3","low_down","phaser_up_2","metal_latch","phaser_down_1","draw_knife_2","power_up_5","power_up_9","space_trash_4","zap_2","bong_001","knife_slice","chop","book_close","metal_click"]
+const STEPS=["footstep_0","footstep_1","footstep_3","footstep_5","footstep_8"]
+var clips={}
+func cue(p,name_id:String,vol:float,pitch:=1.):
+	if not clips.has(name_id):clips[name_id]=load("res://art/audio/"+name_id+".ogg")
+	emit_at(p,clips[name_id],vol,pitch)
+
 func play_at(p,id,vol=0.):
+	if id==19:
+		cue(p,STEPS.pick_random(),vol+5.)
+		return
+	if id<0 or id>=LAYERS.size():return
+	cue(p,LAYERS[id],vol-7.,.74 if id in [2,5,11,12,13,16,17] else 1.)
+	emit_at(p,sound(id),vol-4.,1.)
+
+func emit_at(p,stream,vol,pitch):
 	var player=AudioStreamPlayer3D.new()
 	add_child(player)
 	player.position=p
-	player.stream=sound(id)
+	player.stream=stream
 	player.volume_db=vol
 	player.max_distance=42
 	player.unit_size=8
-	player.pitch_scale=randf_range(.94,1.06)
+	player.pitch_scale=pitch*randf_range(.94,1.06)
 	player.finished.connect(player.queue_free)
 	player.play()
 
@@ -84,14 +100,14 @@ func burst(point,color,count,radius,reverse=false):
 	tw.tween_property(rays,"scale",Vector3.ONE*(.03 if reverse else radius),.23).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(rays.queue_free)
 
-func bolt(a,b,color,ragged):
+func bolt(a,b,color,ragged,width:=1.):
 	var g=G.new()
 	for n in (3 if ragged else 1):
 		var last=a
 		for i in range(1,14):
 			var p=a.lerp(b,i/13.)
 			if ragged and i!=13:p+=Vector3(randf_range(-.34,.34),randf_range(-.25,.25),randf_range(-.34,.34))
-			g.bar(last,p,.041 if !n else .016,color if n!=1 else Color.WHITE)
+			g.bar(last,p,(.041 if !n else .016)*width,color if n!=1 else Color.WHITE)
 			last=p
 	var beam=g.finish(self,false)
 	var tween=beam.create_tween()
@@ -127,6 +143,8 @@ func projectile(e,col,key):
 		g.bar(arm*.09-dir*.09,arm*.16-dir*(.46+.47*(j%2)),.037,col)
 		g.bar(arm*.09-dir*.09,dir*.122,.028,white)
 	var mesh=g.finish(self,false)
+	if e.spell==5:
+		mesh.scale=Vector3.ONE*1.95
 	shots[key]=mesh
 	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position=hand_origin(e.a,e.b)
@@ -202,7 +220,7 @@ func effect(e):
 					for i in 7:
 						var v=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7.)
 						var start=p+v*.74-d
-						bolt(start,start+d*2.7,col,false)
+						bolt(start,start+d*2.7,col,false,2.4 if id==5 else 1.)
 						ring(p+d*(i*.5-.9),1.2,col,d,.23,1 if id==5 else 0,i*.027)
 				1,7,8,9:
 					if id!=8:bolt(hand_origin(e.a,p),p,col,id==1)

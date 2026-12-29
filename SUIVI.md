@@ -1,3 +1,7 @@
+# Il Cono del Sol · 0.3.3
+
+Conserver le chemin du microphone validé par le joueur en 0.3.2. Prochain tri par écoute en situation des 32 bruitages Kenney CC0 dans art/audio. Les affectations des sorts sont dans art/fx.gd, celles des déplacements dans world/arena.gd. Le geste utilise un tissu déformé par shader et une chaîne articulée dans art/pose_ik.gd, également utilisée pour poser les semelles pendant la course murale. Aucun changement de protocole ou de dégâts.
+
 # Il Cono del Sol · 0.3.2
 
 Publier chaque mise à jour des sources sur main et l’installateur Windows unique sur une branche windows-alpha dédiée. Vérifier le fichier téléchargé et fournir le lien direct. Exclure les vidéos et pistes privées.
