@@ -1,0 +1,2 @@
+77f6f11b4c67690f922e05c7e33a2c54deb87b1a3ec43ecfb3548890a5029621  Il-Cono-del-Sol-037.zip
+e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b  encoder.onnx
