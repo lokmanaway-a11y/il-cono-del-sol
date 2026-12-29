@@ -7,10 +7,14 @@ Les positions des joueurs correspondent aux pieds. Les yeux se trouvent à 1,62 
 ## Déplacements et combat
 
 - La marche atteint 6,2 m/s, la course 9,7 m/s et l’accroupissement réduit la vitesse à 3,35 m/s. S’accroupir après avoir pris de l’élan déclenche une glissade qui conserve une partie de la vitesse.
-- Le saut conserve l’élan horizontal et permet de corriger la trajectoire dans les airs. Le personnage franchit automatiquement les marches jusqu’à 0,36 m si le passage offre assez de hauteur. Le dash suit le déplacement ou l’orientation du regard et se recharge en 1,2 s.
+- Le saut conserve l’élan horizontal et permet de corriger la trajectoire dans les airs. À pleine course, un saut atteint environ 1,6 m de haut et couvre environ 7 m entre deux surfaces à la même hauteur. Le personnage franchit automatiquement les marches jusqu’à 0,36 m.
+- Une course latérale dure au maximum 0,96 s et permet de rebondir pendant 0,20 s après détachement. La montée verticale sur une façade est limitée à 3 m avant un éventuel franchissement.
+- Maintenir Espace et avancer vers une façade permet de grimper jusqu’à 2,5 m au-dessus des pieds si le rebord et l’espace pour se redresser sont dégagés. La commande `jump` signale l’impulsion et `climb` signale le maintien. Le dash suit le déplacement ou l’orientation du regard et se recharge en 1,2 s.
 - Maintenir le coup de poing atteint la charge maximale au bout de 0,65 s. Le relâchement déclenche un coup de 18 à 36 dégâts, à une portée de 2,20 à 2,85 m selon la charge. La récupération varie de 0,15 à 0,32 s. Les directs légers laissent la cible à portée. Une frappe chargée la repousse et peut projeter un cube.
 - Les chocs contre le décor, les chutes et les cubes rapides peuvent infliger des dégâts. Une chute sous −10 m élimine le joueur et crédite son dernier agresseur pendant cinq secondes. La réapparition marque une pause de 2,45 s et donne une seconde de protection, écourtée si le joueur lance un pouvoir ou un coup.
 - Une forte projection ou un effet de contrôle déclenche une résistance temporaire qui réduit les contrôles suivants. L’entraînement ajoute deux bots et un mannequin qui attend sur place, subit les mêmes effets physiques et revient à son point de départ après 1,55 s.
+
+Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un impact rapide de ballon inflige au plus 14 dégâts de base. Les parois fissurées utilisent des grilles de 6 × 4 cellules de 64 cm et des colliders synchronisés. Une brèche ordinaire libère un passage de 1,28 × 1,92 m.
 
 ## Pouvoirs
 
@@ -20,8 +24,8 @@ Les positions des joueurs correspondent aux pieds. Les yeux se trouvent à 1,62 
 | 1 | Paralysie | 6,5 s | 20 m | Coupe l’élan, bloque les actions et interrompt une préparation ultime. Inflige 6 dégâts et immobilise 0,68 s avant résistance. |
 | 2 | Répulsion | 5,2 s | 9 m | Repousse les joueurs et les cubes dans un cône. La projection peut se terminer par un impact contre le décor. |
 | 3 | Permutation | 8,5 s | 23 m | Échange les positions avec la cible lorsque les destinations sont dégagées. Chaque corps conserve sa vitesse. |
-| 4 | Retour | 9 s | Personnel | Rétablit la position et la vitesse d’environ trois secondes plus tôt. |
-| 5 | Gravité | 7,5 s | 22 m | Projectile à 34 m/s. Plaque au sol une cible aérienne avec 13 dégâts et inflige 24 dégâts à une cible au sol. Peut faire retomber un cube. |
+| 4 | Retour | 9 s | Personnel | Remonte la trajectoire des trois dernières secondes en 0,75 s et restitue l’élan enregistré à l’arrivée. Le combattant garde ses PV actuels et s’arrête si un obstacle bloque le trajet. Ancrage empêche le départ. |
+| 5 | Gravité | 7,5 s | 22 m | Projectile à 34 m/s. Coupe l’ascension et annule Inversion, puis plaque la cible au sol. Au contact avec le sol, inflige 24 dégâts plus 3,2 par mètre de chute, jusqu’à 50 au total. Bloque les actions pendant 1 s, ramenée à 0,34 s par la résistance. Ancrage bloque le projectile. Peut faire retomber un cube. |
 | 6 | Inversion | 8 s | 20 m | Projectile à 24 m/s. Inverse la gravité d’un joueur pendant 2,15 s ou celle d’un cube pendant 3,2 s. |
 | 7 | Ancrage | 6 s | 18 m | Atténue le déplacement et résiste aux projections et téléportations. Avec la commande secondaire ou en l’absence de cible, ancre le lanceur. |
 | 8 | Silence | 8,5 s | 18 m | Projectile à 43 m/s. Bloque les pouvoirs jusqu’à 2,15 s et rompt une préparation ultime. |
@@ -29,7 +33,7 @@ Les positions des joueurs correspondent aux pieds. Les yeux se trouvent à 1,62 
 | 10 | Duplication | 8 s | Personnel | Crée un double qui rejoue jusqu’à 2,5 s de mouvement. Une frappe ou un sort ciblé le dissipe. |
 | 11 | Compression | 8,8 s | 24 m | Attire les cibles autour du point visé dans un rayon de 5 m. |
 | 12 | Rupture spatiale | 26 s | 23 m | Produit trois contractions de rayon décroissant dans une zone de 5,4 m de rayon initial. |
-| 13 | Singularité | 28 s | 22 m | Aspire et expulse les cibles dans un rayon de 6,5 m. |
+| 13 | Sphère de l’espace infini | 28 s | 22 m | Aspire et expulse les cibles dans un rayon de 6,5 m. |
 | 14 | Boucle temporelle | 30 s | 22 m | Ramène périodiquement les cibles présentes dans 5,8 m à leur position et vitesse d’entrée dans la zone. |
 
 La jauge ultime progresse en infligeant ou recevant des dégâts, avec un bonus d’élimination. La préparation dure de 0,85 à 1,05 s selon le pouvoir et se signale par `warn` au point annoncé. Un coup assez puissant, une Paralysie, un Silence ou un déplacement de plus de 4,3 m interrompt la préparation et restitue 55 % de la charge. Le point d’impact du rayon détermine le centre des zones. Le rayon atteint la portée maximale dans une direction dégagée.
@@ -40,11 +44,13 @@ Les sorts offensifs disponibles consomment leur recharge dès le tir, y compris 
 
 Gravité, Inversion et Silence avancent à chaque pas de simulation dans la direction du tir initial. Le serveur compare le segment parcouru au décor et aux trajectoires des joueurs, cubes et doubles. Une cible peut esquiver ou intercepter le projectile après le départ. `spells.gd` donne les recharges dans `CD`, les portées dans `RANGE` et les vitesses en m/s dans `SPEED`. Une vitesse nulle indique un pouvoir sans projectile.
 
-- `cast` indique la réussite d’un sort instantané, personnel ou de zone. Pour Effacement, `b` est le point touché avant l’attraction et `value` est la durée de l’étourdissement sur un combattant.
+- `cast` indique la réussite d’un sort instantané, personnel ou de zone. Pour Effacement, `b` est le point touché avant l’attraction et `value` est la durée de l’étourdissement sur un combattant. Pour Retour, `a` est l’œil au départ, `b` l’œil à la destination prévue et `value` la durée du trajet en secondes.
 - `shot` indique le départ d’un projectile. `a` est l’origine, `b` est l’extrémité à portée maximale et `value` est la vitesse en m/s.
-- `impact` indique qu’un projectile a touché. `a` garde l’origine du tir, `b` indique le point touché et `target` identifie le combattant ou le double concerné quand il y en a un.
+- `impact` indique qu’un projectile a touché. `a` garde l’origine du tir, `b` indique le point touché et `target` identifie le combattant ou le double concerné quand il y en a un. Gravité émet un second `impact` avec le message `Plaqué au sol`, de la position des pieds au contact du projectile à celle à l’atterrissage. `value` donne les secondes de plaquage restantes.
 - `miss` annonce un tir manqué. `b` indique où le tir s’arrête et `msg` en donne la raison. `deny` signale un pouvoir indisponible.
 - `hit` indique les dégâts appliqués dans `value` et leur cause dans `msg`.
+
+Dans `snapshot().players[id]`, `mantle` donne la progression du franchissement entre 0 et 1, avec 0 au repos. `pin` et `rewind` indiquent les secondes restantes de plaquage et de retour.
 
 ## Vérification
 
@@ -55,4 +61,4 @@ godot --headless --path . --fixed-fps 60 --quit-after 6000 --script res://sim/te
 godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://sim/test_arena.gd
 ```
 
-Le premier test couvre les tirs libres, les trajectoires, les poings et les pouvoirs dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie l’enchaînement Effacement–poings, Paralysie, les bots et les cubes de la carte.
+Le premier test couvre les tirs libres, les pouvoirs, le franchissement des rebords et les sauts entre toits dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie les pouvoirs équipés, les bots, les cubes et le trajet jusqu’au toit de la supérette.

@@ -23,3 +23,6 @@ voice_runtime/
 .venv/
 __pycache__/
 *.pyc
+
+# Versions vérifiées par tools/extensions.py
+/addons/

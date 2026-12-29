@@ -31,12 +31,13 @@ if [[ "$mode" == capacity ]]; then
 else
     start host
     start wrong
+    start outdated
     start a
     start b
     marker=MATCH
     host_log=host
     candidate=late
-    expected=5
+    expected=6
 fi
 for ((i = 0; i < 80; i++)); do
     if [[ -f "$logs/$host_log.log" ]] && grep -qx "$marker" "$logs/$host_log.log"; then

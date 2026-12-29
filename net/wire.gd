@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := 3
+const VERSION := 5
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -10,18 +10,18 @@ const VOICE := 5
 const INPUT_SIZE := 33
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
-const PLAYER_SIZE := 48
+const PLAYER_SIZE := 54
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
 const PRIVATE_SIZE := 32
-const SNAPSHOT_HEADER := 16
+const SNAPSHOT_HEADER := 28
 const FX_HEADER := 43
 const FX_MESSAGE_LIMIT := 240
 const MAX_PLAYERS := 8
 const MAX_PROPS := 32
 const MAX_CLONES := 32
 const RETRY_TICKS := 10
-const STATUS_TIMERS := ["respawn", "stun", "anchor", "silence", "reflect", "inv", "shield"]
+const STATUS_TIMERS := ["respawn", "stun", "anchor", "silence", "reflect", "inv", "shield", "pin", "rewind"]
 const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny", "shot", "impact", "miss"]
 
 static func control(values: Array) -> PackedByteArray:
@@ -48,6 +48,7 @@ static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> Pa
 	_put_angle(buffer, inputs.pitch)
 	var flags := int(inputs.run) | (int(inputs.crouch) << 1)
 	flags |= (int(inputs.punch) << 2) | (int(inputs.alt) << 3)
+	flags |= int(inputs.get("climb", false)) << 4
 	buffer.put_u8(flags)
 	buffer.put_u32(ticks.jump)
 	buffer.put_u32(ticks.dash)
@@ -76,7 +77,7 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
 		return {}
 	var move := Vector2(move_x, move_y) / 127.0
-	if move.length_squared() > 1.025 or raw_yaw == -32768 or absi(raw_pitch) > 16384 or flags > 15:
+	if move.length_squared() > 1.025 or raw_yaw == -32768 or absi(raw_pitch) > 16384 or flags > 31:
 		return {}
 	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) \
 			or not _valid_tick(cast, serial) or not _valid_tick(punch, serial):
@@ -88,7 +89,7 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 			"move": move.limit_length(), "yaw": raw_yaw * PI / 32767.0,
 			"pitch": clampf(raw_pitch * PI / 32767.0, -PI / 2.0, PI / 2.0),
 			"run": bool(flags & 1), "crouch": bool(flags & 2),
-			"punch": bool(flags & 4), "alt": bool(flags & 8),
+			"punch": bool(flags & 4), "alt": bool(flags & 8), "climb": bool(flags & 16),
 		},
 		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "punch": punch, "spell": spell},
 	}
@@ -110,6 +111,10 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 	buffer.put_u8(players.size())
 	buffer.put_u8(props.size())
 	buffer.put_u8(clones.size())
+	# Quatre grilles de 24 cellules. Un paquet perdu se corrige au suivant.
+	for mask in state.get("walls",[0,0,0,0]):
+		for shift in [0,8,16]:
+			buffer.put_u8((int(mask)>>shift)&255)
 	for id: int in players:
 		var player: Dictionary = players[id]
 		buffer.put_u32(id)
@@ -122,8 +127,14 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 		buffer.put_u16(clampi(player.get("deaths", 0), 0, 65535))
 		for timer: String in STATUS_TIMERS:
 			_put_timer(buffer, player.get(timer, 0.0))
-		buffer.put_u8(int(player.get("crouch", false)))
+		var posture := int(player.get("crouch", false)) | (int(player.get("grounded", true)) << 1)
+		posture |= (int(player.get("sliding", false)) << 2) | (int(player.get("dashing", false)) << 3)
+		posture |= clampi(player.get("wall_mode",0),0,2) << 4
+		buffer.put_u8(posture)
+		var normal: Vector3 = player.get("wall_normal",Vector3.ZERO)
+		buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
 		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
+		buffer.put_u8(ceili(clampf(player.get("mantle", 0.0), 0.0, 1.0) * 255.0))
 	for prop: Dictionary in props:
 		_put_vector(buffer, prop.get("pos", Vector3.ZERO))
 		var rotation: Vector3 = prop.get("rot", Vector3.ZERO)
@@ -163,6 +174,12 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 	expected += prop_count * PROP_SIZE + clone_count * CLONE_SIZE
 	if expected != packet.size():
 		return {}
+	var walls: Array[int] = []
+	for wall in 4:
+		var mask := buffer.get_u8()
+		mask |= buffer.get_u8()<<8
+		mask |= buffer.get_u8()<<16
+		walls.append(mask)
 	var players := {}
 	var props := []
 	var clones := []
@@ -175,8 +192,16 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		}
 		for timer: String in STATUS_TIMERS:
 			player[timer] = _get_timer(buffer)
-		player.crouch = bool(buffer.get_u8())
+		var posture := buffer.get_u8()
+		player.crouch = bool(posture & 1)
+		player.grounded = bool(posture & 2)
+		player.sliding = bool(posture & 4)
+		player.dashing = bool(posture & 8)
+		player.wall_mode = (posture >> 4) & 3
+		var wall_yaw := buffer.get_u8() * TAU / 256.
+		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
+		player.mantle = buffer.get_u8() / 255.0
 		players[id] = player
 	for _index in range(prop_count):
 		props.append({
@@ -190,7 +215,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		cooldowns.append(_get_timer(buffer))
 	return {
 		"serial": serial,
-		"state": {"players": players, "props": props, "clones": clones, "time": match_time},
+		"state": {"walls":walls, "players": players, "props": props, "clones": clones, "time": match_time},
 		"personal": {"cd": cooldowns, "ult": buffer.get_u16() / 100.0},
 	}
 

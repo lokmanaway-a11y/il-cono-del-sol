@@ -1,6 +1,5 @@
-# Licences de la reconnaissance vocale
+# Composants vocaux
 
-- Vosk API et modèle `vosk-model-small-fr-0.22` sous licence Apache 2.0. Le texte complet est fourni dans `LICENSE-APACHE-2.0.txt`. [Vosk API](https://github.com/alphacep/vosk-api/blob/master/COPYING) · [Catalogue et licence du modèle](https://alphacephei.com/vosk/models)
-- Vosk s’appuie sur Kaldi et OpenFst, sous licence Apache 2.0. [Kaldi](https://github.com/kaldi-asr/kaldi/blob/master/COPYING) · [OpenFst](https://www.openfst.org/twiki/bin/view/FST/WebHome)
-- Le paquet autonome utilise CPython et le mécanisme de distribution PyInstaller. L’installateur archive les notices présentes dans les distributions Python dans `licences-tierces/` et ajoute les notices CPython et GCC disponibles sur la machine de construction. Distribuez ces notices avec le paquet. [CPython](https://docs.python.org/3/license.html) · [PyInstaller](https://pyinstaller.org/en/stable/license.html) · [GCC Runtime Library Exception](https://www.gnu.org/licenses/gcc-exception-3.1.html)
-- eSpeak NG sert uniquement à créer les WAV de test. L’utilitaire n’est pas requis pour jouer et ne fait pas partie du paquet de jeu. [eSpeak NG](https://github.com/espeak-ng/espeak-ng)
+Sherpa-ONNX 2.0.4 est sous licence Apache 2.0. ONNX Runtime est sous licence MIT avec notices de ses dépendances. Les poids communautaires Kroko FR de Banafo sont réutilisés tels que fournis dans l’export du 6 août 2025. La fiche de l’éditeur indique CC BY-SA sans numéro de version. Les mentions et liens sont regroupés dans [native/licences](../native/licences/Kroko.md) et dans le dossier `voice_runtime/sol-voice/licences` de l’archive Windows. La redistribution commerciale doit faire l’objet d’une vérification de la licence du modèle.
+
+Les échantillons de voix humaines et les modèles Piper du banc d’essai ne font pas partie de la distribution. Les sources de ces tests figurent dans [TESTS.md](../TESTS.md).

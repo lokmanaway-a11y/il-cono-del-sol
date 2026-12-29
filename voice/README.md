@@ -1,43 +1,22 @@
-# Voix d’Il Cono del Sol
+# Reconnaissance et chat
 
-En partie, l’écoute automatique lance le sort du kit dès que vous prononcez son nom complet. En mode manuel, maintenez V en parlant, puis relâchez la touche. Dans Réglages, parlez pour vérifier la jauge et essayez l’un des quinze sorts. Le résultat s’affiche à l’écran. Pour calibrer le seuil d’écoute, restez silencieux environ 1,4 seconde. Si la jauge reste vide quand vous parlez, sélectionnez l’entrée utilisée et vérifiez son volume et les autorisations micro du système. Sous Windows, l’autorisation des applications de bureau se trouve dans les réglages de confidentialité du microphone. Le casque évite que les haut-parleurs soient repris par le micro.
+L’archive Windows comprend déjà le moteur et les poids français. Pour lancer le projet dans l’éditeur, définir `DICTUM_VOICE_DIR` sur le dossier `voice_runtime` de la plateforme courante. Les [instructions de construction](../native/README.md) décrivent la version native pour Windows et Linux.
 
-## Installer Vosk
+## Du son à l’incantation
 
-Les réglages du micro et le chat spatial sont disponibles sous Godot. Vosk apporte la reconnaissance hors ligne. Le modèle français pèse 41 Mo au téléchargement et environ 66 Mio une fois installé. L’installation nécessite Python 3.11 ou ultérieur. Python 3.12 a été testé. Sous Linux, certaines distributions installent `venv` séparément, par exemple `python3-venv` sur Debian.
+1. Le jeu prépare le modèle lors de la sélection, avec le micro fermé. Le menu principal coupe la capture et le décodeur.
+2. En jeu, un bus privé muet reçoit exclusivement `AudioStreamMicrophone`. Le jeu choisit le canal le plus fort si le mélange stéréo réduit excessivement le niveau. Il rééchantillonne à 16 kHz, filtre le continu et garde 160 ms de son précédant le seuil.
+3. Deux trames de 40 ms déclenchent la détection. Le seuil s’adapte à l’ambiance et à la sensibilité choisie. En mode automatique, six trames calmes terminent le mot. Le mode manuel accepte le relâchement de V. Une incantation trop longue est abandonnée, et une reprise exige une pause.
+4. Le programme C `sol-voice` tourne sur le même PC. Il décode avec Kroko FR via Sherpa-ONNX et ONNX Runtime. La fin est complétée par du silence numérique, injecté immédiatement. Les résultats expirent après 2,5 s. Le jeu écarte les données en attente en quittant le combat.
+5. Le décodeur transcrit du français libre. Le jeu compare l’énoncé entier aux quinze noms, aux articles et aux variantes délimitées de `incantations.gd`. Il ne cherche pas un mot caché au milieu d’une phrase. Deux répétitions du même sort à moins de 650 ms sont filtrées.
+6. Les Réglages montrent le résultat du test et le niveau sonore. La partie affiche seulement la jauge de niveau, la réaction des icônes et les conséquences de l’action. En multijoueur, l’hôte revalide sélection, statut et recharges. En entraînement, le joueur humain peut essayer les quinze incantations avec le micro.
 
-Depuis le dossier `voice/`, pour l’éditeur ou le jeu exporté sur le même compte :
+La version 0.3.1 ignore les anciens profils de prononciation. Aucune inscription vocale ni connexion à un fournisseur de transcription. Le diagnostic reste en mémoire. Pour exclure les mots du chat du déclenchement, choisir le mode manuel et parler sans maintenir V. Dans ce mode, la voix peut toujours être envoyée aux autres si le chat et l’émission sont activés.
 
-| Système | Commande | Architecture |
-| --- | --- | --- |
-| Linux | `./setup_voice.sh --user` | x86-64, ARM64 |
-| macOS | `./setup_voice.sh --user` | Apple Silicon et Intel via Vosk 0.3.44 universal2 |
-| Windows | `setup_voice.cmd --user` | x86-64 |
+## Chat
 
-Le terminal indique le dossier d’installation. Relancez Il Cono del Sol ou désactivez puis réactivez l’incantation pour démarrer Vosk. Autorisez le jeu à utiliser le micro si le système l’exige. Sans `--user`, la copie de développement vit dans `voice/.runtime`. L’option `--model-zip` accepte l’archive officielle préchargée. Ajoutez `--wheelhouse` avec les roues et dépendances locales pour installer sans réseau.
+Le chat encode des paquets ADPCM indépendants du décodeur. L’hôte relaie les paquets. Le client reconstruit un tampon par joueur et le joue dans la scène avec atténuation selon la distance. Le son reçu n’est pas envoyé au décodeur. L’écho acoustique des haut-parleurs reste possible. M coupe uniquement l’émission du chat, et le menu permet de masquer un joueur. Le chat est désactivé à la première installation.
 
-## Distribuer un exécutable avec la voix
+## Vérification
 
-Construisez sur chaque plateforme destinataire avec `setup_voice.sh --runtime chemin/voice_runtime --bundle` ou `setup_voice.cmd --runtime chemin\voice_runtime --bundle`. Sur Linux ciblez la version de glibc minimale auprès de vos joueurs en choisissant la machine de construction. Le paquet autonome contient `dictum-voice/`, `vosk-model-small-fr-0.22/`, `licences-tierces/` et les licences. L’environnement `venv/` sert seulement à la construction. Copiez le dossier `voice_runtime` à côté de l’exécutable ou de l’application `.app`. L’export du jeu doit également déclarer l’usage du micro dans les permissions macOS et être signé comme requis par le canal de distribution. Le chemin de test `DICTUM_VOICE_DIR` peut pointer vers le dossier runtime.
-
-## Fonctionnement
-
-Le moteur analyse les quinze noms avec une grammaire qui accepte le rejet. Le jeu filtre les propositions par kit pendant la partie et ne retient qu’une commande par énoncé. Un délai de 650 ms bloque une répétition du même sort. En écoute automatique, la détection attend environ 240 ms de calme avant de conclure. Le relâchement en mode manuel conclut l’énoncé en cours. Prononcez les noms composés d’une traite, comme « Rupture spatiale ». Le niveau du micro, le bruit ambiant et la prononciation influencent la reconnaissance.
-
-L’audio des incantations va au processus Vosk via un socket `127.0.0.1`. Aucun WAV ni historique de transcription n’est conservé. Le chat peut être utilisé indépendamment. Il transmet à la partie des trames mono IMA ADPCM de 40 ms et 326 octets, environ 8,2 ko/s quand une personne parle, hors en-têtes réseau. La coupure d’émission garde l’écoute. Chaque joueur peut être mis en sourdine et la proximité règle son volume. Le module n’inclut pas d’annulation d’écho.
-
-## Vérifier
-
-Avec Vosk installé, eSpeak NG disponible et le modèle local :
-
-```sh
-python verify_audio.py --model /chemin/vosk-model-small-fr-0.22 --wavs /tmp/dictum-voice-wavs
-DICTUM_VOICE_DIR=/chemin/voice_runtime DICTUM_VOICE_TEST_WAVS=/tmp/dictum-voice-wavs \
-  godot --headless --path .. --script res://voice/verify_godot.gd
-```
-
-Le premier test mesure le calcul Vosk sur 75 WAV synthétisés, dont des profils eSpeak français, belge et suisse, une voix de timbre différent et un mélange à 12 dB de rapport signal/bruit. Le second injecte les WAV à travers le mixeur, `AudioEffectCapture`, la détection et le processus Vosk. Il vérifie aussi la capture de signaux faibles, le calibrage, le filtrage par kit, la répétition immédiate, le format du chat et les coupures.
-
-Sur Linux x86-64, Vosk a reconnu 75 échantillons synthétisés sur 75 et a rejeté 13 entrées hors grammaire, dont une entrée silencieuse et du bruit seul. La médiane de calcul variait de 39 à 45 ms selon le profil. `AudioStreamMicrophone` a également reconnu les commandes synthétisées via une entrée système PulseAudio virtuelle, avec des signaux atténués de 24 dB, un signal sur le seul canal droit et un signal stéréo avec des canaux en opposition de phase. Le micro physique et la capture Windows native restent à vérifier.
-
-Le test de bout en bout avec le mixeur Godot a reconnu les 15 échantillons français et les 5 échantillons atténués de 24 dB. La reconnaissance automatique a pris 299 ms en médiane et 325 ms au maximum entre la fin acoustique estimée et le signal du jeu. Les séries belge et suisse synthétisées donnent entre 14 et 15 commandes reconnues sur 15 selon l’essai. « Paralysie » a fait l’objet de rejets intermittents. Les mesures sur ces voix de synthèse ne couvrent que les prononciations échantillonnées.
+Voir [TESTS.md](../TESTS.md). Le script `verify_audio.py` est un générateur de données pour les tests. Il utilise piper-tts, NumPy et SciPy sur deux modèles français déjà présents, nommés `siwis.onnx` et `tom.onnx` avec leurs `.onnx.json`. Exécuter le script depuis un dossier de travail externe au jeu. Les résultats sont dans `fixtures/siwis` et `fixtures/tom`. Le test du mixeur prend `france` comme nom du dossier de la voix SIWIS.

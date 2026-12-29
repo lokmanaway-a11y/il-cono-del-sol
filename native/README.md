@@ -1,26 +1,49 @@
 # Auxiliaire vocal natif
 
-`dictum-voice` est le processus de reconnaissance Vosk pour Il Cono del Sol. Les cibles sont Windows 10 ou 11 x64 et Linux x86-64 avec glibc 2.17 ou supérieure. Le jeu lance cet auxiliaire à la demande et lui envoie l’audio mono 16 kHz sur UDP en boucle locale. Il reproduit la grammaire des quinze sorts français, l’option `[unk]`, la correspondance exacte du texte, le seuil de confiance de 0,60 et la limite de quatre secondes du moteur de référence Python.
+`sol-voice` transcrit la parole en français avec Sherpa-ONNX 2.0.4,
+ONNX Runtime 1.28.2 et le modèle Kroko FR du 6 août 2025. Godot capture
+le microphone et interprète le texte. Le moteur fonctionne hors ligne et
+conserve l’audio en mémoire le temps de la transcription.
 
 ## Construire et installer
 
-Python 3 et Zig 0.14.1 servent à la construction. Le script télécharge les roues Vosk 0.3.45 officielles, vérifie les empreintes SHA-256 et extrait les seules bibliothèques nécessaires. Il accepte un chemin vers Zig et un choix de plateforme facultatifs.
+Le script utilise Python 3 et Zig 0.14.1 pour produire les binaires
+Windows x64 et Linux x86-64. Il vérifie en SHA-256 l’en-tête C,
+les archives des bibliothèques et du modèle, ainsi que les notices
+ONNX Runtime. `--platform` permet de limiter la construction à
+une cible et `--archive-dir` de réutiliser les fichiers téléchargés.
 
 ```sh
-python -m pip install --target /tmp/dictum-zig ziglang==0.14.1
-python native/build.py /tmp/dictum-native --zig /tmp/dictum-zig/ziglang/zig
+python -m pip install --target /tmp/sol-zig ziglang==0.14.1
+python native/build.py /tmp/sol-build --zig /tmp/sol-zig/ziglang/zig
 ```
 
-Copiez le dossier `windows/dictum-voice` ou `linux/dictum-voice` dans `voice_runtime`, à côté du dossier `vosk-model-small-fr-0.22`. Téléchargez le modèle depuis le catalogue de Vosk ou utilisez celui fourni avec Il Cono del Sol. La distribution conserve les DLL ou la bibliothèque `.so` à côté de l’exécutable, avec leurs notices dans `dictum-voice/licences`. Une fois le runtime installé, Python, Zig et l’accès à Internet sont inutiles pour reconnaître les sorts. [Catalogue Vosk](https://alphacephei.com/vosk/models)
+Sous Linux, Zig cible glibc 2.17. L’option `--cc gcc` permet d’utiliser
+GCC et la version de glibc de la machine de construction. Les binaires
+Windows ciblent Windows 10 et 11.
 
-## Vérifier sous Linux
+Copiez `windows/voice_runtime` ou `linux/voice_runtime` à côté du jeu.
+`sol-voice` contient l’exécutable, ses bibliothèques et les licences.
+Le dossier voisin `kroko-fr` contient le modèle et sa table de jetons.
+Python, Zig et l’accès à Internet servent uniquement à la construction.
 
-Les fichiers WAV sont ceux préparés par `voice/verify_audio.py`. Le test Godot utilise l’exécutable natif lorsqu’il est présent dans `DICTUM_VOICE_DIR`.
+## Protocole UDP 2
 
-```sh
-DICTUM_VOICE_DIR=/tmp/dictum-native/linux \
-DICTUM_VOICE_TEST_WAVS=/tmp/dictum-voice-wavs \
-godot --headless --path . --script res://voice/verify_godot.gd
+Godot lance l’auxiliaire avec `--model <chemin vers kroko-fr>` et
+`--owner-port <port UDP>`. L’auxiliaire utilise uniquement ce port sur
+l’adresse de boucle locale. Il émet un datagramme JSON `ready` au démarrage
+ou `error` en cas d’échec de chargement. Le message `P` reçoit un `pong`,
+et `X` arrête le processus. Sans message valide, il s’arrête après dix
+secondes.
+
+Chaque paquet audio commence par `A` et un identifiant non signé sur
+quatre octets en ordre little-endian, suivi d’au plus 1 280 octets de
+PCM mono 16 kHz signé sur 16 bits little-endian. `E` suivi du même
+identifiant termine la phrase. Le moteur traite jusqu’à quatre secondes
+de PCM et ajoute 1,6 seconde de silence avant de finaliser le flux.
+Il répond avec le texte UTF-8 du modèle, y compris si le texte est vide.
+Un énoncé dépassant quatre secondes renvoie un texte vide.
+
+```json
+{"kind":"transcript","protocol":2,"utterance":8,"text":"La répulsion."}
 ```
-
-Le modèle est chargé localement. Le processus accepte uniquement les datagrammes du port UDP de boucle locale associé au jeu et s’arrête après dix secondes sans message valide. Le groupe de bibliothèques Windows est issu du même paquet Vosk et doit être essayé sur une machine Windows pour valider l’exécution réelle.

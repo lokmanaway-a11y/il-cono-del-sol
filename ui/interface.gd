@@ -6,6 +6,7 @@ const JP=preload("res://art/Signs.otf")
 const Cover=preload("res://art/cover.png")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
+const Motion=preload("res://art/motion.gd")
 const Actor=preload("res://art/actor.gd")
 const W=Color("fff1d2")
 const RED=Color("f33626")
@@ -22,6 +23,12 @@ var fields={}
 var index=0
 var cursor=Vector2(-1,-1)
 var clock=0.
+var group=0
+var movement=3
+var playhead=0.
+var play_rate=1.
+var angle=2.06
+var paused=false
 var preview
 var doll
 var sound
@@ -29,6 +36,7 @@ var select_slot=0
 var click_fx=preload("res://art/fx.gd").new()
 
 func _ready():
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size=SCREEN.size
 	add_child(click_fx)
 	sound=AudioStreamPlayer.new()
@@ -50,18 +58,29 @@ func show_page(dest):
 		field("code",game.code,304,12)
 		field("port",str(game.port),394,5)
 		if dest=="join":field("address",game.address,484,128)
-	if dest=="loadout":
-		index=game.kit[0]+1
+	if dest in ["loadout","gallery"]:
+		index=0 if dest=="gallery" else game.kit[0]+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
 		preview.own_world_3d=true
-		preview.size=Vector2i(250,307)
+		preview.size=Vector2i(960,684) if dest=="gallery" else Vector2i(250,307)
+		preview.msaa_3d=Viewport.MSAA_2X
 		preview.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 		add_child(preview)
 		var cam=Camera3D.new()
 		preview.add_child(cam)
 		cam.position=Vector3(0,1.08,3.55)
+		if dest=="gallery":
+			cam.position=Vector3(0,.94,4.35)
+			cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+			cam.keep_aspect=Camera3D.KEEP_HEIGHT
+			cam.size=2.38
+			var fill=DirectionalLight3D.new()
+			preview.add_child(fill)
+			fill.rotation_degrees=Vector3(3,-54,0)
+			fill.light_color=Color("acc6f9")
+			fill.light_energy=.77
 		cam.fov=34
 		var light=DirectionalLight3D.new()
 		preview.add_child(light)
@@ -81,9 +100,7 @@ func new_doll():
 	preview.add_child(doll)
 	doll.build(game.cfg.skin)
 	doll.rotation.y=2.65
-	doll.limbs[2].rotation.z=-.2
-	doll.limbs[3].rotation.z=.22
-	doll.limbs[2].rotation.x=.34
+	doll.preview("Idle_Loop",0.)
 
 func field(key,value,y,limit):
 	var l=LineEdit.new()
@@ -120,12 +137,23 @@ func connect_room():
 func _process(dt):
 	clock+=dt
 	if is_instance_valid(doll):
-		doll.rotation.y=2.66+sin(clock*.9)*.35
-		doll.limbs[1].rotation.y=.24*cos(clock*.87)
+		if game.screen=="gallery":show_movement(dt)
+		else:
+			doll.rotation.y=2.66+sin(clock*.9)*.35
+			doll.preview("Idle_Loop",fposmod(clock/2.5,1.))
 	queue_redraw()
+
+func play_click():
+	# La sortie immédiate ne laisse pas le temps au mixeur de rendre le clic.
+	if game.screen=="title" and index==4:return
+	sound.play()
 
 func _input(e):
 	if game.screen=="game":return
+	if game.screen=="title" and e is InputEventKey and e.pressed and e.keycode==KEY_F3:
+		open_gallery()
+		return
+	if game.screen=="gallery" and gallery_input(e):return
 	if e is InputEventMouse:
 		cursor=get_local_mouse_position()
 		for i in areas.size():
@@ -134,14 +162,14 @@ func _input(e):
 			if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 				var fn=areas[i][1]
 				get_viewport().set_input_as_handled()
-				sound.play()
+				play_click()
 				fn.call()
 			return
 	if e is InputEventKey and e.pressed and !areas.is_empty() and !get_viewport().gui_get_focus_owner():
 		if e.keycode in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
 			index=posmod(index+(1 if e.keycode in [KEY_DOWN,KEY_RIGHT] else -1),areas.size())
 		if e.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] and !e.echo and index<areas.size():
-			sound.play()
+			play_click()
 			areas[index][1].call()
 			get_viewport().set_input_as_handled()
 
@@ -173,12 +201,13 @@ func _draw():
 		if !game.playing:draw_texture_rect(Cover,SCREEN,false)
 		if page=="title":title()
 		else:
-			draw_rect(SCREEN,Color("080b16df") if page in ["lobby","loadout","settings","pause","results"] else Color("060b18b5"))
+			draw_rect(SCREEN,Color("080b16df") if page in ["lobby","loadout","gallery","settings","pause","results"] else Color("060b18b5"))
 			slash(76,54,9,47,RED)
 			match page:
 				"create","join","waiting":connection()
 				"lobby":lobby()
 				"loadout":loadout()
+				"gallery":gallery()
 				"settings":settings()
 				"pause":pause()
 				"results":ranking(game.scores,false)
@@ -218,7 +247,91 @@ func title():
 		text(labels[j].to_upper(),117 if over else 104,y+37,27 if over else 25,W if over else Color("e6dfd6"),I)
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
-	right("ALPHA    0.2",1377,755,14,W)
+	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
+	right("APERÇU    0.3.1",1377,755,14,W)
+func open_gallery():
+	group=0
+	movement=3
+	playhead=0.
+	paused=false
+	angle=2.06
+	game.go("gallery")
+
+func choose_group(g):
+	group=posmod(g,Motion.GROUPS.size())
+	choose_move(0)
+
+func choose_move(i):
+	movement=posmod(i,Motion.GROUPS[group][1].size())
+	playhead=0.
+	paused=false
+
+func show_movement(dt):
+	var id=Motion.GROUPS[group][1][movement]
+	var clip=Motion.LIB.get_animation(id)
+	if !paused:playhead=fposmod(playhead+dt*play_rate,clip.length)
+	doll.rotation.y=angle
+	doll.position.y=.69 if group==5 else 0.
+	doll.preview(id,playhead/clip.length)
+
+func gallery_input(e):
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and cursor.x>612:
+		angle+=e.relative.x*.012
+		return true
+	if e is InputEventKey and e.pressed:
+		match e.keycode:
+			KEY_LEFT:choose_group(group-1)
+			KEY_RIGHT:choose_group(group+1)
+			KEY_DOWN:choose_move(movement+1)
+			KEY_UP:choose_move(movement-1)
+			KEY_SPACE:paused=!paused
+			_:return false
+		return true
+	return false
+
+func gallery():
+	var names=Motion.GROUPS[group]
+	var id=names[1][movement]
+	var duration=Motion.LIB.get_animation(id).length
+	var library_only=group>3 or id=="Sword_Dash"
+	header("MOUVEMENTS","27 ANIMATIONS     /     QUATERNIUS")
+	for g in Motion.GROUPS.size():
+		var x=84+g*213
+		var hot=active(Rect2(x,151,204,49),choose_group.bind(g))
+		slash(x,151,200,49,RED if g==group else (W if hot else PANEL))
+		mid(Motion.GROUPS[g][0],x+106,183,20,INK if hot and group!=g else W,I,195)
+	for i in names[1].size():
+		var y=225+i*60
+		var hot=active(Rect2(88,y,460,55),choose_move.bind(i))
+		var chosen=i==movement
+		rect(88,y,460,55,W if chosen else (Color("393849") if hot else SHADE))
+		rect(88,y,5,55,RED if hot or chosen else PANEL)
+		text("%02d"%(i+1),113,y+35,17,RED if chosen else FADE)
+		text(names[2][i],176,y+36,23,INK if chosen else W,I)
+		if chosen:text("›",506,y+36,26,RED,I)
+	# Le personnage est rendu en direct dans un viewport transparent.
+	slash(597,224,731,429,Color("14172af0"),24)
+	for i in 12:
+		slash(648+47*i,251,1,345,Color("333143"),123)
+	draw_circle(Vector2(962,414),159,Color("e44732"))
+	for i in 6:
+		rect(768,469+i*15,380,2+i,Color("16192a"))
+	slash(601,603,725,2,Color("777180"),0)
+	for i in 19:slash(645+i*35,605,2,6 if i%5 else 12,Color("777180"),0)
+	draw_set_transform(Vector2(966,601),0.,Vector2(1.,.115))
+	draw_circle(Vector2.ZERO,111,Color("080914a5"))
+	draw_set_transform(Vector2.ZERO)
+	draw_texture_rect(preview.get_texture(),Rect2(645,192,640,456),false)
+	text("ÉTUDE" if library_only else "EN JEU",635,263,16,GOLD)
+	right("%.2f s"%duration,1312,263,16,W)
+	rect(611,649,710,4,Color("363950"))
+	rect(611,649,710*playhead/duration,4,RED)
+	btn("RETOUR",85,694,169,game.back)
+	text("Maintiens le clic et glisse pour tourner.",288,728,16,FADE,R)
+	btn("LIRE" if paused else "PAUSE",741,694,138,func():paused=!paused)
+	btn("× 1" if play_rate==1. else "× 0,4",900,694,125,func():play_rate=.4 if play_rate==1. else 1.)
+	btn("SUIVANT    ›",1047,694,270,choose_move.bind(movement+1),true)
+
 func title_click(j):
 	match j:
 		0:
@@ -280,31 +393,11 @@ func edit_kit():
 	game.net.unready()
 	game.go("loadout")
 
+const Talismans = preload("res://ui/talismans.gd")
+
 func icon(id,x,y,rad,c):
-	draw_set_transform(Vector2(x,y),0.,Vector2.ONE*rad/20.)
-	var paths=[
-		[[-18,14,-3,-5,-5,2,17,-16,3,5,5,-2,-18,14]],
-		[[6,-19,-12,2,-1,2,-6,19,13,-4,2,-4,6,-19]],
-		[[-17,-10,-6,0,-17,10],[-5,-14,9,0,-5,14],[9,-11,19,0,9,11]],
-		[[-19,-7,16,-7,6,-16],[19,7,-16,7,-6,16]],
-		[[-17,-18,-17,-5,-4,-5],[0,-9,0,1,7,7]],
-		[[-13,-11,0,2,13,-11],[-13,0,0,13,13,0],[-18,18,18,18]],
-		[[-12,13,-12,-12,-19,-4],[-12,-12,-5,-4],[12,-13,12,12,19,4],[12,12,5,4]],
-		[[0,-16,0,16],[-10,-7,10,-7],[-16,4,-13,12,0,16,13,12,16,4]],
-		[[-16,16,16,-16],[-18,2,-18,-3,-12,-3,-3,-12,-3,-1],[-3,8,-3,13,-9,8],[9,0,9,6],[16,-6,16,11]],
-		[[-17,14,0,-13,18,14,5,10],[18,14,19,1],[-18,-17,18,-17]],
-		[[-6,-15,8,-15,8,5,-13,5,-13,-15,-6,-15],[-7,12,15,12,15,-9]],
-		[[-18,-18,-5,-5,-5,-15],[-5,-5,-15,-5],[18,18,5,5,5,15],[5,5,15,5]],
-		[[-15,18,-4,1,-11,2,12,-18,4,0,13,-2,-15,18]],
-		[[-18,5,-6,10,7,7,18,-4]],
-		[[-18,0,-15,-6,-8,-8,8,8,15,6,18,0,15,-6,8,-8,-8,8,-15,6,-18,0]]]
-	for stroke in paths[id]:
-		var points=PackedVector2Array()
-		for j in range(0,stroke.size(),2):points.append(Vector2(stroke[j],stroke[j+1]))
-		draw_polyline(points,c,3.2,true)
-	if id in [4,12,13,14]:draw_arc(Vector2.ZERO,16,-2.75,3.05,32,c,2.,true)
-	if id==13:draw_circle(Vector2.ZERO,6,c)
-	draw_set_transform(Vector2.ZERO)
+	var image = Talismans.sprite(id)
+	draw_texture_rect(image,Rect2(x-rad,y-rad,rad*2.,rad*2.),false,c)
 
 func choose(i):
 	game.selection=i
@@ -327,7 +420,7 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text(advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les quinze incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
 	for i in 15:
@@ -348,7 +441,7 @@ func loadout():
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
 			icon(i,x+38,y+41,25,c)
-			text(P.NAMES[i],x+71,y+37,18,W,I)
+			text(P.NAMES[i],x+71,y+37,14 if i==13 else 18,W,I)
 			text(P.DAMAGE[i],x+71,y+61,14,c,B)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
@@ -358,7 +451,7 @@ func loadout():
 	text("01   /   TECHNIQUE ULTIME",85,555,18,W,I)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
-	text(P.NAMES[id].to_upper(),970,183,30,col,I)
+	text(P.NAMES[id].to_upper(),970,183,23 if id==13 else 30,col,I)
 	var distance=("   /   %d m"%S.RANGE[id]) if S.RANGE[id]>0 else ""
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
@@ -407,7 +500,7 @@ func settings():
 			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
 	var mic=game.voice
 	text("TEST DU MICRO",886,179,26,W,I)
-	right("LOCAL   /   VOSK FR",1314,177,14,FADE)
+	right("LOCAL   /   KROKO FR",1314,177,14,FADE)
 	draw_multiline_string(B,Vector2(888,212),mic.status,HORIZONTAL_ALIGNMENT_LEFT,450,16,2,GOLD)
 	var level=clampf(sqrt(mic.meter_peak)*1.45,0.,1.)
 	for k in 45:
@@ -418,12 +511,12 @@ func settings():
 	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
 	btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
 	text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
-	rect(884,509,441,138,PANEL)
-	text("ESSAI   /   15 INCANTATIONS",902,541,15,FADE)
-	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,576,21,W,I)
-	draw_multiline_string(B,Vector2(902,609),game.word if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,17,2,GOLD)
-	text("Aucun sort lancé. Chat coupé pendant le test.",888,677,16,FADE,R)
+	rect(884,493,441,151,PANEL)
+	text("ESSAI   /   15 INCANTATIONS",902,523,15,FADE)
+	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,555,21,W,I)
+	draw_multiline_string(B,Vector2(902,587),mic.detail if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,16,3,GOLD)
 	btn("ENREGISTRER ET REVENIR",87,690,360,game.back,true)
+	btn("VUE   /   "+("3E PERSONNE" if c.third else "SUBJECTIVE"),489,690,325,func():c.third=!c.third)
 
 func change_mute(id):
 	game.muted[id]=!game.muted.get(id,false)
@@ -438,12 +531,16 @@ func pause():
 	if game.solo:btn("CHANGER DE POUVOIRS",88,327,340,practice_change)
 	btn("QUITTER LA PARTIE",88,421,340,game.leave)
 	text("COMMANDES",493,208,26,W,I)
+	text("B",493,722,17,GOLD)
+	text("Changer de caméra",634,722,17,W,R)
 	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir V","Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
-	var desc=["Se déplacer","Courir","Sauter","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Forcer Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
+	var desc=["Se déplacer","Courir","Saut · tenir vers ou le long du mur","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Forcer Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
 	for j in keys.size():
 		text(keys[j],493,259+38*j,17,GOLD)
 		text(desc[j],634,259+38*j,17,W,R)
 	if game.solo:
+		text("G",970,282,17,GOLD)
+		text("Départ du parcours",1011,282,17,W,R)
 		text("T",493,677,17,GOLD)
 		text("Activer ou suspendre les bots",634,677,17,W,R)
 	else:
@@ -500,12 +597,10 @@ func hud():
 		if now<line[1]:
 			slash(1004,26+j*36,390,32,SHADE)
 			right(line[0],1389,48+j*36,16,W,B,370)
-	if game.solo:
-		slash(32,69,267,30,SHADE)
-		text("T  /  "+("Suspendre" if game.sim.bots_active else "Activer")+" les bots     R  /  Recharger",50,90,13,FADE)
+
 	if player.respawn<=0:
 		combat_feedback(now,players)
-	var center=Vector2(720,405)
+	var center=game.arena.crosshair
 	var gap=6+player.charge*10
 	for i in 4:
 		var v=Vector2.RIGHT.rotated(PI*.5*i+(.78 if game.marker>0 else 0.))
@@ -520,56 +615,83 @@ func hud():
 	var effects=[]
 	for key in ["stun","inv","anchor","silence","reflect","shield"]:
 		if player[key]>.01:effects.append({"stun":"ÉTOURDI","inv":"INVERSION","anchor":"ANCRAGE","silence":"SILENCE","reflect":"RICOCHET","shield":"RÉSISTANCE"}[key])
+	if player.get("pin",0.)>0:effects.append("PLAQUÉ AU SOL")
+	if player.get("rewind",0.)>0:effects.append("RETOUR")
 	if !effects.is_empty():
-		slash(495,586,438,34,SHADE)
-		mid("   /   ".join(effects),720,609,17,GOLD,I,426)
-	slash(54,655,287,32,SHADE,10)
-	text("POING    /    18 – 36 PV" if player.charge<=0. else "CHARGE    /    %d %%"%roundi(player.charge*100.),71,677,15,GOLD,I)
-	right("CLIC G.",330,677,13,FADE)
-	slash(38,695,305,74,SHADE,18)
-	text("%d"%ceili(player.hp),69,739,39,W,I)
-	text("PV",160,736,15,FADE)
-	right("%d ÉLIM."%player.kills,332,733,17,W,I,150)
-	slash(58,747,264,9,PANEL,4)
-	if player.hp>0:slash(58,747,player.hp*(3.3 if game.cfg.pact==1 else 2.64),9,RED if player.hp<35 else W,4)
-	for i in 5:
-		var id=game.kit[i]
-		var c=Color(P.COLORS[id])
-		var cd=game.personal.cd[id]
-		var x=421+i*117+(13 if i==4 else 0)
-		var locked=cd>.02 or (i==4 and game.personal.ult<100)
-		slash(x,668,107,99,SHADE,11)
-		slash(x+10,668,107,3,c,1)
-		icon(id,x+58,705,21,Color(c,.35) if locked else c)
-		if game.cfg.voice==0:text("F" if i==4 else str(i+1),x+16,691,15,W,I)
-		elif S.SPEED[id]>0:text("»",x+13,691,21,c,I)
-		if locked:mid("%.1f"%cd if cd>.02 else "%d%%"%int(game.personal.ult),x+58,714,23,W,I)
-		if " " in P.NAMES[id]:
-			var words=P.NAMES[id].split(" ")
-			mid(words[0],x+55,740,13,W,B,107)
-			mid(words[1],x+55,756,13,W,B,107)
-		else:mid(P.NAMES[id],x+55,751,14,W,B,109)
-		if i==4 and game.personal.ult>0:slash(x,762,1.07*game.personal.ult,5,c,1)
-	slash(1060,704,336,64,SHADE)
-	var mic=game.voice
-	for j in 5:
-		var h=[9,17,26,17,9][j]
-		rect(1082+j*6,735-h*.5,3,h,Color("65dfbe") if sqrt(mic.meter_peak)*1.45>j*.17 else FADE)
-	var status=mic.status
-	if game.cfg.voice==0:status="Clavier   /   1 à 4 et F"
-	elif status=="Prêt à incanter":status="Maintiens V pour incanter"
-	elif status.begins_with("Signal continu"):status="Bruit continu · calibre le micro"
-	elif status.begins_with("Vosk FR introuvable"):status="Dossier voice_runtime absent"
-	elif B.get_string_size(status,0,-1,15).x>263:status="Erreur vocale · voir Réglages"
-	text(status,1125,730,15,W,B,264)
-	text("CHAT   /   "+("COUPÉ" if !game.cfg.chat or game.solo else ("ACTIF" if game.cfg.talk else "MUET")),1125,753,12,FADE)
-	if now<game.word_end:
-		slash(1069,650,329,46,SHADE)
-		draw_multiline_string(B,Vector2(1089,671),game.word,HORIZONTAL_ALIGNMENT_LEFT,303,16,1,GOLD)
-	elif game.cfg.voice>0 and mic.input_warning() and (game.cfg.voice==2 or Input.is_key_pressed(KEY_V)):
-		slash(1069,662,329,34,SHADE)
-		text("Vérifie le micro dans les réglages",1087,685,15,GOLD)
+		slash(35,108,328,34,SHADE)
+		mid("   /   ".join(effects),205,131,15,GOLD,I,315)
+	# Vie et poing. La jauge de charge n’apparaît que pendant l’armement.
+	var fraction=clampf(player.hp/(80. if game.cfg.pact==1 else 100.),0.,1.)
+	slash(36,706,282,65,Color("111022df"),17)
+	slash(31,706,5,65,RED,17)
+	text("%d"%ceili(player.hp),62,744,37,W,I)
+	text("PV",142,742,14,FADE)
+	right("%d ÉLIM."%player.kills,306,739,17,W,I,122)
+	slash(53,752,243,9,PANEL,4)
+	if fraction>0.:slash(53,752,243*fraction,9,RED if fraction<.35 else W,4)
+	if player.charge>0.:
+		slash(59,676,255,28,SHADE,8)
+		slash(59,701,255*player.charge,3,GOLD,1)
+		text("POING    /    %d %%"%roundi(player.charge*100.),77,695,14,GOLD,I)
+	if game.cfg.voice>0 or (game.cfg.chat and !game.solo):
+		var level=sqrt(game.voice.meter_peak)
+		for j in 5:
+			var h=4.+[6,14,20,14,6][j]*minf(level*2.,1.)
+			rect(187+j*6,734-h*.5,3,h,Color("65dfbe") if level>.06 else FADE)
+	# En solo, la recharge d'un sort hors sélection ajoute un sixième sceau.
+	# La rangée reste symétrique autour de l'axe du viseur dans les deux cas.
+	var extra=-1
+	if game.solo and game.cfg.voice>0:
+		extra=P.NAMES.find(game.word)
+		if extra>=0 and (extra in game.kit or game.personal.cd[extra]<=.02):
+			extra=-1
+	var count=game.kit.size()+int(extra>=0)
+	for i in count:
+		var id=game.kit[i] if i<game.kit.size() else extra
+		seal(id,720.+(i-(count-1)*.5)*127.,697,i,now)
 	if Input.is_key_pressed(KEY_TAB):ranking(players,true)
+
+func seal(id:int,x:float,y:float,slot:int,now:int):
+	var col=Color(P.COLORS[id])
+	var cd=game.personal.cd[id]
+	var ultimate=id>=12
+	var locked=cd>.02 or (ultimate and game.personal.ult<100)
+	var radius=42. if ultimate else 36.
+	var center=Vector2(x,y)
+	var flashing=now<game.word_end and game.word==P.NAMES[id]
+	var line=Color("fce6a0") if ultimate else col
+	var ready=clampf(game.personal.ult/100. if ultimate else 1.-cd/S.CD[id],0.,1.)
+	draw_circle(center+Vector2(0,3),radius+4,Color("0a08158c"),true,-1.,true)
+	draw_circle(center,radius+2,Color("100e1eec"),true,-1.,true)
+	draw_circle(center,radius-3,Color(col,.06 if locked else .15),true,-1.,true)
+	draw_arc(center,radius,-PI,PI,72,Color(line,.28),1.8,true)
+	if ready>0:
+		draw_arc(center,radius,-PI*.5,TAU*ready-PI*.5,72,line,3.8 if ultimate else 2.4,true)
+	for j in 2:
+		var angle=PI*j+.28
+		draw_arc(center,radius-5,angle,angle+1.6,20,Color(line,.46),1.1,true)
+		var point=center+Vector2((radius+2.)*(j*2-1),0)
+		draw_colored_polygon(PackedVector2Array([point+Vector2(-6,0),point+Vector2(0,-3),point+Vector2(6,0),point+Vector2(0,3)]),line)
+	if ultimate:
+		for j in 3:
+			var a=-PI*.5+(j-1)*.31
+			var tip=center+Vector2.from_angle(a)*(radius+7)
+			draw_line(tip,tip+Vector2.from_angle(a)*(8 if j==1 else 4),line,3.,true)
+	icon(id,x,y,28 if ultimate else 24,Color(col,.22) if locked else col.lightened(.20))
+	if locked:mid(("%.1f"%cd).replace(".",",") if cd>.02 else "%d%%"%int(game.personal.ult),x,y+9,24,W,I,84)
+	if flashing:
+		var wave=1.-float(game.word_end-now)/480.
+		draw_arc(center,radius+wave*14.,0.,TAU,52,Color(W,1.-wave),3.,true)
+	if game.cfg.voice==0:
+		draw_circle(Vector2(x-30,y-27),12,INK,true,-1.,true)
+		mid("F" if slot==4 else str(slot+1),x-30,y-21,15,W,I,24)
+	var label=P.NAMES[id]
+	var lines=[label]
+	if ultimate:lines=["Sphère de","l’espace infini"] if id==13 else Array(label.split(" "))
+	for j in lines.size():
+		var origin=Vector2(x-68,y+64+j*17)
+		draw_string_outline(B,origin,lines[j],HORIZONTAL_ALIGNMENT_CENTER,136,16,6,Color("0b0917ea"))
+		draw_string(B,origin,lines[j],HORIZONTAL_ALIGNMENT_CENTER,136,16,line if ultimate else W)
 
 func combat_feedback(now,players):
 	if now<game.focus_end and players.has(game.focus_id):
@@ -580,7 +702,10 @@ func combat_feedback(now,players):
 		right(str(hp).replace(".",",")+" PV",853,103,16,HOT if hp<35 else W,I,76)
 		rect(578,111,276,5,PANEL)
 		rect(578,111,2.76*minf(100.,victim.hp),5,HOT)
-		if victim.stun>0:
+		if victim.get("pin",0.)>0:
+			slash(604,184,220,30,SHADE)
+			mid(("PLAQUÉ   %.1f s"%victim.pin).replace(".",","),720,205,15,GOLD,I)
+		elif victim.stun>0:
 			slash(616,184,199,30,SHADE)
 			mid(("ÉTOURDI   %.1f s"%victim.stun).replace(".",","),720,205,15,GOLD,I)
 	for i in game.damage_numbers.size():
@@ -591,7 +716,7 @@ func combat_feedback(now,players):
 		var y=390-27*age-43*i
 		slash(767,y-29,240,37,Color(SHADE,opacity*.85),9)
 		text("−"+hit[0],782,y,24,Color(GOLD,opacity),I,92)
-		text(hit[1].to_upper(),867,y-3,14,Color(W,opacity),B,136)
+		text(("Sphère" if hit[1]==P.NAMES[13] else hit[1]).to_upper(),867,y-3,14,Color(W,opacity),B,136)
 	if now<game.result_end and game.result_line!="":
 		var w=clampf(B.get_string_size(game.result_line,0,-1,18).x+51.,176.,650.)
 		slash(715-w*.5,472,w,35,SHADE)

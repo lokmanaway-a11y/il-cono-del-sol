@@ -1,48 +1,48 @@
-# Il Cono del Sol · Essais de la v0.2
+# Il Cono del Sol · Essais de la 0.3.1
 
-Godot 4.7.2 stable, GDScript et rendu OpenGL en mode compatibilité. Tests sur Linux, Windows x64 sous Wine et réseau en boucle locale. Ces essais n’établissent ni le taux de réussite avec des voix humaines, ni les performances sur un PC Windows physique, ni la qualité d’une connexion entre deux foyers.
+L’export Windows x64 a été produit avec Godot 4.7.2 stable et le rendu GL Compatibility. Tests de simulation sous Linux, exécutable Windows lancé sous Wine, micro virtuel alimenté par des enregistrements. Il reste à essayer un PC Windows natif, son micro, son GPU et deux connexions Internet distinctes.
 
-## Micro et incantations
+## De la voix au combat
 
-- La v0.1 ouvrait un profil avec reconnaissance coupée. La v0.2 démarre avec la voix en mode automatique et le chat désactivé. Le test vérifie ce profil vierge, le blocage des touches de sort en mode vocal et la fermeture du micro au retour au titre.
-- Une coupure a été reproduite deux fois en revenant des réglages et en entrant dans Kasumi au cours de la même image. La fermeture différée permet de conserver le flux dans ce cas. Le test de régression passe sans délai artificiel entre les écrans.
-- Sur une entrée système PulseAudio virtuelle séparée de la sortie du jeu, le jeu a reconnu « Silence » dans les réglages, puis « Effacement » en entraînement. Le mannequin a été attiré, étourdi et frappé. « Gravité » a produit un projectile en plein ciel, suivi d’un tir manqué et d’une recharge. Aucune touche ni aucun clic n’a lancé ces sorts. Le test utilise AudioStreamMicrophone. Le son émis sur l’entrée virtuelle provient d’eSpeak NG.
-- L’exécutable Windows lancé sous Wine, avec le pilote WASAPI raccordé à cette entrée virtuelle, a affiché le titre, la sélection, la partie et les réglages. Effacement a attiré le mannequin sur commande vocale, le coup suivant a retiré 18,5 PV et laissé 81,5 PV affichés. Le test du micro dans les réglages a reconnu Paralysie. Sortie par le menu.
-- Des essais séparés avec des WAV passant par le mixeur de Godot puis le moteur Vosk local ont mesuré les délais suivants sur les quinze noms synthétisés en français de France. La latence va de la fin de la parole estimée à l’événement reconnu. Elle exclut la durée du mot, la capture matérielle et le temps réseau.
+- **Voix humaines.** Sur 11 enregistrements de mots isolés couvrant six sorts, 11 commandes reconnues une fois chacune. Un témoin « amitié » a été rejeté. Les [sources des prononciations](voice/SOURCES-TESTS.md) sont indiquées à part. Ce petit échantillon ne mesure pas la fiabilité en conversation ou dans le bruit.
+- **Écoute automatique en entraînement.** Deux enregistrements humains de « Répulsion » ont été rejoués via PulseAudio dans trois séries, sans action de sort au clavier. Une prise avec Répulsion absente du jeu de quatre pouvoirs, l’autre avec Répulsion équipée. Les six essais ont produit chacun une seule incantation. Après 0,48 s, le mannequin était repoussé de 6,78 à 7,01 m, avec 90,3 PV sur 100. Chaque série a aussi déclenché la nouvelle formule longue par synthèse.
+- **Contrôle Windows.** Une copie de l’export avec une scène d’essai ouvre la scène principale et vérifie l’effet en simulation via WASAPI sous Wine. Le micro virtuel a transmis une voix humaine pour Répulsion et une voix de synthèse pour Sphère de l’espace infini. Le dernier passage a donné un seul lancement par formule, un recul du mannequin à z = −4,45 et 90,3 PV. Décodage de 258 ms et de 225 ms respectivement. Ces durées excluent la parole et l’attente de silence.
+- **Délai.** En injectant 15 formules SIWIS dans le mixeur Godot, la médiane mesurée entre fin du signal et événement est de 301 ms, le maximum de 460 ms. Cinq essais à −24 dB ont réussi. Un essai manuel a donné 117 ms après relâchement de V. Sur les six essais PulseAudio de Répulsion, le délai depuis le lancement du lecteur varie de 2,16 à 2,66 s, fichier et tampons compris. Le décodage a atteint 1 011 ms sous charge.
+- **Limite connue.** Le test en lot sur deux voix de synthèse a accepté 30 commandes sur 30. Il a aussi accepté **1 témoin sur 58**, « la gravité ». Le modèle ajoute parfois un article à un nom isolé, notamment « La répulsion ». Le filtre accepte cet article pour garder ces commandes. Le test strict retourne donc le code 1. Les enregistrements ont servi à ajuster le filtre et ne constituent pas une évaluation indépendante.
 
-| Banc audio | Noms reconnus | Médiane | Maximum | Essais à −24 dB |
-| --- | --- | --- | --- | --- |
-| Linux, Godot et auxiliaire natif | 15/15 | 299 ms | 325 ms | 5/5 |
-| Export Windows du banc, lancé sous Wine | 15/15 | 292 ms | 301 ms | 5/5 |
+## Vérification du paquet
 
-Le premier passage Windows avait manqué Paralysie à −24 dB. Un deuxième a manqué Inversion à volume normal. Après réglage du seuil et limitation de la saturation, le dernier passage ci-dessus n’a signalé aucun échec. La validation manuelle de Paralysie a pris 19 ms depuis le relâchement de V sous Wine. Le banc couvre aussi les répétitions, le calibrage, le rejet hors sélection et le chat. Les profils eSpeak belge et suisse ont obtenu 14 à 15 reconnaissances sur 15 selon l’essai, avec des rejets intermittents de Paralysie. Une entrée limitée au canal droit et une paire en opposition de phase ont également été essayées sous Linux.
+L’exécutable extrait du ZIP a ouvert le menu, la sélection puis Kasumi sous Wine. Dans le profil de test, Répulsion était hors sélection. Sa prononciation via le micro virtuel a fait apparaître l’onde, le recul et la perte de 9,7 PV. La préparation de la sphère a aussi été observée. Le pilote de l’écran virtuel signale que le niveau de blanc SDR est indisponible.
 
-## Simulation et lisibilité
+À partir de l’archive source décompressée dans un dossier vierge, le programme d’installation a vérifié puis installé les trois extensions depuis les archives GitHub mises en cache. Godot a importé le projet. Les tests de maçonnerie et de parcours en arène ont réussi.
 
-- 104 vérifications de simulation réussies. Les 12 sorts ordinaires, les 3 ultimes, les pactes, les contres, le tir libre, les recharges et les collisions avec le décor et les objets sont couverts. Un projectile peut rater une cible qui se décale ou heurter une caisse traversant son trajet entre deux pas.
-- La carte a passé les contrôles des points de départ et de trois escaliers. Dans la scène complète, Effacement ramène le mannequin à 1,55 m, deux directs le touchent avant la fin de l’étourdissement, puis Paralysie retire 6 PV. Les bots réagissent après activation.
-- Une manche de six minutes simulées avec les bots est allée au classement avec 21 morts, 236 nœuds au maximum des relevés et aucune position non finie détectée. Un avertissement de ressources audio à la sortie accélérée a disparu après ajout d’un délai de vidange du mixeur dans le test.
-- Contrôles visuels du titre, des cartes, des mains, de l’attraction, des dégâts, du projectile, des menus et du micro. En mode Éco à 960 × 540, mesure courte de 21,9 images/s sur 25 images et 105 appels de dessin avec le rendu logiciel Mesa llvmpipe. Les pilotes virtuels ont averti de l’absence de synchronisation verticale ou de niveau blanc SDR. Un GPU physique reste à tester.
+## Combat, déplacements et décor
 
-## Multijoueur
+- Les 119 contrôles de simulation ont réussi. Le scénario de parcours vérifie Inversion puis Gravité, Effacement, deux directs, l’escalade de la supérette et Retour. Sur ce tir de Gravité, un seul impact de 36,16 PV et un plaquage de 0,34 s après réduction par la résistance.
+- Les 74 contrôles d’appui mural et les 43 de maçonnerie ont réussi. Les rayons et le déplacement de la capsule rencontrent chacun des 20 panneaux. Les trois parcours d’escalier ont atteint 7,24 m, 4,23 m et 6,44 m de hauteur. Les contrôles des seize objets incluent la visée des différentes formes de collision.
+- Les 27 mouvements fournis représentent 1 298 poses. Le test parcourt les 20 états jouables, la restitution pendant Retour et la fin de l’effet. Les cinq tenues ont passé le test de charge en vue subjective et à distance. La course murale adapte les animations de sprint et de montée. Les pieds peuvent glisser sur certaines prises.
+- L’entraînement automatisé de six minutes avec bots a atteint le classement avec 26 éliminations. Le dernier essai à pas fixe sans affichage a duré 40,05 s avec 521 nœuds au maximum des relevés. Les tests de simulation ne mesurent pas la fluidité sur GPU.
+- La vidéo de Kasumi montre le rendu du jeu avec des commandes pilotées et des changements de position pour passer entre les séquences. Elle comporte 237 images à 20 images/s en 1 152 × 648, sans son. La reconnaissance est testée séparément. Le rendu logiciel du banc de test sous Wine est lent et ne donne pas une mesure représentative du jeu sur Windows.
 
-- Trois duels avec deux processus Godot. Le premier utilise le raccourci de Paralysie en mode clavier. Le second lance Gravité dans le vide, attire l’hôte et le termine avec un clic très bref. Le troisième injecte le WAV de Paralysie dans le mixeur du client et transmet le chat. Les PV initiaux de la cible et la durée sont réduits pour ces duels.
-- Événements de combat concordants entre les deux joueurs, attribution de l’élimination, réapparition, classement et retour au salon validés. Le dernier duel vocal a reçu 20 trames de voix. Les tests de salon ont vérifié le code, la confidentialité des sélections côté invité, les déconnexions, la capacité à huit et le refus du joueur en trop.
-- Des essais simultanés pendant le développement ont perdu des paquets non fiables. Les suites relancées en séquence ont réussi. L’audio reste sensible aux pertes. Aucune validation sur Internet public ni écoute humaine à plusieurs.
+## Réseau
+
+Le salon sur 127.0.0.1 a accepté huit places et refusé une neuvième. Un instantané de test contient huit joueurs, seize objets, huit doubles et les brèches dans 924 octets. Les essais incluent code erroné, version incompatible, arrivée après le départ, confidentialité des sélections entre invités, validation côté hôte, déconnexion, résultats et deuxième manche. L’hôte connaît les choix et le protocole ENet est en clair.
+
+Les essais en deux instances ont vérifié le duel, le clavier, les incantations, les dégâts et l’ouverture de la cloison à distance. Vingt trames de chat ont été reçues. La qualité perçue et l’écho avec deux casques physiques restent à vérifier. La boucle locale suit une politique de livraison plus fiable que les échanges entre machines. Aucun essai de traversée de routeur ni de perte de paquets sur Internet.
 
 ## Reproduire les essais
 
-Depuis le dossier du projet après import, avec Godot dans le PATH et Bash pour les suites réseau.
+Après installation des extensions et import du projet, depuis sa racine sous Linux, les commandes suivantes exécutent les scénarios sans rendu. Le dernier test prend une manche complète à pas fixe.
 
 ~~~sh
-godot --headless --fixed-fps 60 -s res://sim/test_sim.gd
-godot --headless --fixed-fps 60 -s res://sim/test_arena.gd
-godot --headless --fixed-fps 60 -s res://tests/city.gd
-godot --headless --fixed-fps 60 -s res://tests/endurance.gd
-bash tests/match.sh
-CONO_DUEL=1 bash tests/match.sh
+for scene in sim/test_sim sim/test_arena tests/props tests/signs tests/city tests/motion tests/wall tests/shutters tests/punch tests/parkour_preview tests/endurance
+do
+  godot --headless --fixed-fps 60 -s "res://$scene.gd" -- --require-voxel || exit 1
+done
 bash net/test_session.sh
 bash net/test_session.sh capacity
+CONO_DUEL=1 bash tests/match.sh
+bash tests/match.sh
 ~~~
 
-Pour le banc vocal, préparer les WAV comme indiqué dans voice/README.md et définir DICTUM_VOICE_DIR et DICTUM_VOICE_TEST_WAVS. Lancer ensuite le script voice/verify_godot.gd en mode headless, puis tests/match.sh avec ces mêmes variables. Pour tests/incantations.gd, utiliser un profil vierge, une sortie PulseAudio virtuelle nommée voice_test dont le moniteur sert d’entrée au jeu, une sortie distincte pour le jeu et VOICE_TEST_PAPLAY pointant vers paplay. Lancer avec les options --display-driver headless --audio-driver PulseAudio. Ce test n’est pas destiné à un micro physique.
+Pour la voix, voir voice/README.md et native/README.md. Les fichiers d’essai sont externes au jeu. Définir DICTUM_VOICE_DIR sur le dossier vocal de la plateforme, ICS_FIXTURES sur le répertoire contenant fixtures et humans, et DICTUM_VOICE_TEST_WAVS sur le répertoire contenant france. Le contrôle par lot est voice/verify_batch.gd. Le test du mixeur est voice/verify_godot.gd. Pour tests/repulsion.gd, définir en plus ICS_HUMAN_WAVS et VOICE_TEST_PAPLAY et configurer une sortie PulseAudio voice_test reliée à l’entrée virtuelle. La scène de test Windows utilise tests/windows_audio.gd comme script racine d’une copie du projet. Envoyer les prises à l’entrée sélectionnée lors des signaux AUDIO-2 et AUDIO-13 du journal.

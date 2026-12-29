@@ -1,6 +1,21 @@
-# Il Cono del Sol · Alpha 0.2
+# Il Cono del Sol · Aperçu 0.3.1
 
-Deuxième version d’essai après retour sur la v0.1. Conserver la priorité à la voix et au combat avant d’élargir le contenu. Windows x64 est la cible de livraison. La version Mac a été retirée à sa demande. Linux sert au développement et aux tests.
+Cible Windows x64. La préversion v0.3.1 succède à la v0.2 sur `lokmanaway-a11y/il-cono-del-sol`. Le script tools/windows.nsi prépare l’installateur Windows unique. Le protocole 5 exige la même version chez tous les joueurs.
+
+## À essayer en premier
+
+- Ouvrir l’entraînement en Voix / Auto puis dire « Répulsion » face au mannequin. Le mode solo accepte les quinze noms avec le micro. En salon, les choix et les recharges restent contrôlés par l’hôte. L’ancien apprentissage a été retiré. Le nouveau moteur local Kroko FR fonctionne avec Sherpa-ONNX. Seuls les réglages présentent la transcription et les diagnostics.
+- Observer au centre les cinq icônes de recharge. Les quinze pictogrammes du sélecteur et du HUD sont dessinés dans `ui/talismans.gd`. La recherche graphique a notamment porté sur [game-icons](https://github.com/game-icons/icons). Les tracés du jeu sont originaux.
+- Viser la rue et prononcer « Sphère de l’espace infini ». L’ultime n° 13 remplace Singularité à la voix et à l’écran. Son cœur noir et ses bandes blanches et bleues sont générés par `art/infinite.gdshader`.
+- Maintenir le poing puis casser une cloison jaune. Les cinq tenues ont des volumes plus arrondis et une pose de charge renforcée. Les appuis sur le mur réutilisent les mouvements de sprint et de montée fournis dans Course_Parkour.zip. La bibliothèque ne contient pas de course murale dédiée.
+- Revoir le quartier depuis les hauteurs. Contrôler les appuis sur les 20 panneaux, l’escalier dégagé, le Fuji, les oiseaux, le train, les arbres et les pétales. Les 16 objets physiques et les quatre parois destructibles sont synchronisés.
+- Jolt est intégré dans Godot 4.7.2. Terrain3D prépare le maillage du relief, Effekseer anime les ondes et les débris, Voxel Tools génère les cloisons. Les versions et empreintes des trois extensions externes sont dans `tools/extensions.py`.
+
+## Éléments conservés de la 0.3
+
+- Caméra à l’épaule par défaut, B pour changer de vue. Kasumi de 52 m de côté, trajets verticaux et parcours de la supérette accessible avec G.
+- Galerie F3 avec les 27 animations fournies. Vingt mouvements suivent les actions en partie. Les sept études restent disponibles pour de futures mécaniques. Après modification du squelette, relancer tests/motion.gd et tests/parkour_preview.gd.
+- Gravité interrompt la montée, compte les dégâts à l’impact puis immobilise. Retour rejoue le trajet et les poses en bleu. Le profil de cet aperçu est séparé de celui de la v0.2.
 
 ## Réponse aux essais de la v0.1
 
@@ -8,20 +23,19 @@ Deuxième version d’essai après retour sur la v0.1. Conserver la priorité à
 - Jauge, diagnostics, essai des quinze noms, réglage des seuils et du gain, reprise du flux audio entre écrans. Prochain relevé prioritaire sur les micros des joueurs.
 - Sorts lancés dans le vide, recharges même en cas d’échec, trois projectiles interceptables, distinction entre dégâts, effets de contrôle et impacts.
 - Effacement attire la cible à 1,55 m, étourdissement de base de 0,8 s, coups de 18 à 36 PV. Le mannequin réagit aux pouvoirs. Les bots démarrent passifs.
-- Publier les sources sur main et le ZIP Windows sur la branche de distribution de la version, avec un lien dans la préversion GitHub. Garder la branche windows-alpha-0.1 pour l’archive précédente.
 
 ## Direction à conserver
 
-FPS 3D original en français, mêlée physique à 2–8, incantations au micro local, secrets et bluff par chat de proximité. Kasumi, ville japonaise déserte au couchant, esthétique console du début des années 2000. Priorité aux déplacements, à la lisibilité et aux interactions des pouvoirs avant une extension du catalogue vers 30 à 40 sorts. Maintenir les choix privés, éviter les blocages infinis, garder les alternatives clavier. Aucune API payante obligatoire.
+Jeu de combat 3D original en français, mêlée physique à 2–8, incantations au micro local, secrets et bluff par chat de proximité. Kasumi, ville japonaise déserte au couchant, esthétique console du début des années 2000. Priorité aux déplacements, à la lisibilité et aux interactions des pouvoirs avant une extension du catalogue vers 30 à 40 sorts. Maintenir les choix privés, éviter les blocages infinis, garder les alternatives clavier. Aucune API payante obligatoire.
 
 ## Organisation
 
 - main.gd orchestre les menus, les préférences, les commandes, les manches et le lien entre modules. ui/interface.gd dessine les écrans et le HUD.
 - world/kasumi.gd crée le décor, ses collisions et ses points de départ. world/arena.gd gère l’affichage du combat, la vue et le lissage. art/ contient les personnages, les effets, l’illustration et les sons procéduraux.
 - sim/ contient la simulation de l’hôte, les bots, les objets, 12 sorts et 3 ultimes. Les pactes Sacrifice, Dernier souffle et Immobile sont optionnels. Voir sim/README.md.
-- net/ contient le salon, le protocole ENet v3 et les tests. Les kits et pactes sont connus du processus hôte et absents des instantanés publics. Voir net/RESEAU.md.
-- voice/ gère capture, reconnaissance et chat spatial. native/ contient le petit exécutable C utilisé dans le paquet Windows avec Vosk 0.3.45 et le modèle français 0.22. Les contrats actuels sont décrits dans INTERFACES.md.
+- net/ contient le salon, le protocole ENet v5 et les tests. Les kits et pactes sont connus du processus hôte et absents des instantanés publics. Voir net/RESEAU.md.
+- voice/ gère capture, reconnaissance et chat spatial. native/ contient le code C du décodeur sol-voice et le script de construction. Les contrats actuels sont décrits dans INTERFACES.md.
 
 ## À vérifier après retour du joueur
 
-Prioriser ses remarques. Relever Windows, carte graphique, FPS, sensibilité de la souris, micro, mode de reconnaissance et mots mal compris. Tester des voix humaines variées, l’écho, le chat avec casque et plusieurs connexions Internet. Pas de relais, migration d’hôte ni prédiction complète des déplacements clients. Mesurer la fluidité sur GPU physiques. Les personnages, animations, bruitages, effets, bots, collisions des petits détails, carte et équilibrage restent ceux d’une alpha. Les bots peuvent buter sur certains chemins. La configuration du clavier propose deux dispositions. La réaffectation libre des touches et les statistiques détaillées restent à faire.
+Consulter TESTS.md avant de comparer les nouveaux résultats. Surveiller en particulier les mots précédés d’un article et la première incantation après le chargement. Relever Windows, carte graphique, FPS, sensibilité de la souris, micro, mode de reconnaissance et mots mal compris. Tester des voix humaines variées, l’écho, le chat avec casque et plusieurs connexions Internet. Pas de relais, migration d’hôte ni prédiction complète des déplacements clients. Mesurer la fluidité sur GPU physiques. Les personnages, animations, bruitages, effets, bots, collisions des petits détails, carte et équilibrage restent ceux d’une alpha. Les bots peuvent buter sur certains chemins. La configuration du clavier propose deux dispositions. La réaffectation libre des touches et les statistiques détaillées restent à faire.

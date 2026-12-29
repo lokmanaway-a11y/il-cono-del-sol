@@ -6,6 +6,7 @@ const Fighter = preload("res://sim/fighter.gd")
 const Prop = preload("res://sim/prop.gd")
 const Spells = preload("res://sim/spells.gd")
 const Combat = preload("res://sim/combat.gd")
+const Shutters = preload("res://world/shutters.gd")
 
 const DEFAULT_KIT := [0, 1, 2, 5, 13]
 const HISTORY_TIME := 3.4
@@ -21,6 +22,7 @@ var combat := Combat.new()
 var clock := 0.0
 var training := false
 var bots_active := true
+var shutters: Shutters
 
 func _init() -> void:
 	combat.sim = self
@@ -51,7 +53,8 @@ func start(roster: Dictionary, kits: Dictionary, start_points: Array, prop_point
 		_add_player(-3, [0, 2, 4, 8, 12], 3)
 	for point in prop_points:
 		var cube := Prop.new()
-		cube.initialize(point)
+		if point is Dictionary: cube.initialize(point.at,point.kind)
+		else: cube.initialize(point)
 		add_child(cube)
 		cube.force_update_transform()
 		props.append(cube)
@@ -124,12 +127,16 @@ func snapshot() -> Dictionary:
 			"hp": p.hp, "kills": p.kills, "deaths": p.deaths, "respawn": p.respawn,
 			"crouch": p.crouch, "stun": p.stun, "anchor": p.anchor, "silence": p.silence,
 			"reflect": p.reflect, "inv": p.inv, "shield": maxf(p.shield, p.spawn_guard), "charge": p.charge,
+			"mantle": p.mantle, "pin": p.pin, "rewind": p.rewind,
+			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
+			"grounded": p.is_on_floor(), "sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06,
 		}
 	for cube in props:
 		public_props.append({"pos": cube.position, "rot": cube.rotation})
 	for clone in clones:
 		public_clones.append({"id": clone.id, "pos": clone.pos, "yaw": clone.yaw})
-	return {"players": public_players, "props": public_props, "clones": public_clones}
+	return {"players": public_players, "props": public_props, "clones": public_clones,
+		"walls": shutters.masks.duplicate() if is_instance_valid(shutters) else [0, 0, 0, 0]}
 
 func private_state(id: int) -> Dictionary:
 	var player: Fighter = players.get(id)
@@ -184,6 +191,9 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.collision_mask = 0
 	target.charging = false
 	target.charge = 0.0
+	target.cancel_traversal()
+	target.gravity_pending = false
+	target.pin = 0.0
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1
@@ -196,8 +206,11 @@ func control(target: Fighter, duration: float) -> float:
 	return adjusted
 
 func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bool = true) -> bool:
-	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0:
+	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0 \
+		or target.gravity_pending or target.pin > 0.0:
 		return false
+	if hard:
+		target.cancel_traversal()
 	var resistance := 0.58 if hard and target.shield > 0.0 else 1.0
 	target.velocity = (target.velocity + direction * resistance).limit_length(35.0)
 	target.stagger = maxf(target.stagger, 0.27 if hard else 0.09)
@@ -237,6 +250,7 @@ func can_place(player: Fighter, feet: Vector3, extra_exclude: Array = []) -> boo
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func place(player: Fighter, feet: Vector3, speed: Vector3) -> void:
+	player.cancel_traversal()
 	player.position = feet
 	player.velocity = speed
 	player.stagger = maxf(player.stagger, 0.16)
@@ -300,12 +314,14 @@ func _respawn(player: Fighter) -> void:
 	emit_effect("cast", player.id, player.id, -1, point, point, 0.0, "Réapparition")
 
 func _record(player: Fighter, dt: float) -> void:
+	if player.rewind > 0.0:
+		return
 	player.history_interval -= dt
 	if player.history_interval > 0.0:
 		return
 	player.history_interval += 0.05
 	player.history.append({"t": clock, "pos": player.position, "center": player.center(),
-		"vel": player.velocity, "yaw": player.yaw})
+		"vel": player.velocity, "yaw": player.yaw, "crouch": player.crouch})
 	while not player.history.is_empty() and clock - player.history.front().t > HISTORY_TIME:
 		player.history.pop_front()
 
@@ -327,7 +343,21 @@ func _update_clones(dt: float) -> void:
 		clone.yaw = lerp_angle(a.yaw, b.yaw, fraction)
 
 func _check_impact(player: Fighter) -> void:
-	if player.impact_speed < 8.25 or not alive(player):
+	if not alive(player):
+		return
+	if player.gravity_pending:
+		if player.is_on_floor():
+			player.gravity_pending = false
+			player.velocity = Vector3.ZERO
+			var drop := maxf(0.0, player.gravity_origin.y - player.position.y)
+			var amount := 24.0 + (minf(26.0, drop * 3.2) if drop >= 0.08 else 0.0)
+			damage(player, amount, player.gravity_source, 5, "Gravité")
+			if alive(player):
+				player.pin = maxf(player.pin, control(player, 1.0))
+			emit_effect("impact", player.gravity_source, player.id, 5,
+				player.gravity_origin, player.position, player.pin, "Plaqué au sol")
+		return
+	if player.impact_speed < 8.25:
 		return
 	if player.impact_time > 0.0:
 		var impact_damage := clampf((player.impact_speed - 7.1) * 2.15, 3.0, 39.0)
@@ -349,7 +379,9 @@ func _check_prop_impact(cube: Prop) -> void:
 			if source == collider.id:
 				continue
 			var force: Vector3 = collider.center() - cube.position
-			if damage(collider, clampf((speed - 5.0) * 2.45, 4.0, 29.0), source, spell, "Impact d’un cube"):
+			var cause: String = ["Impact d’un cube","Ballon","Fût"][cube.kind]
+			var ceiling := 14.0 if cube.kind==Prop.Kind.BALL else 29.0
+			if damage(collider, clampf((speed - 5.0) * 2.45, 4.0, ceiling), source, spell, cause):
 				push(collider, force.normalized() * minf(12.0, speed * 0.6), source, spell)
 				cube.impact_cd = 0.32
 				break

@@ -1,6 +1,11 @@
 extends RigidBody3D
 
 const SIZE := 0.75
+const BALL_RADIUS := .21
+const BARREL_RADIUS := .34
+const BARREL_HEIGHT := .93
+enum Kind { CRATE, BALL, BARREL }
+var kind := Kind.CRATE
 
 var home := Vector3.ZERO
 var inv := 0.0
@@ -30,7 +35,23 @@ func _init() -> void:
 	material.bounce = 0.17
 	physics_material_override = material
 
-func initialize(start: Vector3) -> void:
+func initialize(start: Vector3, model:Kind = Kind.CRATE) -> void:
+	kind = model
+	var collider := get_child(0) as CollisionShape3D
+	if kind == Kind.BALL:
+		var sphere := SphereShape3D.new()
+		sphere.radius = BALL_RADIUS
+		collider.shape = sphere
+		mass = .55
+		physics_material_override.bounce = .80
+		angular_damp = .16
+	elif kind == Kind.BARREL:
+		var drum := CylinderShape3D.new()
+		drum.radius = BARREL_RADIUS
+		drum.height = BARREL_HEIGHT
+		collider.shape = drum
+		mass = 3.3
+		physics_material_override.bounce = .21
 	home = start
 	position = start
 
@@ -83,3 +104,17 @@ func apply_push(velocity_delta: Vector3, source: int, spell: int) -> void:
 	last_attacker = source
 	attack_spell = spell
 	attack_time = 4.0
+
+# Pour les projectiles rapides et la caméra, même volume que la physique.
+static func intersect_local(model:int, start:Vector3, end:Vector3) -> Variant:
+	if model==Kind.CRATE:
+		return AABB(-Vector3.ONE*SIZE*.5,Vector3.ONE*SIZE).intersects_segment(start,end)
+	var result:PackedVector3Array
+	if model==Kind.BALL:
+		result=Geometry3D.segment_intersects_sphere(start,end,Vector3.ZERO,BALL_RADIUS)
+	else:
+		# Geometry3D travaille selon Z, CylinderShape3D selon Y.
+		var turn:=Basis(Vector3.RIGHT,PI*.5)
+		result=Geometry3D.segment_intersects_cylinder(turn*start,turn*end,BARREL_HEIGHT,BARREL_RADIUS)
+		if not result.is_empty():return turn.transposed()*result[0]
+	return result[0] if not result.is_empty() else null

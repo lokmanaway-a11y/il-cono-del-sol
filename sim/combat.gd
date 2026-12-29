@@ -3,6 +3,7 @@ extends RefCounted
 const Fighter = preload("res://sim/fighter.gd")
 const Prop = preload("res://sim/prop.gd")
 const Spells = preload("res://sim/spells.gd")
+const WALL_PUNCH_CHARGE := 0.75
 
 var sim: Node3D
 var zones: Array[Dictionary] = []
@@ -25,10 +26,18 @@ func remove_owner(id: int) -> void:
 			projectiles.remove_at(index)
 
 func cast(player: Fighter, spell: int, alt: bool) -> void:
-	if spell < 0 or spell >= Spells.CD.size() or not player.kit.has(spell) or not sim.alive(player):
+	if spell < 0 or spell >= Spells.CD.size() or not sim.alive(player):
+		return
+	if not player.kit.has(spell) and not (sim.training and player.id == 1):
 		return
 	if player.stun > 0.0:
 		_deny(player, spell, "Paralysé")
+		return
+	if player.gravity_pending or player.pin > 0.0:
+		_deny(player, spell, "Plaqué au sol")
+		return
+	if player.rewind > 0.0:
+		_deny(player, spell, "Retour en cours")
 		return
 	if player.silence > 0.0:
 		_deny(player, spell, "Sous Silence")
@@ -99,6 +108,8 @@ func punch(player: Fighter, strength: float) -> void:
 		var power := lerpf(4.1, 15.1, strength)
 		target.apply_push(player.aim() * power + Vector3.UP * power * 0.24, player.id, -1)
 		target.apply_torque_impulse(Vector3.UP.cross(player.aim()) * power * 0.14)
+	elif strength >= WALL_PUNCH_CHARGE:
+		_break_wall_hit(selected, player.aim())
 	sim.emit_effect("punch", player.id, id, -1, origin, point, strength)
 
 func _launch(player: Fighter, spell: int) -> void:
@@ -237,6 +248,9 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 		target.apply_push(toward.normalized() * speed + Vector3.UP * 1.6, source.id, 0)
 		return {"value": speed, "msg": "Attraction"}
 	var victim := target as Fighter
+	if victim.gravity_pending or victim.pin > 0.0:
+		return {"error": "Cible plaquée au sol"}
+	victim.cancel_traversal()
 	var flat := (victim.position - source.position).slide(source.up_direction)
 	var offset := flat.limit_length(Spells.PULL_STOP)
 	var destination := source.position + offset
@@ -266,6 +280,7 @@ func _paralyze(source: Fighter, target: Node3D) -> Dictionary:
 
 func _stun(target: Fighter, base_duration: float, spell_name: String) -> float:
 	var duration: float = sim.control(target, base_duration)
+	target.cancel_traversal()
 	target.stun = maxf(target.stun, duration)
 	target.velocity = target.up_direction * minf(0.0, target.velocity.dot(target.up_direction))
 	target.charging = false
@@ -281,6 +296,9 @@ func _repel(player: Fighter) -> Dictionary:
 	var reach: float = Spells.RANGE[2]
 	var hit: Dictionary = sim.ray(from, from + forward * reach)
 	var result := {"b": hit.get("position", from + forward * reach), "miss": "Aucune cible dans le cône"}
+	var wall_hit := {}
+	if is_instance_valid(sim.shutters) and sim.shutters.owns(hit.get("collider")):
+		wall_hit = _trace(player, from, from + forward * reach)
 	var closest := INF
 	for entry in _around(player.center(), reach, player.id):
 		var target = entry.body
@@ -305,11 +323,21 @@ func _repel(player: Fighter) -> Dictionary:
 		if distance < closest:
 			closest = distance
 			result = {"b": entry.point, "value": reach, "target": target.id if target is Fighter else 0}
+	# Les cibles derrière la maçonnerie restent abritées pendant cette impulsion.
+	if _break_wall_hit(wall_hit, forward) and from.distance_to(wall_hit.at) < closest:
+		result = {"b": wall_hit.at, "value": reach, "msg": "Maçonnerie brisée"}
 	return result
+
+func _break_wall_hit(selected: Dictionary, direction: Vector3) -> bool:
+	if not is_instance_valid(sim.shutters) or not selected.has("obstacle"):
+		return false
+	return sim.shutters.break_at(selected.obstacle, selected.at, direction)
 
 func _swap(source: Fighter, target: Node3D) -> Dictionary:
 	if source.anchor > 0.0 or target.anchor > 0.0:
 		return {"error": "Permutation bloquée par Ancrage"}
+	if target is Fighter and (target.gravity_pending or target.pin > 0.0):
+		return {"error": "Cible plaquée au sol"}
 	var source_center := source.center()
 	var target_center: Vector3 = target.center() if target is Fighter else target.position
 	var destination := target_center - source.up_direction * source.height() * 0.5
@@ -334,40 +362,39 @@ func _swap(source: Fighter, target: Node3D) -> Dictionary:
 func _rewind(player: Fighter) -> Dictionary:
 	if player.anchor > 0.0:
 		return {"error": "Retour bloqué par Ancrage"}
-	if player.history.is_empty() or sim.clock - player.history.front().t < 2.85:
+	if player.history.is_empty() or sim.clock - player.history.front().t < 3.0:
 		return {"error": "Le pouvoir requiert trois secondes de trajectoire"}
 	var goal: float = sim.clock - 3.0
-	var selected: Dictionary = player.history.front()
-	for sample in player.history:
-		if absf(sample.t - goal) < absf(selected.t - goal):
-			selected = sample
-		elif sample.t > goal:
-			break
-	var feet: Vector3 = selected.center - player.up_direction * player.height() * 0.5
-	var destination: Vector3 = sim.nearest_walkable(player, feet)
-	if not destination.is_finite():
-		return {"error": "La position de retour est obstruée"}
-	sim.place(player, destination, selected.vel)
-	return {"b": player.eye(), "target": player.id}
+	var path: Array[Dictionary] = [{"t": sim.clock, "center": player.center(),
+		"vel": player.velocity, "crouch": player.crouch}]
+	for index in range(player.history.size() - 1, -1, -1):
+		var sample := player.history[index]
+		if sample.t > goal:
+			path.append(sample)
+			continue
+		var newer: Dictionary = path.back()
+		var mix := inverse_lerp(float(sample.t), float(newer.t), goal)
+		path.append({"t": goal, "center": sample.center.lerp(newer.center, mix),
+			"vel": sample.vel.lerp(newer.vel, mix), "crouch": sample.crouch if mix < 0.5 else newer.crouch})
+		break
+	var eye_offset := (Fighter.CROUCH if path.back().crouch else Fighter.STAND) * 0.5 - 0.16
+	var destination: Vector3 = path.back().center + player.up_direction * eye_offset
+	player.start_rewind(path)
+	return {"b": destination, "target": player.id, "value": Fighter.REWIND_DURATION}
 
 func _gravity(source: Fighter, target: Node3D) -> Dictionary:
+	if target.anchor > 0.0:
+		return {"error": "Cible ancrée"}
 	if target is Prop:
-		if target.anchor > 0.0:
-			return {"error": "La cible est ancrée"}
 		target.inv = 0.0
 		target.gravity_scale = 1.0
 		target.apply_push(Vector3.DOWN * 19.0, source.id, 5)
 		return {"b": target.position, "value": 19.0}
-	var point: Vector3 = target.center()
-	var grounded: bool = target.is_on_floor() and not target.inverted
-	if target.inverted and target.anchor <= 0.0:
-		target.inv = 0.0
-		target.set_inverted(false)
-	sim.damage(target, 24.0 if grounded else 13.0, source.id, 5, "Gravité")
-	if not grounded:
-		target.velocity.y = minf(0.0, target.velocity.y)
-		sim.push(target, Vector3.DOWN * 21.0, source.id, 5)
-	return {"b": point, "target": target.id, "value": 1.0}
+	if target.gravity_pending:
+		return {"error": "Gravité en cours"}
+	target.start_gravity(source.id)
+	interrupt(target, "Canalisation interrompue par Gravité")
+	return {"target": target.id}
 
 func _invert(source: Fighter, target: Node3D) -> Dictionary:
 	if target.anchor > 0.0:
@@ -377,6 +404,9 @@ func _invert(source: Fighter, target: Node3D) -> Dictionary:
 		target.gravity_scale = -1.0
 		target.apply_push(Vector3.UP * 4.2, source.id, 6)
 		return {"b": target.position, "value": target.inv}
+	if target.gravity_pending or target.pin > 0.0:
+		return {"error": "Cible plaquée au sol"}
+	target.cancel_traversal()
 	var duration: float = sim.control(target, 2.15)
 	target.inv = maxf(target.inv, duration)
 	target.set_inverted(true)
@@ -388,6 +418,9 @@ func _anchor(source: Fighter, target: Node3D) -> Dictionary:
 		target.lock(2.5)
 		return {"b": target.position, "value": target.anchor}
 	var duration := 2.6 if target == source else float(sim.control(target, 1.58))
+	target.cancel_traversal()
+	target.gravity_pending = false
+	target.pin = 0.0
 	target.anchor = maxf(target.anchor, duration)
 	target.velocity *= 0.22
 	target.stagger = 0.0
@@ -462,6 +495,8 @@ func _rupture_tick(zone: Dictionary) -> bool:
 			sim.push(target, force, zone.source, 12)
 		else:
 			target.apply_push(force, zone.source, 12)
+	if pulse == 0 and is_instance_valid(sim.shutters):
+		sim.shutters.break_in_radius(zone.point, radius)
 	zone.pulse += 1
 	return zone.pulse >= times.size()
 
@@ -480,10 +515,12 @@ func _singularity_tick(zone: Dictionary, dt: float) -> bool:
 			force = (horizontal + Vector3.UP * 0.49).normalized() * 25.0
 		if target is Fighter:
 			if expel:
-				sim.damage(target, 36.0, source, 13, "Singularité")
+				sim.damage(target, 36.0, source, 13, "Sphère de l’espace infini")
 			sim.push(target, force, source, 13, expel)
 		else:
 			target.apply_push(force, source, 13)
+	if expel and is_instance_valid(sim.shutters):
+		sim.shutters.break_in_radius(point, zone.radius)
 	return expel
 
 func _loop_tick(zone: Dictionary) -> bool:
@@ -508,7 +545,8 @@ func _loop_tick(zone: Dictionary) -> bool:
 			continue
 		var saved: Dictionary = records[target]
 		if target is Fighter:
-			if target.deaths != saved.deaths or target.spawn_guard > 0.0:
+			if target.deaths != saved.deaths or target.spawn_guard > 0.0 \
+				or target.gravity_pending or target.pin > 0.0:
 				continue
 			var feet: Vector3 = saved.center - target.up_direction * target.height() * 0.5
 			var destination: Vector3 = sim.nearest_walkable(target, feet)
@@ -549,6 +587,7 @@ func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 			selected.body = collision.collider
 		else:
 			selected.blocked = true
+			selected.obstacle = collision.collider
 	var nearest := origin.distance_squared_to(selected.at)
 	for clone: Dictionary in sim.clones:
 		if clone.id == player.id:
@@ -581,8 +620,7 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3) -> Dictio
 	for cube: Prop in sim.props:
 		var relative_origin: Vector3 = origin + cube.position - previous_bodies.get(cube, cube.position)
 		var to_local := cube.transform.affine_inverse()
-		const BOUNDS := AABB(-Vector3.ONE * (Prop.SIZE * 0.5), Vector3.ONE * Prop.SIZE)
-		var contact: Variant = BOUNDS.intersects_segment(to_local * relative_origin, to_local * end)
+		var contact: Variant = Prop.intersect_local(cube.kind,to_local * relative_origin,to_local * end)
 		if contact == null:
 			continue
 		var fraction := _segment_fraction(relative_origin, end, cube.transform * contact)

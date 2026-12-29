@@ -39,7 +39,7 @@ func _run() -> void:
 		session.frame.connect(_check_frame)
 	if role == "host":
 		await _host()
-	elif role in ["wrong", "late", "overflow"]:
+	elif role in ["wrong", "outdated", "late", "overflow"]:
 		await _rejected()
 	elif role == "capacity":
 		await _capacity()
@@ -62,6 +62,14 @@ func _host() -> void:
 	var id_b := _id_named("Basile")
 	_check(session.kits[id_a] == KIT_A and session.kits[id_b] == KIT_B, "les seuls kits reçus sont valides")
 	_check(session.launch(), "lancement côté hôte")
+	var local: Dictionary = Session.IDLE_INPUT.duplicate()
+	local.climb = true
+	local.jump = true
+	session.send_input(local)
+	var local_once: Dictionary = session.take_inputs()[1]
+	var local_held: Dictionary = session.take_inputs()[1]
+	_check(local_once.jump and local_once.climb and not local_held.jump and local_held.climb,
+		"saut ponctuel et escalade maintenue chez l’hôte")
 	print("MATCH")
 	var cast_count := 0
 	var jump_count := 0
@@ -69,8 +77,14 @@ func _host() -> void:
 	var a_presses := 0
 	var a_held := false
 	var b_punch_frames := 0
+	var climb_frames := 0
+	var climb_released := false
+	var climb_resumed := false
 	var moved := false
 	var emitted := false
+	# Même cadence que main.gd. Un état bref entre deux instantanés doit
+	# être observé par la simulation, même sans image réseau intermédiaire.
+	var tick := 0
 	var end_at := Time.get_ticks_msec() + 1800
 	while Time.get_ticks_msec() < end_at:
 		var inputs: Dictionary = session.take_inputs()
@@ -80,22 +94,32 @@ func _host() -> void:
 		jump_count += int(first.jump)
 		dash_count += int(first.dash)
 		moved = moved or (first.move.y < -0.49 and first.punch)
+		if first.climb:
+			climb_frames += 1
+			climb_resumed = climb_resumed or climb_released
+		elif climb_frames > 0 and first.move.y < -0.49:
+			climb_released = true
 		a_presses += int(first.punch and not a_held)
 		a_held = first.punch
 		b_punch_frames += int(second.punch)
 		_check(second.cast == -1 and not second.dash and second.move == Vector2.ZERO, "entrée invalide rejetée")
-		_publish(id_a, id_b)
+		_check(not second.climb, "escalade désactivée par défaut")
+		if tick % 3 == 0:
+			_publish(id_a, id_b)
+		tick += 1
 		if not emitted and private_frames >= 3:
 			emitted = true
 			session.send_fx(_event("deny", id_a, "Accès individuel A"))
 			session.send_fx(_event("deny", 1, "Accès individuel hôte"))
 			session.send_voice(PackedByteArray([31]))
-		await create_timer(0.05).timeout
+		await physics_frame
 	_check(moved, "mouvement et coup continus reçus")
 	_check(a_presses == 2, "le maintien et le clic bref donnent deux appuis reçus (reçu %d)" % a_presses)
 	_check(b_punch_frames == 1, "un appui bref perdu est rejoué une fois au relâchement")
 	_check(cast_count == 1 and jump_count == 1 and dash_count == 1, "impulsions répétées dédupliquées")
-	_check(session.take_inputs()[id_a].move == Vector2.ZERO, "arrêt après perte prolongée d’entrées")
+	_check(climb_frames > 1 and climb_released and climb_resumed, "maintien, relâchement et reprise de l’escalade (%d pas, relâchement %s, reprise %s)" % [climb_frames,climb_released,climb_resumed])
+	var idle: Dictionary = session.take_inputs()[id_a]
+	_check(idle.move == Vector2.ZERO and not idle.climb, "arrêt après perte prolongée d’entrées")
 	_check(heard.get(id_a) == PackedByteArray([41]), "voix de A reçue par l’hôte")
 	_check(heard.get(id_b) == PackedByteArray([51]), "voix de B attribuée par l’hôte")
 	_check(events.size() == 1 and events[0].msg == "Accès individuel hôte", "événement A opaque à l’hôte local")
@@ -111,7 +135,8 @@ func _host() -> void:
 	_check(session.launch() and starts == 2, "lancement du deuxième tour")
 	await create_timer(0.18).timeout
 	var newest: Dictionary = session.take_inputs()
-	_check(newest[id_b].move == Vector2.ZERO and not newest[id_b].punch, "ancien numéro de partie rejeté")
+	_check(newest[id_b].move == Vector2.ZERO and not newest[id_b].punch and not newest[id_b].climb,
+		"ancien numéro de partie rejeté")
 	await _until(func() -> bool: return exits.has(id_a), "déconnexion de A signalée")
 	_check(not session.roster.has(id_a) and not session.kits.has(id_a), "déconnexion nettoyée")
 	await create_timer(0.35).timeout
@@ -142,7 +167,12 @@ func _client() -> void:
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
 		input.move = Vector2(0, -0.5)
 		input.punch = true
+		input.climb = true
 		for _index in range(12):
+			session.send_input(input)
+			await create_timer(0.024).timeout
+		input.climb = false
+		for _index in range(5):
 			session.send_input(input)
 			await create_timer(0.024).timeout
 		input = Session.IDLE_INPUT.duplicate()
@@ -155,10 +185,15 @@ func _client() -> void:
 		for _index in range(8):
 			await create_timer(0.024).timeout
 			session.send_input(input)
+		input.climb = true
+		for _index in range(4):
+			session.send_input(input)
+			await create_timer(0.024).timeout
 	else:
 		var spoof := Wire.voice(session._epoch, _id_named("Ariane"), PackedByteArray([51]))
-		session._send(1, spoof, Session.CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+		session._send(1, spoof, Session.CHANNEL_VOICE)
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
+		input.erase("climb")
 		input.cast = 4
 		# Le vrai paquet d’appui est omis. Seuls le relâchement et ses répétitions parviennent à l’hôte.
 		session._send_ticks.serial = 1
@@ -167,7 +202,7 @@ func _client() -> void:
 		session.send_input(input)
 		input.move = Vector2.ONE
 		var ticks := {"serial": 3, "jump": 0, "dash": 3, "cast": 0, "punch": 0, "spell": -1}
-		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE)
 		for _index in range(6):
 			await create_timer(0.024).timeout
 			session.send_input(Session.IDLE_INPUT)
@@ -192,8 +227,9 @@ func _client() -> void:
 	else:
 		var input: Dictionary = Session.IDLE_INPUT.duplicate()
 		input.move = Vector2(1, 0)
+		input.climb = true
 		var ticks := {"serial": 500, "jump": 0, "dash": 0, "cast": 0, "punch": 500, "spell": -1}
-		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		session._send(1, Wire.write_input(1, input, ticks), Session.CHANNEL_STATE)
 		await _until(func() -> bool: return exits.has(other), "départ du joueur vu par le second client")
 		await _until(func() -> bool: return session.phase == "idle", "fermeture de l’hôte signalée")
 		_check(not notices.is_empty() and notices.back() == "Connexion avec l’hôte interrompue.", "erreur de déconnexion")
@@ -204,6 +240,9 @@ func _rejected() -> void:
 	if role == "overflow":
 		message = "Le salon est complet (8 joueurs)."
 	_check(session.join_room("127.0.0.1", port, code, "Candidat", 3), "tentative de connexion")
+	if role == "outdated":
+		session._hello[1] = 3
+		message = "Les versions d’Il Cono del Sol sont incompatibles."
 	await _until(func() -> bool: return notices.has(message), "motif de refus reçu")
 	_check(session.mine == 0 and session.roster.is_empty(), "aucun accès aux états")
 
@@ -223,12 +262,13 @@ func _capacity() -> void:
 	for id: int in session.roster:
 		players[id] = {"hp": 100.0}
 		personals[id] = _private(9.0)
+		clones.append({"id": id, "pos": Vector3(clones.size(), 0, 0)})
+	players[1].mantle = 0.0001
 	for index in range(16):
 		props.append({"pos": Vector3(index, 0.4, 0)})
-		clones.append({"id": 1, "pos": Vector3(index, 0, 0)})
-	var state := {"time": 91.25, "players": players, "props": props, "clones": clones}
+	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 1008, "instantané compact à pleine capacité")
+	_check(packet.size() + Wire.PRIVATE_SIZE == 924, "instantané compact à pleine capacité")
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout
@@ -238,7 +278,13 @@ func _capacity() -> void:
 func _seat() -> void:
 	session.frame.connect(func(state: Dictionary, personal: Dictionary) -> void:
 		if private_frames == 0:
-			_check(state.players.size() == 8 and state.props.size() == 16 and state.clones.size() == 16, "capacité de l’instantané")
+			_check(state.players.size() == 8 and state.props.size() == 16 and state.clones.size() == 8, "capacité de l’instantané")
+			_check(state.players[1].mantle > 0.0 and state.players[session.mine].mantle == 0.0,
+				"début d’escalade visible et valeurs absentes remises à zéro")
+			var clone_ids := {}
+			for clone: Dictionary in state.clones:
+				clone_ids[clone.id] = true
+			_check(clone_ids.size() == 8 and clone_ids.has(session.mine), "un double par joueur")
 			_check(personal == _private(9.0), "données individuelles à pleine capacité")
 		private_frames += 1)
 	_check(session.join_room("127.0.0.1", port, CODE, role, 0), "connexion ENet")
@@ -254,9 +300,11 @@ func _publish(id_a: int, id_b: int) -> void:
 		"yaw": 1.25, "pitch": -0.33, "hp": 82.4, "kills": 2, "deaths": 1,
 		"respawn": 0.0, "crouch": true, "stun": 0.17, "anchor": 0.4, "silence": 0.78,
 		"reflect": 0.9, "inv": 0.2, "shield": 0.34, "charge": 0.65,
+		"wall_mode": 2, "wall_normal": Vector3.RIGHT, "mantle": 0.42, "pin": 1.25, "rewind": 2.75,
+		"grounded": false, "sliding": true, "dashing": true,
 	}
 	var state := {
-		"time": 91.25, "players": {1: player, id_a: player, id_b: player},
+		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: player, id_b: player},
 		"props": [{"pos": Vector3(1, 2, 3), "rot": Vector3(0, 1, 0)}],
 		"clones": [{"id": id_a, "pos": Vector3(-2, 0, 5), "yaw": 0.6}],
 	}
@@ -266,11 +314,20 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 	if private_frames == 0:
 		var expected := 9.0 if role == "host" else (17.0 if role == "a" else 25.0)
 		_check(personal == _private(expected), "instantané privé isolé")
+		_check(state.walls == [0xFFFFFE, 1, 0x125058, 0], "brèches de Kasumi")
 		_check(state.players.size() == 3 and state.props.size() == 1 and state.clones.size() == 1, "contenu complet de l’instantané")
 		var player: Dictionary = state.players[session.mine]
 		_check(player.pos == Vector3(1.25, 0, -4.75) and player.crouch, "position et posture")
+		_check(player.wall_mode == 2 and player.wall_normal.is_equal_approx(Vector3.RIGHT), "course sur un mur")
+		_check(not player.grounded and player.sliding and player.dashing, "états du parkour")
 		_check(is_equal_approx(player.stun, 0.17) and absf(player.yaw - 1.25) < 0.001, "quantification de l’instantané")
-		_check(not player.has("kit") and not player.has("cd") and not player.has("ult"), "état public sans kit ni délais")
+		_check(absf(player.mantle - 0.42) <= 1.0 / 255.0 and player.pin == 1.25 and player.rewind == 2.75,
+			"progression de l’escalade et durées de Gravité et Retour")
+		if role != "host":
+			_check(session.kits.is_empty() and session.pacts.is_empty(), "kits et pactes privés pendant la partie")
+		for public: Dictionary in state.players.values():
+			_check(not public.has("kit") and not public.has("pact") and not public.has("cd") and not public.has("ult"),
+				"état public sans kit, pacte, délais ni jauge d’ultime")
 	private_frames += 1
 
 func _private(value: float) -> Dictionary:
@@ -290,6 +347,10 @@ func _public_effects(source: int) -> Array[Dictionary]:
 		{"kind": "impact", "id": source, "target": 1, "spell": 6, "a": origin, "b": point, "value": 0.0, "msg": ""},
 		{"kind": "hit", "id": source, "target": 1, "spell": 6, "a": origin, "b": point, "value": 14.25, "msg": "Inversion"},
 		{"kind": "miss", "id": source, "target": 0, "spell": 6, "a": origin, "b": point, "value": 0.0, "msg": "Tir arrêté par un mur"},
+		{"kind": "cast", "id": source, "target": source, "spell": 4, "a": origin, "b": point, "value": 3.0, "msg": ""},
+		{"kind": "shot", "id": source, "target": 0, "spell": 5, "a": origin, "b": point, "value": 34.0, "msg": ""},
+		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": origin, "b": point, "value": 0.0, "msg": ""},
+		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": point, "b": Vector3(1, 0, -15), "value": 1.5, "msg": ""},
 		{"kind": "punch", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.5, "msg": ""},
 		{"kind": "kill", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.0, "msg": "Point public"},
 	]

@@ -22,8 +22,10 @@ func _run() -> void:
 	arena.add_child(sim)
 	sim.fx.connect(func(event: Dictionary) -> void: events.append(event))
 	await _movement()
+	await _parkour()
 	await _first_three()
 	await _regular_spells()
+	await _gravity_and_rewind()
 	await _skillshots()
 	await _ultimates()
 	await _kills_and_training()
@@ -83,6 +85,42 @@ func _expect(condition: bool, label: String) -> void:
 	checks += 1
 	if not condition:
 		failures.append(label)
+
+func _parkour() -> void:
+	var roof := _box(Vector3(0.5, 1.225, -2.8), Vector3(5, 2.45, 4))
+	var opposite := _box(Vector3(11.9, 1.225, -2.8), Vector3(5, 2.45, 4))
+	await _setup([0, 1, 4, 5, 13], Vector3(15, 0.03, -5))
+	var player = sim.players[1]
+	const FORWARD_RUN := {1: {"move": Vector2(0, -1), "run": true}}
+	const CLIMB_RUN := {1: {"move": Vector2(0, -1), "run": true, "climb": true}}
+	await _frames(18, FORWARD_RUN)
+	var stopped: Vector3 = player.position
+	_expect(stopped.y < 0.15 and stopped.z > -0.75, "Courir seul s’arrête devant une façade")
+	await _frames(4, CLIMB_RUN)
+	_expect(sim.snapshot().players[1].mantle > 0.0 and player.position.y > stopped.y,
+		"Maintenir saut et avance engage le franchissement")
+	await _frames(30, CLIMB_RUN)
+	_expect(absf(player.position.y - 2.45) < 0.12 and player.position.z < -1.1 and player.mantle == 0.0,
+		"Le joueur grimpe sur un rebord de 2,45 m")
+	sim.place(player, Vector3(0.5, 2.48, -2.8), Vector3.ZERO)
+	await _frames(4)
+	const SIDE_RUN := {1: {"move": Vector2(1, 0), "run": true}}
+	await _frames(20, SIDE_RUN)
+	var from: Vector3 = player.position
+	await _frames(1, {1: {"move": Vector2(1, 0), "run": true, "jump": true}})
+	await _frames(21, SIDE_RUN)
+	_expect(player.position.y > from.y + 1.45, "Le saut de toit en sprint s’élève d’environ 1,6 m")
+	await _frames(26, SIDE_RUN)
+	_expect(player.is_on_floor() and player.position.x >= 9.4 and absf(player.position.y - 2.45) < 0.12,
+		"Un saut en sprint franchit les 6,4 m entre les toits")
+	var ceiling := _box(Vector3(0.5, 4.1, -2.8), Vector3(5, 0.6, 4))
+	sim.place(player, Vector3(0, 0.03, 0), Vector3.ZERO)
+	await _frames(60, CLIMB_RUN)
+	_expect(player.position.y < 0.15 and player.position.z > -0.7 and player.mantle == 0.0,
+		"Le plafond trop bas bloque le franchissement sans traversée")
+	ceiling.queue_free()
+	roof.queue_free()
+	opposite.queue_free()
 
 func _movement() -> void:
 	await _setup([0, 1, 2, 4, 13], Vector3(9, 0.03, -5))
@@ -199,7 +237,8 @@ func _regular_spells() -> void:
 	await _frames(10)
 	_expect(target.inv == 0.0 and target.velocity.y < -10.0, "Le projectile de Gravité désinverse et écrase une cible en l’air")
 	await _frames(22)
-	_expect(_has_effect("hit", 5, "Impact"), "Chute forcée inflige un impact au sol")
+	_expect(_has_effect("hit", 5, "Gravité") and _has_effect("impact", 5, "Plaqué au sol"),
+		"La chute forcée signale ses dégâts et le plaquage à l’impact")
 	await _setup([3, 4, 5, 6, 13])
 	target = sim.players[2]
 	await _cast(6, target.center())
@@ -219,6 +258,7 @@ func _regular_spells() -> void:
 	var old: Vector3 = source.position
 	await _frames(52, {1: {"move": Vector2(1, 0), "run": true}})
 	await _cast(4, source.eye() + Vector3.FORWARD)
+	await _frames(45)
 	_expect(old.distance_to(source.position) < 0.25 and source.velocity.length() < 1.0, "Retour retrouve position et vitesse de trois secondes auparavant")
 	await _setup([7, 8, 9, 0, 13])
 	source = sim.players[1]
@@ -262,6 +302,68 @@ func _regular_spells() -> void:
 	await _frames(1)
 	await _cast(11, Vector3(0, 0.01, -8))
 	_expect(target.velocity.z < -4.0 and target.hp < 100.0, "Compression attire les adversaires au point visé")
+
+func _gravity_and_rewind() -> void:
+	await _setup([4, 5, 7, 13], Vector3(0, 0.03, -2.0))
+	var source = sim.players[1]
+	var target = sim.players[2]
+	sim.place(target, Vector3(0, 4.5, -2.0), Vector3(0, 6, 0))
+	var travel: float = source.eye().distance_to(target.center()) / Spells.SPEED[5]
+	await _cast(5, target.center() + target.velocity * travel)
+	await _frames(9)
+	_expect(target.gravity_pending and target.velocity.y <= -20.0 and target.hp == 100.0,
+		"Gravité annule la montée dès le contact et attend le sol pour infliger des dégâts")
+	await _frames(17)
+	var pinned: Vector3 = target.position
+	var hp_after_drop: float = target.hp
+	_expect(hp_after_drop < 76.0 and hp_after_drop >= 50.0 and sim.snapshot().players[2].pin > 0.8,
+		"La hauteur ajoute des dégâts à l’impact et le joueur est plaqué au sol")
+	await _frames(25, {2: {"move": Vector2(1, 0), "jump": true, "dash": true, "cast": 0}})
+	_expect(target.hp == hp_after_drop and target.position.distance_to(pinned) < 0.05
+		and _has_effect("deny", 0, "Plaqué au sol"), "Un impact unique et aucune action pendant le plaquage")
+	source.cd[5] = 0.0
+	await _frames(35)
+	await _cast(5, target.center())
+	await _frames(5)
+	_expect(is_equal_approx(target.hp, hp_after_drop - 24.0) and target.pin > 0.2 and target.pin <= 0.34,
+		"Gravité au sol inflige 24 dégâts et la résistance raccourcit le deuxième plaquage")
+	await _frames(30)
+	await _cast(7, target.center())
+	source.cd[5] = 0.0
+	await _cast(5, target.center())
+	await _frames(6)
+	_expect(target.pin == 0.0 and is_equal_approx(target.hp, hp_after_drop - 24.0)
+		and _has_effect("miss", 5, "Cible ancrée"), "Ancrage bloque Gravité")
+
+	await _setup([0, 4, 5, 13], Vector3(0, 0.03, -5))
+	source = sim.players[1]
+	await _frames(18, {1: {"move": Vector2(1, 0), "run": true}})
+	var older_position: Vector3 = source.position
+	var older_velocity: Vector3 = source.velocity
+	await _frames(160)
+	await _frames(20, {1: {"move": Vector2(1, 0), "run": true}})
+	source.hp = 63.0
+	var cast_position: Vector3 = source.position
+	await _cast(4, source.eye() + Vector3.FORWARD)
+	_expect(source.position.distance_to(cast_position) < 0.2 and source.rewind == 0.75
+		and _has_effect("cast", 4), "Retour commence par un trajet de 0,75 s")
+	await _frames(4, {1: {"cast": 0}})
+	_expect(source.position.x < cast_position.x - 0.25 and source.position.x > older_position.x + 0.25
+		and _has_effect("deny", 0, "Retour en cours"), "Retour traverse des positions intermédiaires et bloque les actions")
+	await _frames(41)
+	_expect(source.position.distance_to(older_position) < 0.25 and source.velocity.distance_to(older_velocity) < 0.8
+		and source.hp == 63.0 and source.rewind == 0.0, "Retour rétablit position et élan sans rendre de PV")
+
+	await _setup([4, 5, 13])
+	source = sim.players[1]
+	await _frames(185)
+	await _frames(40, {1: {"move": Vector2(1, 0), "run": true}})
+	var obstacle := _box(Vector3(2.5, 1.5, 0), Vector3(0.3, 3.0, 3.0))
+	await _cast(4, source.eye() + Vector3.FORWARD)
+	await _frames(46)
+	_expect(source.position.x > 2.98 and source.position.x < 3.2 and source.rewind == 0.0,
+		"Retour s’arrête devant un obstacle apparu sur sa trajectoire")
+	obstacle.queue_free()
 
 func _skillshots() -> void:
 	await _setup([0, 1, 2, 3, 13], Vector3(0, 0.03, -6))
@@ -435,6 +537,8 @@ func _training_powers() -> void:
 		await _cast(spell, dummy.center())
 		if Spells.SPEED[spell] > 0.0:
 			await _frames(14)
+		if spell == 4:
+			await _frames(45)
 		var success := false
 		match spell:
 			0:

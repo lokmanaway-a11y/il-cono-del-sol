@@ -136,12 +136,16 @@ func projectile(e,col,key):
 	ring(mesh.position+dir*.8,.33,col,dir,.16)
 	play_at(e.a,e.spell)
 
+const Efx=preload("res://art/effekseer.gd")
+
 func effect(e):
 	var id=e.spell
 	var col=Color(P.COLORS[id]) if id>=0 else Color("ffdca1")
 	var p=e.b
 	var axis=e.b-e.a
 	var key=Vector2i(e.id,id)
+	if e.kind in ["cast","miss"] and id==2:
+		Efx.shockwave(self,e.a.lerp(p,.56),axis,2.1,Color("ffb377"))
 	if e.kind in ["miss","impact"]:stop_shot(key)
 	match e.kind:
 		"shot":projectile(e,col,key)
@@ -166,13 +170,25 @@ func effect(e):
 				if e.msg=="Coup de poing":
 					ring(p,.5,col,axis,.135)
 			else:burst(p,Color("92bfff"),7,.45)
-		"punch":play_at(e.a,15,-5)
+		"punch":
+			play_at(e.a,15,-5)
+			if e.value>=.62:Efx.shockwave(self,p,axis,.6+e.value*.44,Color("ffc169"))
 		"kill":
 			play_at(p,17)
 			burst(p+Vector3.UP,Color("ff3936"),32,1.7)
 		"cast","impact":
 			if id<0:
 				burst(p+Vector3.UP,Color("ffffdb"),13,1.3,true)
+				return
+			if id==5 and e.msg=="Plaqué au sol":
+				play_at(p,17,-3)
+				burst(p+Vector3.UP*.15,col,38,1.8)
+				for k in 3:ring(p+Vector3.UP*.07,1.8+k*.24,col,Vector3.UP,.24,0,.065*k)
+				return
+			if id==4:
+				play_at(e.a,id)
+				burst(e.a,col,16,.91)
+				for k in 4:ring(p-Vector3.UP*.85,1.18,col,Vector3.UP,.38,1,.28+k*.09)
 				return
 			if e.kind=="cast":play_at(e.a,id)
 			else:play_at(p,id,-8)
@@ -196,7 +212,8 @@ func effect(e):
 				2:
 					for i in 5:ring(e.a.lerp(p,(i+1)*.2),1.2+i*.68,col,axis,.26,0,i*.04)
 				10:ring(p+Vector3.UP,.94,col,axis,.4)
-				11,12,13,14:
+				13:infinite_space(p,S.ULT_RADIUS[1])
+				11,12,14:
 					var r=S.ULT_RADIUS[id-12] if id>=12 else 5.
 					var period=[.38,.33,1.23,1.12][id-11]
 					for i in (3 if id in [12,14] else 1):
@@ -204,5 +221,46 @@ func effect(e):
 							var direction=Vector3.UP.rotated(Vector3.FORWARD,j*.53)
 							if id==14:direction=Vector3.UP
 							ring(p+Vector3.UP*((j-2.5)*.49 if id==14 else 0.),r,col,direction,period,1,i*period+j*.025)
-					if id==13:
-						for j in 4:ring(p,r,Color.WHITE,Vector3.UP.rotated(Vector3.RIGHT,j*.82),.22,0,1.23)
+
+# L’aspiration dure 1,22 s côté serveur. Les débris suivent des spirales
+# inclinées dans l’espace et l’anneau s’ouvre au moment de l’expulsion.
+func infinite_space(center:Vector3, radius:float):
+	var disk=MeshInstance3D.new()
+	var quad=QuadMesh.new()
+	quad.size=Vector2.ONE*radius*2.1
+	disk.mesh=quad
+	disk.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material=ShaderMaterial.new()
+	material.shader=preload("res://art/infinite.gdshader")
+	disk.material_override=material
+	add_child(disk)
+	disk.position=center
+	var sequence=disk.create_tween()
+	sequence.tween_method(func(t): material.set_shader_parameter("age",t),0.,1.54,1.54)
+	sequence.tween_callback(disk.queue_free)
+	var streaks=MultiMeshInstance3D.new()
+	var batch=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	var shard=BoxMesh.new()
+	var glow=StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color=Color("d4edff")
+	shard.material=glow
+	batch.mesh=shard
+	batch.instance_count=76
+	streaks.multimesh=batch
+	streaks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(streaks)
+	streaks.position=center
+	var spin=streaks.create_tween()
+	spin.tween_method(func(t:float):
+		for i in batch.instance_count:
+			var a=i*2.39+t*(3.+i%4)
+			var r=radius*(.21+.91*fposmod(i*.347-t*1.1,1.))
+			var tilt=Basis(Vector3.RIGHT,1.47+.63*sin(i*1.52))
+			var turn=tilt*Basis(Vector3.UP,a)
+			var scale3=Vector3(.022,.02,.08+.14*(i%3))*sin(PI*t*.81)
+			batch.set_instance_transform(i,Transform3D(turn.scaled_local(scale3),turn.x*r)),0.,1.22,1.22)
+	spin.tween_callback(streaks.queue_free)
+	for i in 3:
+		ring(center,radius,Color("d4f4ff"),Vector3.UP.rotated(Vector3.RIGHT,i*1.02),.3,0,1.21)

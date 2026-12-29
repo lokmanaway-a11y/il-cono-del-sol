@@ -1,6 +1,8 @@
 extends Node3D
 const G=preload("res://art/geometry.gd")
 const JP=preload("res://art/Signs.otf")
+var shutters
+var wind=preload("res://world/wind.gd").new()
 var g=G.new()
 var lit=G.new()
 var rng=RandomNumberGenerator.new()
@@ -12,56 +14,157 @@ const WHITE="ffe2af"
 const RED="ed3933"
 const GOLD="ffaf42"
 const GLASS="363451"
-const SPOTS=[Vector3(0,.1,10),Vector3(0,.1,1),Vector3(-11,.1,-7),Vector3(9,.1,0),Vector3(-25,.1,12),Vector3(19,6.6,17),Vector3(15,4.4,-12),Vector3(-12,7.3,20),Vector3(-5,.1,-26),Vector3(33,.1,-12),Vector3(0,.1,29),Vector3(-24.6,.1,-23)]
-const CRATES=[Vector3(3,.5,5),Vector3(-4,.5,-5),Vector3(-10,.5,4),Vector3(10,.5,-4),Vector3(5,.5,24),Vector3(-6,.5,-22),Vector3(-21,.5,-12),Vector3(-27,.5,18),Vector3(13,3.8,14),Vector3(24,7,22),Vector3(15,4.8,-13),Vector3(28,.5,-7)]
+const SPOTS=[Vector3(0,.1,10),Vector3(0,.1,1),Vector3(-11,.1,-7),Vector3(12,.1,1),Vector3(-22,.1,9),Vector3(16,6.6,17),Vector3(15,4.4,-12),Vector3(-11,7.3,17),Vector3(-10,10.9,-22),Vector3(12,7.3,-22),Vector3(0,.1,21),Vector3(-12,3.8,4)]
+const CRATES=[Vector3(3,.5,5),Vector3(-4,.5,-5),Vector3(-10,.5,-1),Vector3(15.85,.5,-3),Vector3(5,.5,21),Vector3(-3,.5,-22),Vector3(-21,.5,-12),Vector3(-23,.5,19),Vector3(13,3.8,13),Vector3(19,7,21),Vector3(15,4.8,-13),Vector3(22,.5,-5)]
+const Prop = preload("res://sim/prop.gd")
+# L’ordre est identique sur chaque client et reste fixe pendant la manche.
+const PROPS = CRATES + [
+	{"kind":Prop.Kind.BALL,"at":Vector3(-15.3,1.8,-8.)},
+	{"kind":Prop.Kind.BALL,"at":Vector3(-6.9,.55,-2.4)},
+	{"kind":Prop.Kind.BARREL,"at":Vector3(3.63,.65,2.1)},
+	{"kind":Prop.Kind.BARREL,"at":Vector3(12.1,3.8,20.2)}]
+static func prop_kind(i:int) -> int:
+	return PROPS[i].kind if i>=CRATES.size() and i<PROPS.size() else Prop.Kind.CRATE
+
+const EDGE=26
+const SIGNAL="ff4b32"
+
 func _ready():
 	rng.seed=1804
 	add_child(ground)
 	light()
-	block(Vector3(0,-1.5,0),Vector3(72,3,72),"524c61")
+	block(Vector3(0,-1.5,0),Vector3(EDGE*2,3,EDGE*2),"524c61")
 	roads()
-	building(-12,18,11,16,7.2,0)
-	building(-26,25,11,11,10.8,1)
-	building(-15,-25,17,10,10.8,2)
-	building(13,-26,13,11,7.2,1)
-	building(28,-24,8,14,14.4,0)
-	building(28,-7,7,10,7.2,2)
-	building(-30,-9,6,16,7.2,1)
-	stairs(Vector3(-18.65,0,10),7.2,1)
+	building(-12,16,11,12,7.2,0)
+	building(-22.4,22,5.6,6,10.8,1)
+	building(-13,-22,17,7,10.8,2)
+	building(12,-22,14,7,7.2,1)
+	building(22.5,-21,5,9,14.4,0)
+	building(-14,4.5,10,7,3.6,1)
+	stairs(Vector3(-18.65,0,9),7.2,1)
 	stairs(Vector3(20.65,0,-8),4.2,-1)
 	store()
 	court()
 	parking()
+	shutters=preload("res://world/shutters.gd").new()
+	add_child(shutters)
+	runways()
 	for x in [-1,1]:
-		for z in [-28,-12,6,24]:
-			pole(x*5.45,z,18 if z<20 else 10)
+		for z in [-22,-10,6,20]:
+			pole(x*5.45,z,12 if z==-22 else (16 if z==-10 else (14 if z==6 else 5)))
 	car(Vector3(-3.85,0,16),"b74b4d")
-	car(Vector3(3.8,0,-17),"ede2bf")
+	car(Vector3(3.8,0,-12),"ede2bf")
 	car(Vector3(13,0,15),"536887")
-	car(Vector3(22,3.2,19),"d89946")
-	vending(Vector3(-7,0,9.3),RED)
-	vending(Vector3(-8.35,0,9.3),"3867ac")
-	vending(Vector3(19,0,-5.3),RED)
-	for p in [Vector3(-21,0,9),Vector3(-26,0,7),Vector3(29,0,4),Vector3(32,0,-30),Vector3(5,0,32),Vector3(-28,0,-25),Vector3(-26,0,-20)]:
+	car(Vector3(16,3.2,16),"d89946")
+	vending(Vector3(-7.3,0,9.3),RED)
+	vending(Vector3(-8.65,0,9.3),"3867ac")
+	vending(Vector3(18,0,-5.3),RED)
+	for p in [Vector3(-23,0,7),Vector3(22,0,4),Vector3(23.6,0,-4.2),Vector3(4,0,24),Vector3(-23,0,-14),Vector3(24.35,0,-11.2)]:
 		tree(p)
-	for i in range(-32,35,4):
+	for i in range(-24,25,4):
 		for dir in [-1,1]:
 			for side in [true,false]:
-				var p=Vector3(i,0,dir*35) if side else Vector3(dir*35,0,i)
+				var p=Vector3(i,0,dir*25) if side else Vector3(dir*25,0,i)
 				g.box(p+Vector3.UP*.055,Vector3(3.5,.1,.22) if side else Vector3(.22,.1,3.5),GOLD)
 				g.box(p+Vector3.UP*.4,Vector3(.13,.8,.13),INK)
 				lit.box(p+Vector3.UP*.7,Vector3(.14,.08,.14),RED)
 	for i in 115:
 		var a=i*2.4
 		var h=rng.randf_range(3,31)
-		var p=Vector3(sin(a),0,cos(a))*rng.randf_range(62,107)
+		var p=Vector3(sin(a),0,cos(a))*rng.randf_range(46,102)
+		if p.z < -30 and absf(p.x) < -p.z * .68:
+			h = minf(h, 6. + absf(p.x) * .27)
 		g.box(p+Vector3.UP*(h*.5-5),Vector3(rng.randf_range(6,14),h,rng.randf_range(7,14)),"675976")
 		g.box(p+Vector3.UP*(h-5),Vector3(4,4,4),"645b77")
+		if i%2==0:
+			g.box(p+Vector3.UP*(h-2),Vector3(.12,5,.12),INK)
+			lit.box(p+Vector3.UP*(h+.51),Vector3(.19,.21,.19),RED)
+		for j in 3:
+			g.box(p+Vector3(0,h-6.7-j*2.7,0),Vector3(10,.21,10),"594863")
 	tower(Vector3(9,0,-65))
+	add_child(preload("res://world/fuji.gd").new())
+	add_child(wind)
+	add_child(preload("res://world/train.gd").new())
 	g.finish(self)
 	lit.finish(self,false)
 	g=null
 	lit=null
+
+# Les arêtes vermillon marquent les prises. Les tabliers gardent un passage en dessous.
+func landing(x,z,w,d,h,open=false):
+	var top=Vector3(x,h,z)
+	var thick=.27 if open else h
+	block(top-Vector3.UP*thick*.5,Vector3(w,thick,d),"998c91" if open else "998585")
+	g.box(top,Vector3(w+.02,.035,d+.02),"ded0b8")
+	for side in [-1,1]:
+		g.box(top+Vector3(side*(w*.5-.11),-.15,0),Vector3(.23,.27,d+.04),INK)
+		var edge=top+Vector3(0,-.074,side*d*.5)
+		lit.box(edge,Vector3(w+.08,.18,.18),SIGNAL)
+		g.box(edge+Vector3(.34*w,.02,0),Vector3(.2,.19,.19),WHITE)
+		if open:
+			var foot=top+Vector3(side*(w*.5-.2),0,0)
+			block(foot-Vector3.UP*h*.5,Vector3(.19,h,.19),TRIM)
+			g.bar(foot+Vector3(0,-1.34,0),foot+Vector3(-side*.91,-.22,0),.13,TRIM)
+			g.bar(foot+Vector3(0,-1.17,0),foot+Vector3(0,-.2,side*d*.44),.13,TRIM)
+			g.box(foot-Vector3.UP*.43,Vector3(.31,.28,.31),"7c6670")
+			g.box(foot-Vector3.UP*(h-.88),Vector3(.21,.56,.21),GOLD)
+			g.box(edge-Vector3.UP*.26,Vector3(w,.28,.12),INK)
+			for k in range(1,ceili(w*3)):
+				g.box(edge+Vector3(-w*.5+k*.33,-.25,side*.075),Vector3(.11,.12,.02),"917478")
+			lit.box(edge-Vector3.UP*.41,Vector3(w*.58,.04,.12),WHITE)
+		else:
+			g.box(edge-Vector3.UP*.24,Vector3(w,.11,.08),TRIM)
+			for i in 4:g.box(edge+Vector3(-w*.26,-.59-.11*i,0),Vector3(.69,.055,.063),GLASS)
+			g.box(edge+Vector3(w*.3,-.74,0),Vector3(.42,.52,.082),"716271")
+			g.box(edge+Vector3(w*.3,-.6,0),Vector3(.2,.08,.088),GOLD)
+	arrow(top+Vector3.UP*.036,0)
+
+func arrow(p,angle):
+	var axis=Vector3.FORWARD.rotated(Vector3.UP,angle)
+	var side=axis.cross(Vector3.UP)
+	for j in 2:
+		var pos=p+axis*(.39*j-.17)
+		for s in [-1,1]:lit.bar(pos+side*.53*s-axis*.18,pos+axis*.17,.095,SIGNAL,.025)
+
+func runways():
+	# Supérette (est), raccourci de l’avenue aux toits du nord.
+	landing(8.4,4.55,3.5,3.1,1.9)
+	landing(8.4,.4,3.5,4.4,3.8)
+	arrow(Vector3(8.4,.053,7.64),0.)
+	arrow(Vector3(13,4.24,-14.5),0.)
+	landing(13,-15,4.8,2,6.05,true)
+	landing(18.5,-17.5,2.8,2.,9.32,true)
+	landing(22.14,-15.7,1.78,1.4,11.4,true)
+	landing(24.1,-15.7,2.,1.4,13.4,true)
+	# Cour d’école (ouest), bond de la galerie aux appartements.
+	landing(-7.65,4.35,2.62,3.45,1.86)
+	landing(-12.2,7.05,4.1,1.9,5.48,true)
+	landing(-20.2,-14.7,3.4,2.8,1.95)
+	landing(-20.2,-16.9,3.4,1.5,3.97,true)
+	landing(-17.7,-17.8,3.2,1.4,6.01,true)
+	landing(-14.35,-17.8,3.4,1.4,8.35,true)
+	# Encorbellements décalés. La route et les tirs restent dégagés en dessous.
+	landing(-3.04,15.2,6.95,2.6,7.2,true)
+	landing(5.5,14.4,5.1,2.6,6.4,true)
+	landing(12.5,6.1,4.4,2.7,5.55,true)
+	landing(-3.45,-13.6,7.15,2.6,8.1,true)
+	landing(5.5,-13.6,4.3,2.6,6.15,true)
+	landing(-6.25,-17.75,3.1,1.5,9.4,true)
+	landing(-16.1,20.8,2.,2.,9.2,true)
+	for q in [Vector3(-4,7.24,15.2),Vector3(-4.2,8.14,-13.6)]:
+		arrow(q,-PI*.5)
+	for q in [Vector3(14,6.4,21),Vector3(-16,7.2,14),Vector3(16,7.2,-22),Vector3(-15,10.8,-21)]:
+		var r=q+Vector3.UP*.53
+		block(r,Vector3(2.2,1.06,1.44),"cec3ad")
+		for i in 6:g.box(r+Vector3(0,.115*i-.29,.73),Vector3(1.81,.062,.032),TRIM)
+		g.box(r+Vector3.UP*.55,Vector3(2.25,.05,1.49),INK)
+	# Marques peintes sur le parking.
+	for i in 4:
+		g.box(Vector3(12+2*i,6.419,12.7),Vector3(.067,.016,4.8),WHITE)
+	for i in range(0,20):
+		var a=TAU*i/20
+		g.bar(Vector3(15,6.43,17)+Vector3(cos(a),0,sin(a))*2.2,Vector3(15,6.43,17)+Vector3(cos(a+.32),0,sin(a+.32))*2.2,.11,WHITE)
+	arrow(Vector3(15,6.5,17),PI*.5)
 
 func light():
 	var world=WorldEnvironment.new()
@@ -75,7 +178,7 @@ func light():
 	env.ambient_light_color=Color("c4b8ea")
 	env.ambient_light_energy=.56
 	env.fog_enabled=true
-	env.fog_density=.007
+	env.fog_density=.006
 	env.fog_light_color=Color("ffb590")
 	env.fog_light_energy=1.0
 	env.fog_sky_affect=.07
@@ -87,7 +190,8 @@ func light():
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance=58
-	sun.shadow_bias=.06
+	sun.shadow_bias=.085
+	sun.shadow_normal_bias=1.95
 	add_child(sun)
 
 func collide(p,s):
@@ -100,6 +204,13 @@ func collide(p,s):
 func block(p,s,c):
 	g.box(p,s,c)
 	collide(p,s)
+
+# La même position et les mêmes dimensions pilotent le dessin et la collision.
+func signboard(p:Vector3, size:Vector3, color, neon=false):
+	(lit if neon else g).box(p,size,color)
+	collide(p,size)
+	var shape = ground.get_child(-1)
+	shape.add_to_group("enseignes")
 
 func label(p,txt,scale_f,rot=0,col=WHITE):
 	var l=Label3D.new()
@@ -117,24 +228,25 @@ func label(p,txt,scale_f,rot=0,col=WHITE):
 func roads():
 	for side in [1,-1]:
 		for piece in [1,-1]:
-			g.box(Vector3(side*5.9,.026,piece*21),Vector3(2.6,.05,30),"86747a")
-			g.box(Vector3(side*21,.025,piece*5.5),Vector3(30,.05,2),"85747a")
-			for j in 12:
+			g.box(Vector3(side*5.9,.026,piece*16),Vector3(2.6,.05,20),"86747a")
+			g.box(Vector3(side*16,.025,piece*5.5),Vector3(20,.05,2),"85747a")
+			for j in 8:
 				g.box(Vector3(side*5.9,.053,piece*(7+j*2.5)),Vector3(2.6,.008,.035),TRIM)
 			for j in 7:
 				g.box(Vector3(side*(j*.62+.48),.012,piece*4.5),Vector3(.36,.02,2),WHITE)
 				g.box(Vector3(piece*6,.011,side*(j*.53+.37)),Vector3(2,.02,.28),WHITE)
-		g.box(Vector3(side*4.38,.014,0),Vector3(.1,.02,72),WHITE)
-		for j in 7:
+		g.box(Vector3(side*4.38,.014,0),Vector3(.1,.02,52),WHITE)
+		for j in 5:
 			g.box(Vector3(0,.012,side*(8+4*j)),Vector3(.12,.02,2.4),GOLD)
 	for i in 460:
-		var p=Vector3(rng.randf_range(-35,35),.006,rng.randf_range(-35,35))
+		var p=Vector3(rng.randf_range(-25,25),.006,rng.randf_range(-25,25))
 		g.box(p,Vector3(.08,.01,rng.randf_range(.1,2.8)),"5e5466" if i%2 else "484358")
 
 func building(x,z,w,d,h,k):
 	var base=Vector3(x,0,z)
 	var wall=["bb896f","c5b29f","967987"][k]
 	block(base+Vector3.UP*h/2,Vector3(w,h,d),wall)
+	g.box(base+Vector3.UP*(h+.023),Vector3(w,.018,d),"a49189")
 	var tiers=roundi(h/3.6)
 	for i in tiers:
 		var y=1.9+3.6*i
@@ -157,9 +269,9 @@ func building(x,z,w,d,h,k):
 						g.box(v-Vector3.UP*.92+normal*.13,span*1.14+Vector3.UP*.15+normal.abs()*.5,wall)
 						for a in 3:g.box(v-Vector3.UP*(.88-a*.22)+normal*.36,span*1.1+Vector3.UP*.045+normal.abs()*.05,INK)
 	for side in [-1,1]:
-		var edge=base+Vector3(0,h+.1,side*d/2)
+		var edge=base+Vector3(0,h+.1,side*d*.5)
 		g.box(edge,Vector3(w,.24,.22),TRIM)
-		g.box(base+Vector3(side*w/2,h+.1,0),Vector3(.22,.24,d),TRIM)
+		g.box(base+Vector3(side*w*.5,h+.1,0),Vector3(.22,.24,d),TRIM)
 	var roof=base+Vector3(-w*.26,h,d*.22)
 	block(roof+Vector3.UP*.6,Vector3(2.4,1.2,1.5),"938592")
 	for i in 7:g.box(roof+Vector3(0,.28+.1*i,.77),Vector3(2,.05,.05),INK)
@@ -167,12 +279,13 @@ func building(x,z,w,d,h,k):
 	for i in 4:g.box(roof+Vector3.UP*(3.25+.3*i),Vector3(1.25,.04,.05),INK)
 	var side=sign(-x)
 	var p=base+Vector3(side*(w*.5+.66),h-2.27,sign(-z)*(d*.5-.3))
-	g.box(p,Vector3(1.24,4.25,.44),INK)
+	if x < -22:p.z=24.68
+	signboard(p,Vector3(1.24,4.25,.46),INK)
 	lit.box(p,Vector3(1.09,4.09,.46),[RED,"3860a8","feaf36"][k])
 	var txt=["電\n気\n商\n店","星\n空\n酒\n場","映\n画\n館"][k]
 	for a in [1,-1]:label(p+Vector3(0,0,a*.25),txt,.74,0 if a==1 else PI)
-	g.box(base+Vector3(0,3.42,sign(-z)*(d/2+.24)),Vector3(w*.98,.68,.48),[RED,"446986","bd4a3c"][k])
-	label(base+Vector3(0,3.45,sign(-z)*(d/2+.5)),["霞市  電気商店","夕暮  珈琲","ラーメン  一番"][k],.46,0 if z<0 else PI)
+	signboard(base+Vector3(0,3.42,sign(-z)*(d*.5+.24)),Vector3(w*.98,.68,.48),[RED,"446986","bd4a3c"][k])
+	label(base+Vector3(0,3.45,sign(-z)*(d*.5+.5)),["霞市  電気商店","夕暮  珈琲","ラーメン  一番"][k],.46,0 if z<0 else PI)
 
 func stairs(p,height,side):
 	var n=roundi(height/.24)
@@ -196,39 +309,61 @@ func stairs(p,height,side):
 
 func store():
 	var p=Vector3(13,0,-11)
-	block(p+Vector3.UP*2.1,Vector3(13,4.2,10),"ede2c6")
-	for i in 8:
-		var v=Vector3(7.5+i*1.57,1.48,-5.95)
+	# Un passage traverse la supérette entre les deux cloisons cassables.
+	for side in [-1,1]:
+		block(p + Vector3(side*4.21,1.28,0),Vector3(4.58,2.56,10),"ede2c6")
+		for bay in 5:
+			var shelves=p+Vector3(side*1.93,0,1.8*bay-3.6)
+			g.box(shelves+Vector3.UP*1.19,Vector3(.06,2.38,1.78),TRIM)
+			for k in 4:
+				g.box(shelves+Vector3.UP*(.33+.47*k),Vector3(.19,.07,1.78),WHITE)
+				for m in 6:
+					g.box(shelves+Vector3(-.06*side,.49+k*.47,.28*m-.7),Vector3(.13,.25,.19),[RED,GOLD,"479ca2","62985c"][posmod(k+m+bay,4)])
+		for z in [-5.78,-16.14]:
+			g.box(Vector3(13+side*2.,1.3,z),Vector3(.15,2.6,.18),INK)
+	block(p+Vector3.UP*3.38,Vector3(13,1.64,10),"ede2c6")
+	g.box(p+Vector3.UP*.021,Vector3(3.84,.034,10),"877b80")
+	for k in 4:
+		lit.box(p+Vector3(0,2.53,k*2.4-3.6),Vector3(1.05,.05,.22),WHITE)
+		g.box(p+Vector3(0,.044,k*2.4-3.6),Vector3(3.83,.01,.04),TRIM)
+	for i in [0,1,2,5,6,7]:
+		var v=Vector3(7.28+i*1.42+(.48 if i>=5 else 0.),1.48,-5.95)
 		g.box(v,Vector3(1.5,2.7,.1),GLASS)
 		g.box(v+Vector3.UP*.82,Vector3(1.44,.07,.17),WHITE)
 		for j in 3:g.box(v+Vector3.UP*(j*.15-.36),Vector3(1.5,.105,.15),[GOLD,WHITE,RED][j])
-	g.box(Vector3(13,3.47,-5.75),Vector3(13.45,1.3,.51),RED)
-	lit.box(Vector3(13,3.47,-5.48),Vector3(13.45,.89,.06),WHITE)
-	label(Vector3(13,3.48,-5.43),"カスミマート     24",.68,0,RED)
-	for i in 3:g.box(Vector3(6.42,3.2+i*.27,-11),Vector3(.24,.26,10),[RED,GOLD,RED][i])
+	signboard(Vector3(13,3.47,-5.73),Vector3(13.45,1.3,.57),RED)
+	lit.box(Vector3(13,3.47,-5.425),Vector3(13.45,.89,.06),WHITE)
+	label(Vector3(13,3.48,-5.382),"カスミマート     24",.68,0,RED)
+	for i in 3:signboard(Vector3(6.42,3.2+i*.27,-11),Vector3(.24,.26,10),[RED,GOLD,RED][i])
 	block(Vector3(9,4.8,-14),Vector3(3,1.2,2),TRIM)
 	for i in 3:g.box(Vector3(9,4.8+i*.18,-12.97),Vector3(2.6,.065,.05),INK)
 
 func parking():
+	for c in [Vector3(13.5,0,10),Vector3(18.5,0,17)]:
+		for side in [-1,1]:
+			block(c+Vector3(side*2.03,1.28,0),Vector3(.22,2.56,.36),TRIM)
+		block(c+Vector3.UP*2.70,Vector3(4.4,.28,.36),INK)
+		lit.box(c+Vector3(0,2.7,.19),Vector3(3.6,.045,.02),GOLD)
 	for h in [0,3.2]:
-		for x in [9,18,26]:
-			for z in [10,20,28]:
+		for x in [11,16,21]:
+			for z in [10,17,23]:
 				block(Vector3(x,h+1.5,z),Vector3(.76,3,.76),"93889a")
 				g.box(Vector3(x,h+1,z),Vector3(.79,.48,.79),GOLD)
 				g.box(Vector3(x,h+1,z),Vector3(.8,.21,.8),INK)
-		block(Vector3(17.5,h+3.02,19),Vector3(19,.36,20),"938390")
-		for x in range(10,26,3):
+		block(Vector3(16.25,h+3.02,16.5),Vector3(11.5,.36,15),"938390")
+		for x in range(11,22,3):
 			g.box(Vector3(x,h+.011,14),Vector3(.09,.02,5),WHITE)
 			lit.box(Vector3(x,h+2.81,14),Vector3(.14,.05,2.1),WHITE)
-		stairs(Vector3(28.15,h,10 if h==0 else 21),3.2,1)
-		if h==0:block(Vector3(28.25,3.07,18.55),Vector3(2.5,.26,5.8),TRIM)
-		g.box(Vector3(17.5,h+3,8.94),Vector3(19,.18,.16),RED)
-	lit.box(Vector3(8,4.3,10),Vector3(.3,1.8,1.8),"1c74af")
-	label(Vector3(7.82,4.3,10),"P",1.3,-PI/2)
+		stairs(Vector3(23.15,h,9 if h==0 else 17),3.2,1)
+		if h==0:block(Vector3(23.22,3.07,16.1),Vector3(2.4,.26,2.),TRIM)
+		g.box(Vector3(16.25,h+3,8.94),Vector3(11.5,.18,.16),RED)
+	signboard(Vector3(10.43,4.3,10),Vector3(.3,1.8,1.8),"1c74af",true)
+	signboard(Vector3(17,2.99,8.94),Vector3(4.5,.48,.18),INK)
+	label(Vector3(10.23,4.3,10),"P",1.3,-PI/2)
 	label(Vector3(17,2.99,8.84),"霞市  駐車場",.35)
 
 func court():
-	var p=Vector3(-16,.021,-9)
+	var p=Vector3(-15.4,.021,-9)
 	g.box(p,Vector3(16,.035,16),"527873")
 	g.box(p,Vector3(15,.04,14),"ac6551")
 	for i in 2:
@@ -237,7 +372,7 @@ func court():
 		g.box(p+Vector3(7.5*s,.026,0),Vector3(.1,.02,14),WHITE)
 		var post=p+Vector3(6.7*s,0,0)
 		block(post+Vector3.UP*1.6,Vector3(.17,3.2,.17),INK)
-		g.box(post+Vector3(-.2*s,3.2,0),Vector3(.12,1.14,1.89),WHITE)
+		signboard(post+Vector3(-.2*s,3.2,0),Vector3(.12,1.14,1.89),WHITE)
 		g.box(post+Vector3(-.28*s,3.2,0),Vector3(.05,.52,.67),RED)
 		g.box(post+Vector3(-.32*s,3.2,0),Vector3(.05,.43,.58),WHITE)
 		for j in 18:
@@ -299,12 +434,19 @@ func pole(x,z,span):
 
 func tree(p):
 	block(p+Vector3.UP*1.8,Vector3(.4,3.6,.4),INK)
+	var crown=G.new()
+	var offset=p+Vector3.UP*4.2
 	for j in 8:
 		var v=p+Vector3(rng.randf_range(-1.6,1.6),rng.randf_range(3.2,5.25),rng.randf_range(-1.6,1.6))
-		g.bar(p+Vector3.UP*2,v,.15,INK)
+		crown.bar(p+Vector3.UP*2-offset,v-offset,.15,INK)
+		v-=offset
 		var c=["e46865","ffad86","dc616d","f69381"][j%4]
-		g.taper(v-Vector3.UP*.74,v+Vector3.UP*.47,1.28,1.64,c)
-		g.taper(v+Vector3.UP*.47,v+Vector3.UP*1.1,1.64,.52,c)
+		crown.taper(v-Vector3.UP*.74,v+Vector3.UP*.47,1.28,1.64,c)
+		crown.taper(v+Vector3.UP*.47,v+Vector3.UP*1.1,1.64,.52,c)
+	var leaves=crown.finish(self)
+	leaves.position=offset
+	leaves.material_override=ShaderMaterial.new()
+	leaves.material_override.shader=preload("res://world/foliage.gdshader")
 	for j in 42:
 		g.box(p+Vector3(rng.randf_range(-3,3),.015,rng.randf_range(-3,3)),Vector3(.14,.02,.09),"ee847b")
 

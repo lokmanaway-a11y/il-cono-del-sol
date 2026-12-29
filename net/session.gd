@@ -30,7 +30,7 @@ const EMPTY_TICKS := {"serial": 0, "jump": 0, "dash": 0, "cast": 0, "punch": 0, 
 const IDLE_INPUT := {
 	"move": Vector2.ZERO, "yaw": 0.0, "pitch": 0.0,
 	"jump": false, "run": false, "crouch": false, "punch": false, "alt": false,
-	"cast": -1, "dash": false,
+	"cast": -1, "dash": false, "climb": false,
 }
 
 var mine := 0
@@ -53,6 +53,7 @@ var _send_ticks := EMPTY_TICKS.duplicate()
 var _punch_down := false
 var _inputs := {}
 var _limits := {}
+var _loopback := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -194,8 +195,7 @@ func send_input(data: Dictionary) -> void:
 	if hosting:
 		_apply_input(mine, input, _send_ticks)
 	else:
-		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks), CHANNEL_STATE,
-			MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks), CHANNEL_STATE)
 
 func take_inputs() -> Dictionary:
 	var result := {}
@@ -239,7 +239,7 @@ func broadcast(state: Dictionary, privates: Dictionary) -> void:
 				continue
 			var packet := base.duplicate()
 			packet.append_array(Wire.personal(privates.get(id, {})))
-			_send(id, packet, CHANNEL_STATE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+			_send(id, packet, CHANNEL_STATE)
 	frame.emit(state, privates.get(mine, {}))
 
 func send_fx(event: Dictionary) -> void:
@@ -254,9 +254,9 @@ func send_fx(event: Dictionary) -> void:
 		if source == mine:
 			effect.emit(event)
 		elif roster.has(source):
-			_send(source, packet, CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+			_send(source, packet, CHANNEL_CONTROL)
 		return
-	_send_all(packet, CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+	_send_all(packet, CHANNEL_CONTROL)
 	effect.emit(event)
 
 func send_voice(bytes: PackedByteArray) -> void:
@@ -266,9 +266,9 @@ func send_voice(bytes: PackedByteArray) -> void:
 		return
 	var packet := Wire.voice(_epoch, mine, bytes)
 	if hosting:
-		_send_all(packet, CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, mine)
+		_send_all(packet, CHANNEL_VOICE, mine)
 	else:
-		_send(SERVER, packet, CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
+		_send(SERVER, packet, CHANNEL_VOICE)
 
 func _process(_delta: float) -> void:
 	if _peer == null:
@@ -312,14 +312,19 @@ func _peer_connected(id: int) -> void:
 		packet_peer.set_timeout(8, 2500, 8000)
 		var address := packet_peer.get_remote_address()
 		var loopback := address == "::1" or address.begins_with("127.") or address.begins_with("::ffff:127.")
-		# En boucle locale, le poll par image suffit à faire osciller le RTT et à provoquer des pertes artificielles.
-		packet_peer.throttle_configure(5000, 8, 0 if loopback else 1)
+		# Même sur 127.0.0.1, ENet peut plafonner les envois non fiables à 1/32.
+		# Sur une seule machine, chaque canal passe en fiable sans pénalité de trajet.
+		if loopback:
+			_loopback[id] = true
+		else:
+			packet_peer.throttle_configure(5000, 8, 1)
 	if hosting:
 		_pending[id] = Time.get_ticks_msec() + HELLO_TIMEOUT_MS
 	elif id == SERVER:
 		_control_to(SERVER, _hello)
 
 func _peer_disconnected(id: int) -> void:
+	_loopback.erase(id)
 	_pending.erase(id)
 	_rejected.erase(id)
 	_limits.erase(id)
@@ -351,6 +356,7 @@ func _reset() -> void:
 	_rejected.clear()
 	_roster_dirty = false
 	_limits.clear()
+	_loopback.clear()
 	_join_deadline = 0
 	_epoch = 0
 	_clear_match()
@@ -366,7 +372,14 @@ func _lose_connection(message: String) -> void:
 	changed.emit()
 	problem.emit(message)
 
-func _send(id: int, bytes: PackedByteArray, channel: int, mode: int) -> void:
+func _stream_mode(id: int, channel: int) -> int:
+	if _loopback.has(id) or channel == CHANNEL_CONTROL:
+		return MultiplayerPeer.TRANSFER_MODE_RELIABLE
+	if channel == CHANNEL_VOICE:
+		return MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
+	return MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
+
+func _send(id: int, bytes: PackedByteArray, channel: int) -> void:
 	if _peer == null or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	var target := _peer.get_peer(id)
@@ -374,23 +387,25 @@ func _send(id: int, bytes: PackedByteArray, channel: int, mode: int) -> void:
 		return
 	_peer.set_target_peer(id)
 	_peer.set_transfer_channel(channel)
-	_peer.set_transfer_mode(mode)
+	_peer.set_transfer_mode(_stream_mode(id,channel))
 	_peer.put_packet(bytes)
 
-func _send_all(bytes: PackedByteArray, channel: int, mode: int, except: int = 0) -> void:
+func _send_all(bytes: PackedByteArray, channel: int, except: int = 0) -> void:
 	for id: int in roster:
 		if id != mine and id != except:
-			_send(id, bytes, channel, mode)
+			_send(id, bytes, channel)
 
 func _control_to(id: int, values: Array) -> void:
-	_send(id, Wire.control(values), CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+	_send(id, Wire.control(values), CHANNEL_CONTROL)
 
 func _control_all(values: Array) -> void:
-	_send_all(Wire.control(values), CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE)
+	_send_all(Wire.control(values), CHANNEL_CONTROL)
 
 func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> void:
+	if mode != _stream_mode(source,channel):
+		return
 	var kind := int(packet[0])
-	if kind == Wire.CONTROL and channel == CHANNEL_CONTROL and mode == MultiplayerPeer.TRANSFER_MODE_RELIABLE:
+	if kind == Wire.CONTROL and channel == CHANNEL_CONTROL:
 		if hosting:
 			if (roster.has(source) or _pending.has(source)) and _allow(source, kind, CONTROL_BUDGET):
 				_receive_client_control(source, Wire.read_control(packet))
@@ -402,20 +417,20 @@ func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> 
 	if hosting:
 		if not roster.has(source):
 			return
-		if kind == Wire.INPUT and channel == CHANNEL_STATE and mode == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED:
+		if kind == Wire.INPUT and channel == CHANNEL_STATE:
 			if _allow(source, kind, INPUT_BUDGET):
 				var parsed := Wire.read_input(packet, _epoch)
 				if not parsed.is_empty():
 					_apply_input(source, parsed.data, parsed.ticks)
-		elif kind == Wire.VOICE and channel == CHANNEL_VOICE and mode == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE:
+		elif kind == Wire.VOICE and channel == CHANNEL_VOICE:
 			if _allow(source, kind, VOICE_BUDGET):
 				var voice := Wire.read_voice(packet, _epoch)
 				if not voice.is_empty():
 					var relayed := Wire.voice(_epoch, source, voice.bytes)
-					_send_all(relayed, CHANNEL_VOICE, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, source)
+					_send_all(relayed, CHANNEL_VOICE, source)
 					speech.emit(source, voice.bytes)
 	elif source == SERVER:
-		_receive_host_game(kind, channel, mode, packet)
+		_receive_host_game(kind, channel, packet)
 
 func _receive_client_control(source: int, values: Array) -> void:
 	if _pending.has(source):
@@ -462,7 +477,7 @@ func _register(source: int, values: Array) -> void:
 	roster[source] = {"nick": values[3].strip_edges(), "skin": skin, "ready": false}
 	var rows := _roster_rows()
 	_control_to(source, ["welcome", source, rows])
-	_send_all(Wire.control(["roster", rows]), CHANNEL_CONTROL, MultiplayerPeer.TRANSFER_MODE_RELIABLE, source)
+	_send_all(Wire.control(["roster", rows]), CHANNEL_CONTROL, source)
 	changed.emit()
 
 func _reject(source: int, message: String) -> void:
@@ -521,8 +536,8 @@ func _receive_host_control(values: Array) -> void:
 					_replace_roster(list)
 					returned.emit()
 
-func _receive_host_game(kind: int, channel: int, mode: int, packet: PackedByteArray) -> void:
-	if kind == Wire.SNAPSHOT and channel == CHANNEL_STATE and mode == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED:
+func _receive_host_game(kind: int, channel: int, packet: PackedByteArray) -> void:
+	if kind == Wire.SNAPSHOT and channel == CHANNEL_STATE:
 		var parsed := Wire.read_snapshot(packet, _epoch, _state_serial)
 		if parsed.is_empty():
 			return
@@ -532,11 +547,11 @@ func _receive_host_game(kind: int, channel: int, mode: int, packet: PackedByteAr
 			if not roster.has(id):
 				players.erase(id)
 		frame.emit(parsed.state, parsed.personal)
-	elif kind == Wire.EFFECT and channel == CHANNEL_CONTROL and mode == MultiplayerPeer.TRANSFER_MODE_RELIABLE:
+	elif kind == Wire.EFFECT and channel == CHANNEL_CONTROL:
 		var event := Wire.read_effect(packet, _epoch)
 		if not event.is_empty() and (event.kind != "deny" or event.id == mine):
 			effect.emit(event)
-	elif kind == Wire.VOICE and channel == CHANNEL_VOICE and mode == MultiplayerPeer.TRANSFER_MODE_UNRELIABLE:
+	elif kind == Wire.VOICE and channel == CHANNEL_VOICE:
 		var voice := Wire.read_voice(packet, _epoch)
 		if not voice.is_empty() and voice.id != mine and roster.has(voice.id):
 			speech.emit(voice.id, voice.bytes)
@@ -546,6 +561,7 @@ func _validated_input(data: Dictionary) -> Dictionary:
 	var yaw: Variant = data.get("yaw")
 	var pitch: Variant = data.get("pitch")
 	var cast: Variant = data.get("cast")
+	var climb: Variant = data.get("climb", false)
 	if not move is Vector2 or not move.is_finite():
 		return {}
 	if not (yaw is float or yaw is int) or not is_finite(yaw):
@@ -554,9 +570,11 @@ func _validated_input(data: Dictionary) -> Dictionary:
 		return {}
 	if not cast is int or cast < -1 or cast > 14:
 		return {}
+	if not climb is bool:
+		return {}
 	var result := {
 		"move": move.limit_length(), "yaw": wrapf(yaw, -PI, PI),
-		"pitch": clampf(pitch, -PI / 2.0, PI / 2.0), "cast": cast,
+		"pitch": clampf(pitch, -PI / 2.0, PI / 2.0), "cast": cast, "climb": climb,
 	}
 	for key: String in INPUT_FLAGS:
 		if not data.get(key) is bool:

@@ -16,7 +16,7 @@ func go():
 		if !ok:
 			printerr("Obstacle au départ ",v)
 			failures+=1
-	for run in [[Vector3(-18.65,.05,8),1.,7.1,175],[Vector3(20.65,.05,-6),-1.,4.1,115],[Vector3(28.15,.05,8),1.,6.3,211]]:
+	for run in [[Vector3(-18.65,.05,8),1.,7.1,175],[Vector3(20.65,.05,-6),-1.,4.1,115],[Vector3(23.15,.05,8),1.,6.3,211]]:
 		p.reset_to(run[0])
 		var top=0.
 		for i in run[3]:

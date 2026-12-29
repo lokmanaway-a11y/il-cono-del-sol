@@ -39,19 +39,19 @@ func _run() -> void:
 	while _voice._worker_port == 0 and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if _voice._worker_port == 0:
-		printerr("Service Vosk non disponible : %s" % _voice.status)
+		printerr("Service Kroko non disponible : %s" % _voice.status)
 		quit(2)
 		return
 	var latencies: Array[int] = []
 	for spell in Voice.WORDS.size():
 		_voice.configure(_kit_for(spell), "Default", 0.65, true, false, true, 0.5)
 		var report: Dictionary = await _sample("france", spell)
-		_check(report.get("spell", -1) == spell, "Vosk via AudioEffectCapture : " + Voice.WORDS[spell])
+		_check(report.get("spell", -1) == spell, "Kroko via AudioEffectCapture : " + Voice.WORDS[spell])
 		if report.get("spell", -1) == spell:
 			latencies.append(report.latency)
 	latencies.sort()
 	if not latencies.is_empty():
-		print("Reconnaissance Godot → Vosk : %d/15, fin du signal → événement médiane %d ms, max %d ms" % [
+		print("Reconnaissance Godot → Kroko : %d/15, fin du signal → événement médiane %d ms, max %d ms" % [
 			latencies.size(), latencies[latencies.size() >> 1], latencies.back()])
 	_voice.configure(range(Voice.WORDS.size()), "Default", 0.65, true, false, true, 0.5)
 	var weak_count := 0
@@ -126,9 +126,9 @@ func _sample(variant: String, spell: int, pushed := false, input_db := 0.0) -> D
 func _check_rejection() -> void:
 	_feedback.clear()
 	var now := Time.get_ticks_msec()
-	_voice._pending[42] = now + 2500
-	_voice._handle_recognition({"kind": "rejected", "utterance": 42}, now)
-	_check(_feedback.size() == 1 and "non reconnu" in _feedback[0], "message pour un mot non reconnu")
+	_voice._pending[42] = {"expires":now + 2500}
+	_voice._handle_recognition({"kind":"transcript", "utterance":42, "text":"projection"}, now)
+	_check(_feedback.size() == 1 and "projection" in _feedback[0], "message pour un mot non reconnu")
 	_check(_results.is_empty(), "un mot non reconnu ne déclenche aucun sort")
 
 func _check_repetition() -> void:
@@ -136,8 +136,8 @@ func _check_repetition() -> void:
 	_voice._last_spell = -1
 	var now := Time.get_ticks_msec()
 	for serial in [40, 41]:
-		_voice._pending[serial] = now + 2500
-		_voice._handle_recognition({"kind": "command", "utterance": serial, "spell": 0}, now)
+		_voice._pending[serial] = {"expires":now + 2500}
+		_voice._handle_recognition({"kind":"transcript", "utterance":serial, "text":"effacement"}, now)
 	_check(_results.size() == 1, "répétition immédiate du même sort bloquée")
 
 func _check_calibration() -> void:
@@ -174,7 +174,7 @@ func _check_chat() -> void:
 	_packets.clear()
 	_packet_times.clear()
 	await _sample("france", 13)
-	_check(_packets.size() >= 5, "émission chat sans Vosk")
+	_check(_packets.size() >= 5, "émission chat sans Kroko")
 	var packet_bytes := PackedByteArray()
 	for index in _packets.size():
 		packet_bytes = _packets[index]

@@ -5,7 +5,7 @@ const Arena=preload("res://world/arena.gd")
 const Simulation=preload("res://sim/sim.gd")
 const Powers=preload("res://art/powers.gd")
 const Interface=preload("res://ui/interface.gd")
-const DEFAULT_KIT=Simulation.DEFAULT_KIT
+const DEFAULT_KIT=[0,2,4,5,13]
 const PORT=27461
 const MATCH_SECONDS=360.
 var net=Session.new()
@@ -19,7 +19,7 @@ var solo=false
 var playing=false
 var mine=1
 var kit=DEFAULT_KIT.duplicate()
-var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","fullscreen":false}
+var cfg={"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
 var address="127.0.0.1"
 var code=""
 var port=PORT
@@ -54,7 +54,7 @@ var selection=0
 
 func _ready():
 	var config=ConfigFile.new()
-	if config.load("user://il_cono_del_sol.cfg")==OK:
+	if config.load("user://apercu_parkour.cfg")==OK:
 		for k in cfg:
 			var v=config.get_value("profil",k,cfg[k])
 			if typeof(v)==typeof(cfg[k]):cfg[k]=v
@@ -91,11 +91,10 @@ func _ready():
 	net.speech.connect(voice.receive)
 	voice.packet.connect(net.send_voice)
 	voice.feedback.connect(func(message):
-		word=message
-		word_end=Time.get_ticks_msec()+2200)
+		if screen=="settings":word=message)
 	voice.recognized.connect(func(id,text):
 		word=text
-		word_end=Time.get_ticks_msec()+2500
+		word_end=Time.get_ticks_msec()+480
 		if playing and screen=="game":cast=id)
 	if cfg.fullscreen:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	go("title")
@@ -104,7 +103,7 @@ func save():
 	var file=ConfigFile.new()
 	for k in cfg:file.set_value("profil",k,cfg[k])
 	file.set_value("profil","kit",kit)
-	file.save("user://il_cono_del_sol.cfg")
+	file.save("user://apercu_parkour.cfg")
 
 func notify(msg):
 	toast=msg
@@ -130,12 +129,13 @@ func lobby_change():
 func mic():
 	var active=screen in ["game","settings"]
 	# Le banc d’essai comprend les quinze mots et ne lance aucun sort.
-	var vocabulary=range(15) if screen=="settings" else kit
-	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and !solo and cfg.chat,active and cfg.voice>0,cfg.volume)
+	var vocabulary=range(15) if screen=="settings" or solo else kit
+	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and screen=="game" and !solo and cfg.chat,active and cfg.voice>0,cfg.volume,cfg.voice>0 and screen in ["loadout","lobby","pause"])
 	voice.set_transmit(cfg.talk and screen=="game")
 
 func go(dest):
-	if screen=="settings":voice.cancel_calibration()
+	if screen=="settings":
+		voice.cancel_calibration()
 	screen=dest
 	word=""
 	word_end=0
@@ -154,6 +154,7 @@ func back():
 	match screen:
 		"game":go("pause")
 		"pause":go("game")
+		"gallery":go("title")
 		"settings":
 			save()
 			go(previous)
@@ -204,8 +205,10 @@ func begin(training):
 		sim=Simulation.new()
 		add_child(sim)
 		var points=Arena.City.SPOTS.duplicate()
-		if !solo:points.shuffle()
-		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.CRATES,solo,{1:cfg.pact} if solo else net.pacts)
+		if solo:points[1]=Vector3(0,.1,3.)
+		else:points.shuffle()
+		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.PROPS,solo,{1:cfg.pact} if solo else net.pacts)
+		sim.shutters=arena.city.shutters
 		if solo:
 			sim.fx.connect(event)
 			sim.players[1].ult=100.
@@ -214,10 +217,6 @@ func begin(training):
 	playing=true
 	for id in muted:voice.mute(id,muted[id])
 	go("game")
-	if solo:
-		var tutorial=["1 à 4  /  Sorts     F  /  Ultime","Maintiens V et dis « %s »"%Powers.NAMES[kit[0]],"Dis « %s » en visant le mannequin"%Powers.NAMES[kit[0]]]
-		notify(tutorial[cfg.voice]+"     •     Clic gauche pour frapper")
-		toast_end=Time.get_ticks_msec()+5000
 
 func finish():
 	if !playing:return
@@ -236,7 +235,9 @@ func receive(s,personal_data):
 	if !playing:return
 	state=s
 	personal=personal_data
-	if !solo and !net.hosting:remaining=s.time
+	if !solo and !net.hosting:
+		remaining=s.time
+		if s.has("walls"):arena.city.shutters.apply_masks(s.walls)
 
 func combat_line(msg,col,duration=1100):
 	result_line=msg
@@ -266,10 +267,14 @@ func event(e):
 				combat_line("Attiré   /   Frappe !",color,roundi(e.value*1000))
 			elif e.spell==1 and e.target!=0 and e.value>0:
 				combat_line("Paralysie   /   Étourdi",color,roundi(e.value*1000))
+			elif e.spell==5 and e.msg=="Plaqué au sol":
+				combat_line("Gravité   /   Plaqué au sol",color,1000)
+			elif e.spell==5 and e.target!=0:
+				combat_line("Gravité   /   Chute forcée",color,700)
 			elif e.msg=="Double dissipé":
 				combat_line("Double dissipé",Interface.W)
 				focus_end=0
-			else:
+			elif e.spell!=2:
 				combat_line(spell+"   /   "+Powers.STATUS[e.spell],color)
 		"hit":
 			if e.value<=0:
@@ -313,6 +318,10 @@ func _input(e):
 		if cfg.voice==0 and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
 		match e.keycode:
 			KEY_SPACE:jump=true
+			KEY_B:
+				cfg.third=!cfg.third
+				notify("Caméra à l’épaule" if cfg.third else "Caméra subjective")
+				save()
 			KEY_E:dash=true
 			KEY_F:
 				if cfg.voice==0:cast=kit[4]
@@ -320,6 +329,7 @@ func _input(e):
 				cfg.talk=!cfg.talk
 				mic()
 				notify("Chat désactivé dans les réglages" if !cfg.chat else ("Émission active" if cfg.talk else "Émission coupée"))
+			KEY_G:practice_run()
 			KEY_T:
 				if solo and sim!=null:
 					sim.bots_active=!sim.bots_active
@@ -330,13 +340,31 @@ func _input(e):
 					sim.players[1].cd.fill(0.)
 					notify("Techniques rechargées")
 
+func practice_run():
+	if !solo or sim==null:return
+	var runner=sim.players[mine]
+	var start=Vector3(8.4,.08,9.3)
+	if !sim.can_place(runner,start):
+		notify("Le départ est occupé")
+		return
+	runner.reset_to(start)
+	runner.spawn_guard=0.
+	runner.ult=100.
+	runner.cd.fill(0.)
+	aim=Vector2(0,.08)
+	arena.boom=4.2
+	damage_numbers.clear()
+	focus_end=0
+	notify("Avance + Espace aux rebords   /   Maj + saut pour passer la rue")
+	toast_end=Time.get_ticks_msec()+3800
+
 func controls():
 	var f=screen=="game"
 	var movement=Vector2.ZERO
 	if f:
 		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
 		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
-	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
+	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"climb":f and Input.is_key_pressed(KEY_SPACE),"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
 	cast=-1
 	fist_tap=false
 	jump=false

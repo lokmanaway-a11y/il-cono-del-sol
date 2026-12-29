@@ -5,15 +5,14 @@ signal packet(bytes: PackedByteArray)
 signal feedback(message: String)
 
 const Codec = preload("res://voice/adpcm.gd")
-const WORDS := ["Effacement", "Paralysie", "Répulsion", "Permutation", "Retour", "Gravité",
-	"Inversion", "Ancrage", "Silence", "Ricochet", "Duplication", "Compression",
-	"Rupture spatiale", "Singularité", "Boucle temporelle"]
-const MODEL := "vosk-model-small-fr-0.22"
+const Incantations = preload("res://voice/incantations.gd")
+const WORDS = Incantations.WORDS
+const MODEL := "kroko-fr"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
 const PRE_ROLL_FRAMES := 4
 const VAD_TRAILING_FRAMES := 6
-const MAX_UTTERANCE_FRAMES := 65
+const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
 const SAME_WORD_INTERVAL_MS := 650
 const DEFAULT_NOISE_FLOOR := 0.0007
@@ -34,6 +33,7 @@ var level := 0.0
 var meter_peak := 0.0
 var status := "Micro inactif"
 var mic_detail := "Choisissez une entrée et parlez pour vérifier son niveau."
+var detail := ""
 
 var _kit: Array = []
 var _device := "Default"
@@ -43,6 +43,7 @@ var _auto_listen := false
 var _chat_enabled := false
 var _transmit := true
 var _recognition_enabled := false
+var _model_needed := false
 var _volume := 1.0
 var _held := false
 var _mic_bus := ""
@@ -68,6 +69,10 @@ var _calibration: Array[float] = []
 var _calibration_until := 0
 var _notice := ""
 var _notice_until := 0
+var _ambient: Array[float] = []
+var _ambient_tick := 0
+var _ambient_floor := DEFAULT_NOISE_FLOOR
+var _manual_signal := 0.0
 
 var _chat_sequence := 0
 var _chat_tail := 0
@@ -77,7 +82,6 @@ var _peers: Dictionary = {}
 var _positions: Dictionary = {}
 var _muted: Dictionary = {}
 var _silence := PackedVector2Array()
-var _pcm_silence := PackedByteArray()
 
 var _worker: PacketPeerUDP
 var _worker_port := 0
@@ -93,21 +97,24 @@ var _recognition_preroll: Array[PackedByteArray] = []
 var _pending: Dictionary = {}
 var _last_spell := -1
 var _last_spell_at := 0
+var last_decode_ms := 0
 var _serial := 0
 var _utterance := -1
 var _voiced_frames := 0
 var _utterance_frames := 0
 var _quiet_frames := 0
 var _wait_for_quiet := false
-var _recognition_gain := 1.0
+var _vad_gate := 0.0
+var _utterance_peak_rms := 0.0
+var _onset_frames := 0
+var _utterance_pcm := PackedByteArray()
 
 func _ready() -> void:
 	_samples.resize(Codec.FRAME * 2)
 	_silence.resize(Codec.FRAME)
-	_pcm_silence.resize(Codec.FRAME * 2)
 
 func configure(kit: Array, device: String, sensitivity: float, auto_listen: bool,
-		chat_enabled: bool, recognition_enabled: bool, volume: float) -> void:
+		chat_enabled: bool, recognition_enabled: bool, volume: float, preheat := false) -> void:
 	_preferred_device = device
 	var selected_device := device if device in AudioServer.get_input_device_list() else "Default"
 	if _device != selected_device:
@@ -123,13 +130,15 @@ func configure(kit: Array, device: String, sensitivity: float, auto_listen: bool
 	_chat_enabled = chat_enabled
 	for peer: ChatPeer in _peers.values():
 		peer.player.volume_db = _playback_db()
-	if _recognition_enabled != recognition_enabled:
-		_recognition_enabled = recognition_enabled
-		if recognition_enabled:
-			_start_worker()
-		else:
-			_stop_worker()
-			_held = false
+	_recognition_enabled = recognition_enabled
+	if not recognition_enabled:
+		_held = false
+	# Charger les poids pendant le choix des pouvoirs, sans ouvrir l’entrée audio.
+	var needed := recognition_enabled or preheat
+	if _model_needed != needed:
+		_model_needed = needed
+		if needed: _start_worker()
+		else: _stop_worker()
 	_refresh_capture()
 	_update_status(Time.get_ticks_msec())
 
@@ -153,16 +162,26 @@ func hold(pressed: bool) -> void:
 		return
 	if not pressed and _recognition_enabled and not _auto_listen and _capture != null:
 		_process_capture()
-		if _utterance >= 0 and _sample_index > 0 and _worker_port > 0:
-			_worker_audio(_utterance, _samples.slice(0, _sample_index * 2))
+		if _utterance >= 0 and _sample_index > 0:
+			var partial := _samples.slice(0, _sample_index * 2)
+			partial.resize(Codec.FRAME * 2)
+			_send_recognition_frame(partial)
 	_held = pressed
 	if _recognition_enabled and not _auto_listen:
 		if pressed:
-			_recognition_preroll.clear()
+			_clear_preroll()
 			_wait_for_quiet = false
+			_onset_frames = 0
+			_manual_signal = 0.0
 		else:
+			var no_signal := _utterance < 0 and _manual_signal < _current_gate()
+			var too_short := _utterance < 0 and _onset_frames > 0
 			_finish_utterance()
-			_recognition_preroll.clear()
+			_clear_preroll()
+			if no_signal:
+				_report("Signal trop faible. Rapprochez le micro ou augmentez son volume.")
+			elif too_short:
+				_report("Son trop bref. Prononcez le nom complet du sort.")
 	_refresh_capture()
 	_update_status(Time.get_ticks_msec())
 
@@ -225,6 +244,7 @@ func _process(_delta: float) -> void:
 			_check_microphone(now)
 	if _calibration_until > 0 and now >= _calibration_until:
 		_finish_calibration(now)
+	_expire_recognition(now)
 	_send_chat()
 	_play_chat(now)
 	_update_status(now)
@@ -257,6 +277,8 @@ func _close_suspended_capture() -> void:
 func _select_device(selected: String) -> void:
 	_device = selected
 	_noise_floor = DEFAULT_NOISE_FLOOR
+	_ambient_floor = DEFAULT_NOISE_FLOOR
+	_ambient.clear()
 	_reset_recognition()
 	if _microphone != null:
 		AudioServer.input_device = _device
@@ -272,7 +294,7 @@ func _start_capture() -> void:
 	# Capture avant le volume du bus. Aucun retour micro vers les haut-parleurs.
 	AudioServer.set_bus_mute(index, true)
 	_capture = AudioEffectCapture.new()
-	_capture.buffer_length = 0.30
+	_capture.buffer_length = 0.90
 	AudioServer.add_bus_effect(index, _capture)
 	_microphone = AudioStreamPlayer.new()
 	_microphone.stream = AudioStreamMicrophone.new()
@@ -362,7 +384,10 @@ func _check_microphone(now: int) -> void:
 	elif now - maxi(_capture_last_signal, _capture_started) >= MIC_SIGNAL_TIMEOUT_MS:
 		mic_detail = "Aucun signal. Parlez puis vérifiez l’entrée, son volume et les autorisations micro si la jauge reste vide."
 	elif _capture_last_signal > 0:
-		mic_detail = "Signal micro reçu. Prononcez le nom complet d’un sort."
+		if level > 0.004 and level < _current_gate() * 12.0 and detail.is_empty():
+			mic_detail = "Le micro capte un signal faible. Parlez près du micro ou augmentez son volume."
+		else:
+			mic_detail = "Signal micro reçu."
 	else:
 		mic_detail = "Ouverture du micro…"
 	if OS.get_name() == "Windows" and mic_detail.begins_with("Aucun"):
@@ -415,8 +440,10 @@ func _on_audio(pcm: PackedByteArray, rms: float) -> void:
 			_chat_outbox.append(Codec.encode(pcm, _chat_sequence))
 			_chat_sequence = (_chat_sequence + 1) & 65535
 			_chat_tail -= 1
-	if _recognition_enabled and (_auto_listen or _held) and _worker_port > 0:
+	if (_recognition_enabled and (_auto_listen or _held)):
 		_recognition_audio(pcm, rms)
+	elif _utterance < 0:
+		_observe_ambient(rms)
 
 func _finish_calibration(now: int) -> void:
 	_calibration_until = 0
@@ -425,6 +452,8 @@ func _finish_calibration(now: int) -> void:
 		var ambient := _calibration[int((_calibration.size() - 1) * 0.7)]
 		if _calibration.back() > 0.00001:
 			_noise_floor = maxf(0.0003, ambient)
+			_ambient_floor = _noise_floor
+			_ambient.clear()
 			_notice = "Calibrage terminé" if _noise_floor < 0.09 else "Bruit ambiant élevé"
 		else:
 			_notice = "Micro sans signal"
@@ -433,59 +462,116 @@ func _finish_calibration(now: int) -> void:
 	_notice_until = now + 2500
 	_refresh_capture()
 
+func _current_gate() -> float:
+	var sensitivity_floor := lerpf(0.0007, 0.012, (1.0 - _sensitivity) ** 2.9)
+	return maxf(sensitivity_floor, _ambient_floor * lerpf(2.9, 1.55, _sensitivity))
+
+func _observe_ambient(rms: float) -> void:
+	_ambient.append(rms)
+	if _ambient.size() > 20:
+		_ambient.pop_front()
+	_ambient_tick = (_ambient_tick + 1) & 3
+	if _ambient.size() < 12 or _ambient_tick != 0:
+		return
+	var history := _ambient.duplicate()
+	history.sort()
+	# A low percentile keeps brief syllables and keyboard clicks out of the noise estimate.
+	var ambient := clampf(history[history.size() >> 2], 0.00015, 0.2)
+	_ambient_floor = lerpf(_ambient_floor, ambient, 0.5)
+
+func _clear_preroll() -> void:
+	_recognition_preroll.clear()
+
 func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
-	var threshold := lerpf(0.001, 0.022, (1.0 - _sensitivity) ** 2)
-	var gate := clampf(maxf(threshold, _noise_floor * lerpf(3.4, 1.7, _sensitivity)), 0.001, 0.32)
-	var quiet_gate := maxf(gate * 0.5, _noise_floor * 1.15)
+	_manual_signal = maxf(_manual_signal, rms)
+	var gate := _current_gate() if _utterance < 0 else _vad_gate
+	var quiet_gate := maxf(gate * 0.38, _ambient_floor * 1.23)
+	if _utterance >= 0:
+		quiet_gate = maxf(quiet_gate, _utterance_peak_rms * 0.09)
 	if _wait_for_quiet:
-		if rms < quiet_gate:
-			_quiet_frames += 1
-		else:
-			_quiet_frames = 0
+		_observe_ambient(rms)
+		# Steady background becomes the new baseline after a long rejected signal.
+		_quiet_frames = _quiet_frames + 1 if rms < maxf(quiet_gate, _ambient_floor * 1.35) else 0
 		if _quiet_frames >= VAD_TRAILING_FRAMES:
 			_wait_for_quiet = false
 		return
-	if _utterance < 0 and rms >= gate:
+	if _utterance < 0:
+		# Deux trames consécutives, même pour les micros à gain automatique.
+		_onset_frames = _onset_frames + 1 if rms >= gate * (1.0 if _onset_frames == 0 else .72) else 0
+		if _onset_frames < 2:
+			if _onset_frames == 0:
+				_observe_ambient(rms)
+			_recognition_preroll.append(pcm.duplicate())
+			if _recognition_preroll.size() > PRE_ROLL_FRAMES:
+				_recognition_preroll.pop_front()
+			return
 		_serial = (_serial + 1) & 0x7fffffff
 		_utterance = _serial
-		_voiced_frames = 0
+		_voiced_frames = 1
 		_utterance_frames = 0
 		_quiet_frames = 0
-		_recognition_gain = clampf(0.028 / rms, 1.0, 12.0)
+		_vad_gate = gate
+		_utterance_peak_rms = rms
+		_utterance_pcm.clear()
 		for earlier: PackedByteArray in _recognition_preroll:
-			_worker_audio(_utterance, earlier)
-		_recognition_preroll.clear()
-	if _utterance >= 0:
-		_worker_audio(_utterance, pcm)
-		_utterance_frames += 1
-		if rms >= quiet_gate:
-			_voiced_frames += 1
-			_quiet_frames = 0
-		else:
-			_quiet_frames += 1
-		if _quiet_frames >= VAD_TRAILING_FRAMES or _utterance_frames >= MAX_UTTERANCE_FRAMES:
-			_wait_for_quiet = _quiet_frames < VAD_TRAILING_FRAMES
-			_finish_utterance()
+			_utterance_pcm.append_array(earlier)
+		_clear_preroll()
+	_send_recognition_frame(pcm)
+	_utterance_peak_rms = maxf(_utterance_peak_rms, rms)
+	_utterance_frames += 1
+	if rms >= quiet_gate:
+		_voiced_frames += 1
+		_quiet_frames = 0
 	else:
-		_recognition_preroll.append(pcm.duplicate())
-		if _recognition_preroll.size() > PRE_ROLL_FRAMES:
-			_recognition_preroll.pop_front()
+		_quiet_frames += 1
+	if _utterance_frames >= MAX_UTTERANCE_FRAMES:
+		_wait_for_quiet = true
+		_utterance = -1
+		_utterance_pcm.clear()
+		_onset_frames = 0
+		_report("Signal continu")
+	elif _quiet_frames >= VAD_TRAILING_FRAMES:
+		_finish_utterance()
+
+func _send_recognition_frame(pcm: PackedByteArray) -> void:
+	_utterance_pcm.append_array(pcm)
 
 func _finish_utterance() -> void:
-	if _utterance >= 0 and _voiced_frames >= 2 and _worker_port > 0:
-		# Au relâchement, fournir le contexte final sans garder le micro ouvert.
-		for _frame in maxi(0, 3 - _quiet_frames):
-			_worker_audio(_utterance, _pcm_silence)
-		_pending[_utterance] = Time.get_ticks_msec() + RECOGNITION_TIMEOUT_MS
-		var ending := PackedByteArray([69, 0, 0, 0, 0])
-		ending.encode_u32(1, _utterance)
-		_worker.put_packet(ending)
+	if _utterance < 0:
+		return
+	var serial := _utterance
 	_utterance = -1
+	_onset_frames = 0
+	var pcm := _utterance_pcm
+	_utterance_pcm = PackedByteArray()
+	if _voiced_frames < 3 or _worker == null:
+		return
+	# Conserver brièvement la première incantation pendant le chargement du modèle.
+	_pending[serial] = {"expires": Time.get_ticks_msec() + RECOGNITION_TIMEOUT_MS, "pcm": pcm}
+	if _worker_port > 0:
+		_dispatch(serial)
+
+func _dispatch(serial: int) -> void:
+	var pcm: PackedByteArray = _pending[serial].pcm
+	for offset in range(0, pcm.size(), Codec.FRAME * 2):
+		var data := PackedByteArray([65, 0, 0, 0, 0])
+		data.encode_u32(1,serial)
+		data.append_array(pcm.slice(offset,offset+Codec.FRAME*2))
+		if _worker.put_packet(data) != OK:
+			_pending.erase(serial)
+			_report("Trame audio perdue")
+			return
+	_pending[serial].erase("pcm")
+	var ending := PackedByteArray([69,0,0,0,0])
+	ending.encode_u32(1,serial)
+	_worker.put_packet(ending)
 
 func _reset_recognition() -> void:
 	_pending.clear()
-	_recognition_preroll.clear()
+	_clear_preroll()
+	_utterance_pcm.clear()
 	_utterance = -1
+	_onset_frames = 0
 	_wait_for_quiet = false
 	_last_spell = -1
 
@@ -494,37 +580,19 @@ func _start_worker() -> void:
 	_worker_candidates.clear()
 	_worker_next = 0
 	_worker_restarted = false
-	var python_relative := "venv/Scripts/python.exe" if OS.get_name() == "Windows" else "venv/bin/python"
-	var bundled_relative := "dictum-voice/dictum-voice"
-	if OS.get_name() == "Windows":
-		bundled_relative += ".exe"
-	var candidates := [OS.get_environment("DICTUM_VOICE_DIR"),
-		ProjectSettings.globalize_path("user://voice_runtime"),
-		OS.get_executable_path().get_base_dir().path_join("voice_runtime"),
-		ProjectSettings.globalize_path("res://voice/.runtime")]
-	if OS.get_name() == "macOS":
-		# App.app/Contents/MacOS vers le dossier qui contient App.app.
-		candidates.insert(2, OS.get_executable_path().get_base_dir().get_base_dir().get_base_dir()
-			.get_base_dir().path_join("voice_runtime"))
-	for root: String in candidates:
+	var binary := "sol-voice/sol-voice" + (".exe" if OS.get_name()=="Windows" else "")
+	for root: String in [OS.get_environment("DICTUM_VOICE_DIR"),
+			OS.get_executable_path().get_base_dir().path_join("voice_runtime"),
+			ProjectSettings.globalize_path("res://voice/.runtime"),
+			ProjectSettings.globalize_path("user://voice_runtime")]:
 		if root.is_empty():
 			continue
-		var python := root.path_join(python_relative)
-		var worker_script := root.path_join("recognizer.py")
-		var executable := root.path_join(bundled_relative)
+		var path := root.path_join(binary)
 		var model := root.path_join(MODEL)
-		if not FileAccess.file_exists(model.path_join("am/final.mdl")):
-			continue
-		if FileAccess.file_exists(executable):
-			var native := {"path": executable, "args": PackedStringArray(), "model": model}
-			if native not in _worker_candidates:
-				_worker_candidates.append(native)
-		if FileAccess.file_exists(python) and FileAccess.file_exists(worker_script):
-			var development := {"path": python, "args": PackedStringArray(["-B", worker_script]), "model": model}
-			if development not in _worker_candidates:
-				_worker_candidates.append(development)
+		if FileAccess.file_exists(path) and FileAccess.file_exists(model.path_join("encoder.onnx")):
+			_worker_candidates.append({"path":path,"model":model})
 	if _worker_candidates.is_empty():
-		_worker_problem = "Vosk FR introuvable. Gardez voice_runtime à côté du jeu."
+		_worker_problem = "Kroko FR introuvable. Gardez voice_runtime à côté du jeu."
 		return
 	_launch_worker("Impossible de démarrer la reconnaissance vocale.")
 
@@ -537,7 +605,7 @@ func _launch_worker(failure: String) -> void:
 			_worker = null
 			_worker_problem = "Connexion locale au service vocal indisponible."
 			return
-		var args: PackedStringArray = candidate.args.duplicate()
+		var args: PackedStringArray = PackedStringArray()
 		args.append_array(["--model", candidate.model, "--owner-port", str(_worker.get_local_port())])
 		_worker_pid = OS.create_process(candidate.path, args, false)
 		if _worker_pid > 0:
@@ -559,19 +627,6 @@ func _stop_worker() -> void:
 	_worker_pid = -1
 	_worker_port = 0
 
-func _worker_audio(serial: int, pcm: PackedByteArray) -> void:
-	var data := PackedByteArray([65, 0, 0, 0, 0])
-	data.encode_u32(1, serial)
-	data.append_array(pcm)
-	if _recognition_gain > 1.0:
-		var peak := 1
-		for i in range(5, data.size(), 2):
-			peak = maxi(peak, absi(data.decode_s16(i)))
-		var safe_gain := minf(_recognition_gain, 32767.0 / peak)
-		for i in range(5, data.size(), 2):
-			data.encode_s16(i, roundi(data.decode_s16(i) * safe_gain))
-	_worker.put_packet(data)
-
 func _poll_worker(now: int) -> void:
 	if _worker == null:
 		return
@@ -582,13 +637,16 @@ func _poll_worker(now: int) -> void:
 			_worker_port != 0 and port != _worker_port):
 			continue
 		var message: Variant = JSON.parse_string(data.get_string_from_utf8())
-		if message is Dictionary and message.get("protocol") == 1:
+		if message is Dictionary and message.get("protocol") == 2:
 			_worker_last_seen = now
 			if message.get("kind") == "ready" and _worker_port == 0:
 				_worker_port = port
 				_worker.set_dest_address("127.0.0.1", port)
+				_expire_recognition(now)
+				for serial: int in _pending.keys():
+					_dispatch(serial)
 			elif message.get("kind") == "error":
-				_worker_failed("Modèle Vosk FR illisible. Vérifiez le dossier voice_runtime.")
+				_worker_failed("Modèle Kroko FR illisible. Vérifiez le dossier voice_runtime.")
 				return
 			elif _worker_port > 0:
 				_handle_recognition(message, now)
@@ -602,43 +660,47 @@ func _poll_worker(now: int) -> void:
 	if _worker_port > 0 and now - _worker_last_ping > 2000:
 		_worker.put_packet(PackedByteArray([80]))
 		_worker_last_ping = now
+
+func _expire_recognition(now: int) -> void:
 	for serial: int in _pending.keys():
-		if now >= _pending[serial]:
+		if now >= _pending[serial].expires:
 			_pending.erase(serial)
-			feedback.emit("La reconnaissance n’a pas répondu. Réessayez.")
+			_report("Délai de reconnaissance dépassé")
 
 func _handle_recognition(message: Dictionary, now: int) -> void:
-	var kind: Variant = message.get("kind")
-	if kind != "command" and kind != "rejected":
-		return
 	var serial := int(message.get("utterance", -1))
-	if not _pending.has(serial):
+	if message.get("kind") != "transcript" or not _pending.has(serial):
 		return
-	var expires: int = _pending[serial]
+	var expiry: int = _pending[serial].expires
 	_pending.erase(serial)
-	if now >= expires:
+	if now >= expiry:
 		return
-	if kind == "rejected":
-		feedback.emit("Sort non reconnu. Prononcez son nom complet.")
-		return
-	var spell := int(message.get("spell", -1))
-	if spell < 0 or spell >= WORDS.size():
+	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
+	var raw := str(message.get("text", "")).strip_edges().left(74)
+	var spell := Incantations.identify(raw)
+	if spell < 0:
+		_report("Sort non reconnu" if raw.is_empty() else "Entendu « %s »" % raw)
 		return
 	if spell not in _kit:
-		feedback.emit("%s ne fait pas partie de votre kit." % WORDS[spell])
+		_report("%s hors kit" % WORDS[spell])
 		return
+	detail = "« %s »   →   %s" % [raw, WORDS[spell]]
 	if spell == _last_spell and now - _last_spell_at < SAME_WORD_INTERVAL_MS:
 		return
 	_last_spell = spell
 	_last_spell_at = now
 	recognized.emit(spell, WORDS[spell])
 
+func _report(message: String) -> void:
+	detail = message
+	feedback.emit(message)
+
 func _worker_failed(message: String) -> void:
 	if _worker_port > 0 and not _worker_restarted:
 		_worker_restarted = true
 		_worker_next -= 1
 	_stop_worker()
-	_reset_recognition()
+	_pending.clear()
 	_launch_worker(message)
 
 func _make_peer(pos: Vector3) -> ChatPeer:
@@ -725,8 +787,8 @@ func _update_status(now: int) -> void:
 		status = _notice
 	elif _recognition_enabled and not _worker_problem.is_empty():
 		status = _worker_problem
-	elif _recognition_enabled and _worker_port == 0:
-		status = "Chargement de Vosk FR"
+	elif _recognition_enabled and _worker_port == 0 and _worker_problem.is_empty():
+		status = "Chargement de Kroko FR"
 	elif _recognition_enabled and (_auto_listen or _held):
 		if _utterance >= 0:
 			status = "Parole détectée"

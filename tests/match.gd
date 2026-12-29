@@ -53,6 +53,15 @@ func go():
 		for id in game.sim.players:
 			if id!=1:attacker=game.sim.players[id]
 		check(attacker.hp==80.,"pacte Sacrifice")
+		var me=game.sim.players[1]
+		me.reset_to(Vector3(13,.03,-4.1))
+		me.yaw=0.
+		me.pitch=0.
+		me.force_update_transform()
+		game.sim.combat.punch(me,1.)
+		check(game.sim.shutters.masks[0]!=0,"ouverture de la supérette par l’hôte")
+		game.sim.combat.cast(me,2,false)
+		check(me.cd[2]==0.,"refus de Répulsion hors kit en réseau")
 		game.sim.players[1].position=Vector3(0,.1,0)
 		game.sim.players[1].hp=20. if brawl else 7.
 		attacker.position=Vector3(0,.1,9)
@@ -61,8 +70,12 @@ func go():
 	else:
 		await wait_for(func():return game.playing and !game.state.is_empty(),"synchronisation")
 		check(game.net.kits.is_empty() and game.net.pacts.is_empty(),"secrets")
-		check(game.state.props.size()==12 and game.state.players.size()==2,"instantané")
+		check(game.state.props.size()==16 and game.state.players.size()==2,"instantané")
 		await wait_for(func():return game.remaining<10.,"manche raccourcie")
+		await wait_for(func():return game.arena.city.shutters.masks[0]!=0,"réplication de la brèche")
+		var gap=PhysicsRayQueryParameters3D.create(Vector3(13,1.3,-4.6),Vector3(13,1.3,-6.8),1)
+		await physics_frame
+		check(game.arena.get_world_3d().direct_space_state.intersect_ray(gap).is_empty(),"passage dégagé chez l’invité")
 		game.aim=Vector2(0,-.055)
 		if brawl:
 			# Tir dans le ciel, attraction puis clic court dans la même frame.
@@ -85,7 +98,7 @@ func go():
 			click.pressed=false
 			game._input(click)
 		elif audio:
-			await wait_for(func():return game.voice._worker_port!=0,"Vosk")
+			await wait_for(func():return game.voice._worker_port!=0,"Kroko")
 			var mic=game.voice._microphone
 			mic.stop()
 			mic.stream=AudioStreamWAV.load_from_file(OS.get_environment("DICTUM_VOICE_TEST_WAVS").path_join("france/1.wav"))
