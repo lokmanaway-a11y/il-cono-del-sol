@@ -40,7 +40,20 @@ var kits := {}
 var pacts := {}
 var phase := "idle"
 
-var _peer: ENetMultiplayerPeer
+var _peer: MultiplayerPeer
+var tls_options: TLSOptions
+var tunnel = preload("res://net/tunnel.gd").new()
+
+func web() -> bool:
+	return _peer is WebSocketMultiplayerPeer
+
+func _socket() -> WebSocketMultiplayerPeer:
+	var ws := WebSocketMultiplayerPeer.new()
+	ws.inbound_buffer_size = 262144
+	ws.outbound_buffer_size = 262144
+	ws.handshake_timeout = 12.0
+	return ws
+
 var _room_code := ""
 var _hello: Array
 var _pending := {}
@@ -57,6 +70,7 @@ var _loopback := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(tunnel)
 
 func _exit_tree() -> void:
 	if _peer != null:
@@ -64,15 +78,22 @@ func _exit_tree() -> void:
 		_peer = null
 		transport.close()
 
-func host(port: int, code: String, nick: String, skin: int) -> bool:
+func host(port: int, code: String, nick: String, skin: int, cloud := false) -> bool:
 	if not _check_room_details(port, code, nick, skin):
 		return false
 	leave()
-	var transport := ENetMultiplayerPeer.new()
-	var error := transport.create_server(port, TRANSPORT_LIMIT, CHANNEL_COUNT)
-	if error != OK:
-		return _problem("Impossible d’ouvrir le port UDP %d (%s)." % [port, error_string(error)])
-	_bind(transport)
+	if cloud:
+		var ws := _socket()
+		if ws.create_server(port, "127.0.0.1") != OK:
+			return _problem("Port local occupé. Essaie un autre port.")
+		_bind(ws)
+		tunnel.start(port)
+	else:
+		var transport := ENetMultiplayerPeer.new()
+		var error := transport.create_server(port, TRANSPORT_LIMIT, CHANNEL_COUNT)
+		if error != OK:
+			return _problem("Impossible d’ouvrir le port UDP %d (%s)." % [port, error_string(error)])
+		_bind(transport)
 	_room_code = code
 	mine = SERVER
 	hosting = true
@@ -88,13 +109,22 @@ func join_room(address: String, port: int, code: String, nick: String, skin: int
 	if address.is_empty() or address.length() > 253:
 		return _problem("Saisissez une adresse IP ou un nom d’hôte valide.")
 	leave()
-	var transport := ENetMultiplayerPeer.new()
-	var error := transport.create_client(address, port, CHANNEL_COUNT)
-	if error != OK:
-		return _problem("Connexion impossible à %s (%s)." % [address, error_string(error)])
+	if address.trim_suffix("/").ends_with(".trycloudflare.com") and not address.contains("://"):
+		address = "https://" + address
+	var cloud := address.begins_with("https://") or address.begins_with("wss://") or address.begins_with("ws://127.0.0.1:")
+	if cloud:
+		var ws := _socket()
+		if ws.create_client(address.replace("https://", "wss://"), tls_options) != OK:
+			return _problem("Lien du salon invalide.")
+		_bind(ws)
+	else:
+		var transport := ENetMultiplayerPeer.new()
+		var error := transport.create_client(address, port, CHANNEL_COUNT)
+		if error != OK:
+			return _problem("Connexion impossible à %s (%s)." % [address, error_string(error)])
+		_bind(transport)
 	_hello = ["hello", Wire.VERSION, code, nick.strip_edges(), skin]
-	_join_deadline = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
-	_bind(transport)
+	_join_deadline = Time.get_ticks_msec() + (20000 if cloud else CONNECT_TIMEOUT_MS)
 	return true
 
 func leave() -> void:
@@ -283,6 +313,13 @@ func _process(_delta: float) -> void:
 		var channel := transport.get_packet_channel()
 		var mode := transport.get_packet_mode()
 		var packet := transport.get_packet()
+		# WebSocket transporte un seul flux fiable. Le type détermine le canal logique.
+		if web() and not packet.is_empty():
+			mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
+			match packet[0]:
+				Wire.INPUT, Wire.SNAPSHOT: channel = CHANNEL_STATE
+				Wire.VOICE: channel = CHANNEL_VOICE
+				_: channel = CHANNEL_CONTROL
 		if not packet.is_empty():
 			_receive(source, channel, mode, packet)
 	if _peer != transport:
@@ -297,17 +334,20 @@ func _process(_delta: float) -> void:
 				_rejected.erase(id)
 				transport.disconnect_peer(id, true)
 	elif phase == "idle" and now >= _join_deadline:
-		_lose_connection("Aucune réponse du salon. Vérifiez l’adresse et le port UDP.")
+		_lose_connection("Aucune réponse du salon. Vérifie le lien ou l’adresse.")
 	elif transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
 		_lose_connection("Connexion avec l’hôte interrompue.")
 
-func _bind(transport: ENetMultiplayerPeer) -> void:
+func _bind(transport: MultiplayerPeer) -> void:
 	_peer = transport
 	transport.peer_connected.connect(_peer_connected)
 	transport.peer_disconnected.connect(_peer_disconnected)
 
 func _peer_connected(id: int) -> void:
-	var packet_peer := _peer.get_peer(id)
+	if hosting and _pending.size() + roster.size() + _rejected.size() >= TRANSPORT_LIMIT + 1:
+		_peer.disconnect_peer(id, true)
+		return
+	var packet_peer := (_peer as ENetMultiplayerPeer).get_peer(id) if not web() else null
 	if packet_peer != null:
 		packet_peer.set_timeout(8, 2500, 8000)
 		var address := packet_peer.get_remote_address()
@@ -338,6 +378,7 @@ func _peer_disconnected(id: int) -> void:
 	_roster_dirty = true
 
 func _reset() -> void:
+	tunnel.stop()
 	var transport := _peer
 	_peer = null
 	if transport != null:
@@ -382,7 +423,16 @@ func _stream_mode(id: int, channel: int) -> int:
 func _send(id: int, bytes: PackedByteArray, channel: int) -> void:
 	if _peer == null or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
-	var target := _peer.get_peer(id)
+	if web():
+		var socket := (_peer as WebSocketMultiplayerPeer).get_peer(id)
+		if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+			return
+		if channel != CHANNEL_CONTROL and socket.get_current_outbound_buffered_amount() > 65536:
+			return
+		_peer.set_target_peer(id)
+		_peer.put_packet(bytes)
+		return
+	var target := (_peer as ENetMultiplayerPeer).get_peer(id)
 	if target == null or target.get_state() != ENetPacketPeer.STATE_CONNECTED:
 		return
 	_peer.set_target_peer(id)
@@ -402,7 +452,9 @@ func _control_all(values: Array) -> void:
 	_send_all(Wire.control(values), CHANNEL_CONTROL)
 
 func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> void:
-	if mode != _stream_mode(source,channel):
+	# Un relais UDP local apparaît sur 127.0.0.1 pour un seul des deux pairs.
+	# Le mode choisi à l’envoi pour les flux peut donc différer du nôtre.
+	if channel == CHANNEL_CONTROL and mode != MultiplayerPeer.TRANSFER_MODE_RELIABLE:
 		return
 	var kind := int(packet[0])
 	if kind == Wire.CONTROL and channel == CHANNEL_CONTROL:
@@ -484,7 +536,7 @@ func _reject(source: int, message: String) -> void:
 	_pending.erase(source)
 	_rejected[source] = Time.get_ticks_msec() + 1000
 	_control_to(source, ["reject", message])
-	var packet_peer := _peer.get_peer(source)
+	var packet_peer := (_peer as ENetMultiplayerPeer).get_peer(source) if not web() else null
 	if packet_peer != null:
 		packet_peer.peer_disconnect_later()
 
@@ -717,7 +769,7 @@ func _integer(value: Variant, lower: int, upper: int) -> int:
 
 func _check_room_details(port: int, code: String, nick: String, skin: int) -> bool:
 	if port < 1 or port > 65535:
-		return _problem("Le port UDP doit être compris entre 1 et 65535.")
+		return _problem("Le port doit être compris entre 1 et 65535.")
 	if not _valid_code(code):
 		return _problem("Le code doit contenir 1 à 12 lettres ASCII, chiffres, tirets ou soulignements.")
 	if not _valid_nick(nick) or skin < 0 or skin > 3:

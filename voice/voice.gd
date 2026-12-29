@@ -614,6 +614,10 @@ func _reset_recognition() -> void:
 	_wait_for_quiet = false
 	_last_spell = -1
 
+func retry_worker() -> void:
+	if _model_needed and _worker == null:
+		_start_worker()
+
 func _start_worker() -> void:
 	_worker_problem = ""
 	_worker_candidates.clear()
@@ -689,13 +693,19 @@ func _poll_worker(now: int) -> void:
 				return
 			elif _worker_port > 0:
 				_handle_recognition(message, now)
-	var worker_exited := not OS.is_process_running(_worker_pid)
-	if worker_exited:
+	if not OS.is_process_running(_worker_pid):
+		var code := OS.get_process_exit_code(_worker_pid)
 		_worker_pid = -1
-	if worker_exited or (_worker_port == 0 and now - _worker_started > 15000) or (
-			_worker_port > 0 and now - _worker_last_seen > 6500):
-		_worker_failed("Service vocal interrompu. Relancez le jeu ou vérifiez voice_runtime.")
+		_worker_failed("Kroko FR arrêté (code %d)." % code)
 		return
+	if _worker_port == 0 and now - _worker_started > 30000:
+		_worker_failed("Kroko FR ne démarre pas (30 s).")
+		return
+	if _worker_port > 0 and now - _worker_last_seen > 15000:
+		_worker_failed("Kroko FR ne répond plus (15 s).")
+		return
+	if _worker_port > 0 and now - _worker_started > 60000:
+		_worker_restarted = false
 	if _worker_port > 0 and now - _worker_last_ping > 2000:
 		_worker.put_packet(PackedByteArray([80]))
 		_worker_last_ping = now
@@ -735,7 +745,7 @@ func _report(message: String) -> void:
 	feedback.emit(message)
 
 func _worker_failed(message: String) -> void:
-	if _worker_port > 0 and not _worker_restarted:
+	if not _worker_restarted:
 		_worker_restarted = true
 		_worker_next -= 1
 	_stop_worker()

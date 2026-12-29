@@ -1,5 +1,11 @@
 # Réseau d’Il Cono del Sol
 
+## Cloudflare Quick Tunnel
+
+Voir le README pour le parcours Windows. Le serveur WebSocket écoute uniquement sur 127.0.0.1. Le client transforme le lien HTTPS en WSS. Le tunnel fournit la terminaison TLS. Contrôle, états et voix partagent un flux fiable et ordonné, ce qui peut augmenter le délai en cas de perte. Le type du paquet détermine le canal logique. Si le tampon sortant dépasse 64 Kio, la simulation abandonne les nouveaux paquets éphémères pour éviter de les accumuler. Les règles de validation et de confidentialité restent communes aux deux transports.
+
+## Direct UDP
+
 Une instance d’Il Cono del Sol héberge la partie et joue avec les invités. Le salon accepte de 2 à 8 joueurs, hôte compris. L’hôte choisit un port UDP libre et partage son adresse, le port et le code du salon. Le code est sensible à la casse. Il contient de 1 à 12 lettres ASCII, chiffres, tirets ou soulignements.
 
 1. Dans le menu multijoueur, l’hôte crée le salon. Les invités saisissent les mêmes port et code, ainsi que l’adresse de l’hôte.
@@ -23,7 +29,7 @@ Le salon, les résultats et les effets de combat partagent un canal fiable et or
 
 L’événement `shot` transmet l’origine, la destination à portée maximale et la vitesse en mètres par seconde. `impact` fournit l’origine, le point d’arrivée et l’identifiant de la cible. Gravité peut envoyer un impact supplémentaire pour le plaquage. L’événement `cast` de Retour transmet sa durée en secondes dans `value`. `miss` fournit l’origine, le point où le tir s’arrête et un motif en français. `hit` donne les dégâts et leur cause.
 
-La voix est relayée par l’hôte pendant la partie, avec une limite de 1 100 octets par paquet et un quota de 50 paquets par seconde avec une courte tolérance aux rafales. L’identité de l’émetteur provient de la connexion. L’atténuation de proximité est appliquée chez les destinataires. ENet réduit moins vite le débit des flux non fiables face aux variations ponctuelles du temps d’aller-retour et le rétablit plus vite quand le délai baisse. Lorsqu’un invité utilise la boucle locale (127.0.0.1 ou ::1), ENet utilise le mode fiable sur les trois canaux. Cela évite les pertes observées dans cet environnement entre deux processus de la même machine. Sur des machines distinctes, les positions et commandes restent sur un canal non fiable ordonné, la voix sur un canal non fiable indépendant. Le débit montant requis par l’hôte augmente avec le nombre de joueurs et de voix simultanées.
+La voix est relayée par l’hôte pendant la partie, avec une limite de 1 100 octets par paquet et un quota de 50 paquets par seconde avec une courte tolérance aux rafales. L’identité de l’émetteur provient de la connexion. L’atténuation de proximité est appliquée chez les destinataires. ENet réduit moins vite le débit des flux non fiables face aux variations ponctuelles du temps d’aller-retour et le rétablit plus vite quand le délai baisse. Lorsqu’un invité utilise la boucle locale (127.0.0.1 ou ::1), ENet utilise le mode fiable sur les trois canaux. Cela évite les pertes observées dans cet environnement entre deux processus de la même machine. La réception accepte des modes différents de chaque côté pour les états et la voix, car un relais peut être local pour le seul hôte. Sur des machines distinctes, les positions et commandes restent sur un canal non fiable ordonné, la voix sur un canal non fiable indépendant. Le débit montant requis par l’hôte augmente avec le nombre de joueurs et de voix simultanées.
 
 ## Test en boucle locale
 

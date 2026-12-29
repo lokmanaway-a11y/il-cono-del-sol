@@ -1,4 +1,5 @@
 extends Control
+var cloud=OS.get_name()=="Windows"
 const B=preload("res://art/OpenSans-Bold.ttf")
 const I=preload("res://art/OpenSans-ExtraBoldItalic.ttf")
 const R=preload("res://art/OpenSans-Regular.ttf")
@@ -131,13 +132,15 @@ func connect_room():
 	game.cfg.nick=fields.nick.text.strip_edges()
 	game.code=fields.code.text.strip_edges()
 	game.port=int(fields.port.text)
+	if fields.has("address") and (fields.address.text.contains("://") or fields.address.text.contains(".trycloudflare.com")):
+		game.port=game.PORT
 	game.solo=false
 	if fields.has("address"):
 		game.address=fields.address.text.strip_edges()
 		if game.net.join_room(game.address,game.port,game.code,game.cfg.nick,game.cfg.skin):
 			game.save()
 			game.go("waiting")
-	elif game.net.host(game.port,game.code,game.cfg.nick,game.cfg.skin):game.save()
+	elif game.net.host(game.port,game.code,game.cfg.nick,game.cfg.skin,cloud):game.save()
 
 func _process(dt):
 	clock+=dt
@@ -263,7 +266,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.3",1377,755,14,W)
+	right("APERÇU    0.3.4",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -377,8 +380,20 @@ func connection():
 		btn("ANNULER",102,285,220,game.leave)
 		return
 	header("CRÉER UN SALON" if create else "REJOINDRE UN SALON","TOUS CONTRE TOUS   /   KASUMI")
-	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ","PORT UDP","ADRESSE DE L’HÔTE"][j],102,200+j*90,16,GOLD)
-	text("Communique ton adresse IP et ce code à tes amis." if create else "Sur le même PC, utilise 127.0.0.1.",102,589,18,W,R)
+	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ","PORT LOCAL" if create and cloud else "PORT UDP","LIEN CLOUDFLARE OU ADRESSE IP"][j],102,200+j*90,16,GOLD)
+	if create:
+		text("CONNEXION",725,200,16,GOLD)
+		btn("CLOUDFLARE",725,218,260,func():cloud=true,cloud)
+		btn("DIRECT UDP",1000,218,250,func():cloud=false,!cloud)
+		if cloud:
+			text("Lien temporaire et code privé",725,327,25,W,I)
+			text("Au premier lancement, le jeu télécharge",725,366,19,W,R)
+			text("cloudflared depuis GitHub (56 Mo, Windows).",725,395,19,W,R)
+			text("Le jeu et le chat passent par Cloudflare.",725,436,19,FADE,R)
+			text("Le tunnel ferme quand tu quittes le salon.",725,464,19,FADE,R)
+		else:text("Partage ton IP, le port UDP et le code.",725,333,20,W,R)
+	else:
+		text("Avec un lien Cloudflare, seul le code est nécessaire. Le port est ignoré.",102,589,18,W,R)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
@@ -387,7 +402,17 @@ func lobby():
 	if !net.roster.has(net.mine):return
 	header("SALON PRIVÉ","KASUMI    /    6 MIN    /    %d SUR 8"%net.roster.size())
 	text("CODE   /   "+game.code,88,189,29,GOLD,I)
-	text("UDP   "+str(game.port),448,187,17,FADE)
+	text("CLOUDFLARE" if net.web() else "UDP   "+str(game.port),448,187,17,FADE)
+	if net.hosting and net.web():
+		var tunnel=net.tunnel
+		if tunnel.link:
+			btn("COPIER LE LIEN",88,685,245,func():
+				DisplayServer.clipboard_set(tunnel.link)
+				game.notify("Lien copié. Envoie aussi le code privé."))
+			draw_multiline_string(R,Vector2(365,705),tunnel.link,HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
+		else:
+			text(tunnel.status,88,717,19,GOLD)
+			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.port))
 	var y=219
 	for id in net.roster:
 		var d=net.roster[id]
@@ -522,10 +547,15 @@ func settings():
 		rect(889+k*9.5,250,7,13,Color("65dfbe") if k<level*45 else PANEL)
 	var detail=mic.mic_detail
 	if c.voice==0:detail="Choisis « Automatiques » pour lancer tes sorts à la voix."
+	elif mic._worker_problem:
+		detail="La jauge mesure le micro indépendamment du moteur de reconnaissance."
 	elif c.voice==1 and !Input.is_key_pressed(KEY_V):detail="Maintiens V pour tester une incantation. Relâche pour valider."
 	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
-	btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
-	text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
+	if c.voice and mic._worker_problem:
+		btn("RELANCER LA RECONNAISSANCE",886,397,420,mic.retry_worker)
+	else:
+		btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
+		text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
 	rect(884,493,441,151,PANEL)
 	text("ESSAI   /   15 INCANTATIONS",902,523,15,FADE)
 	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,555,21,W,I)

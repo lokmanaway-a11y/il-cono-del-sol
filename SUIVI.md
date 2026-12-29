@@ -1,3 +1,7 @@
+# Il Cono del Sol · 0.3.4
+
+Transport WebSocket et tunnel éphémère Windows dans net/session.gd et net/tunnel.gd. Tester en priorité le téléchargement automatique, l’ouverture du lien sur deux réseaux réels, la latence et la fermeture du tunnel. Le service vocal retente un démarrage et affiche une panne distincte du niveau micro. Si l’arrêt persiste, relever le code affiché sur le PC concerné.
+
 # Il Cono del Sol · 0.3.3
 
 Conserver le chemin du microphone validé par le joueur en 0.3.2. Prochain tri par écoute en situation des 32 bruitages Kenney CC0 dans art/audio. Les affectations des sorts sont dans art/fx.gd, celles des déplacements dans world/arena.gd. Le geste utilise un tissu déformé par shader et une chaîne articulée dans art/pose_ik.gd, également utilisée pour poser les semelles pendant la course murale. Aucun changement de protocole ou de dégâts.

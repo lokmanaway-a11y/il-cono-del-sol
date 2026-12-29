@@ -37,7 +37,7 @@ typedef void *Library;
 #define TAIL_SAMPLES (RATE * 16 / 10)
 #define MAX_DATAGRAM_AUDIO 1280
 #define RECEIVE_BUFFER (512 * 1024)
-#define IDLE_MS 10000
+#define IDLE_MS 30000
 
 #define SHERPA_API(X) \
     X(SherpaOnnxGetVersionStr) \
@@ -239,15 +239,20 @@ static void serve(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer) 
     int64_t utterance = -1;
     int count = 0;
     uint64_t last_packet = monotonic_ms();
+    int acknowledged = 0;
     while (monotonic_ms() - last_packet < IDLE_MS) {
         int size = (int)recv(channel, (char *)request, sizeof(request), 0);
         if (size < 0) {
-            if (temporary_receive_error()) continue;
+            if (temporary_receive_error()) {
+                if (!acknowledged) reply(channel, "ready");
+                continue;
+            }
             return;
         }
         if (size == 1 && request[0] == 'X') return;
         if (size == 1 && request[0] == 'P') {
             last_packet = monotonic_ms();
+            acknowledged = 1;
             reply(channel, "pong");
             continue;
         }
@@ -256,6 +261,7 @@ static void serve(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer) 
             | (uint32_t)request[3] << 16 | (uint32_t)request[4] << 24;
         int audio = size - 5;
         if (request[0] == 'A' && audio > 0 && audio <= MAX_DATAGRAM_AUDIO && audio % 2 == 0) {
+            acknowledged = 1;
             last_packet = monotonic_ms();
             if (serial != utterance) {
                 utterance = serial;

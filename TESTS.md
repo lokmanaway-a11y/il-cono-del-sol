@@ -1,3 +1,13 @@
+# Essais de la 0.3.4
+
+- tests/restart_voice.gd sous Linux. Arrêt forcé avant le premier signal de disponibilité, reprise automatique, deuxième arrêt puis relance manuelle réussie.
+- Contrôle visuel de la création de salon Windows sous Wine avec cloudflared déjà en cache. Échec de connexion géré avec Réessayer. Sortie audio WASAPI indisponible sur cet écran virtuel, bascule sur le pilote muet et ressources audio encore référencées à la sortie. Le test vocal du décodeur est indépendant du pilote de sortie.
+- Deux instances Godot et un relais UDP local avec des adresses asymétriques (tests/relay.py avec l’IP locale de la machine). Avant correction, l’invité dépasse le délai de synchronisation. Après correction, le duel, le classement et le retour au salon passent.
+- Tests ENet directs et capacité à huit réussis. Refus du mauvais code, de la version incompatible et du neuvième joueur.
+- CONO_DUEL=1 python3 tests/tls.py depuis la racine. Duel complet avec certificat temporaire et proxy WSS local. Un duel WebSocket local avec fichier audio de synthèse a déclenché Paralysie et transmis 20 trames de chat.
+- Le binaire Windows du décodeur sous Wine reconnaît deux enregistrements humains de Répulsion et ignore le silence. Le délai initial du banc de test de 8 s a été dépassé au lancement de Wine, puis le test a réussi avec un délai de 60 s. Pas de diagnostic définitif pour le PC de l’invité.
+- Les deux binaires cloudflared officiels ont été vérifiés par SHA-256. La demande Quick Tunnel depuis la machine de test est refusée à la connexion vers api.trycloudflare.com. Le tunnel public, le téléchargement intégré sur Windows natif et la latence entre deux accès Internet restent à vérifier.
+
 # Essais de la 0.3.3
 
 Le test tests/gestures.gd vérifie les fichiers audio, la prise du tissu pour les deux variantes, son retour au repos et l’écart entre le bassin et le buste en sprint sur les quatre tenues jouables. Tests en pas fixe et vérification visuelle sur écran virtuel. Les appuis muraux utilisent un plan de contact estimé à partir de la normale et du rayon du personnage. Des écarts sont possibles sur les angles et les reliefs. Le mixage reste à évaluer avec plusieurs joueurs et des haut-parleurs réels.

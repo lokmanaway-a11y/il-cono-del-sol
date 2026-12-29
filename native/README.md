@@ -33,7 +33,7 @@ Godot lance l’auxiliaire avec `--model <chemin vers kroko-fr>` et
 `--owner-port <port UDP>`. L’auxiliaire utilise uniquement ce port sur
 l’adresse de boucle locale. Il émet un datagramme JSON `ready` au démarrage
 ou `error` en cas d’échec de chargement. Le message `P` reçoit un `pong`,
-et `X` arrête le processus. Sans message valide, il s’arrête après dix
+et `X` arrête le processus. Sans message valide, il s’arrête après trente
 secondes.
 
 Chaque paquet audio commence par `A` et un identifiant non signé sur

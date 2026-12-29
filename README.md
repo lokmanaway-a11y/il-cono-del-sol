@@ -1,8 +1,12 @@
-# Il Cono del Sol · Aperçu 0.3.3 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.4 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.3/Il-Cono-del-Sol-033.exe)
+[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.4/Il-Cono-del-Sol-034.exe)
 
 Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
+
+## Nouveautés de la 0.3.4
+
+Salons Internet par Cloudflare Quick Tunnel, correction de la synchronisation via relais UDP et redémarrage du moteur vocal. Si Kroko FR s’arrête, ouvre Réglages et clique sur Relancer la reconnaissance. La jauge du micro peut bouger même si le moteur est arrêté.
 
 ## Nouveautés de la 0.3.3
 
@@ -75,9 +79,22 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Tout le salon doit utiliser la 0.3.3, protocole 5. L’hôte choisit Créer un salon, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
+Installez tous la 0.3.4.
 
-Sur Internet, l’hôte doit être joignable. Il peut être nécessaire d’autoriser le port UDP dans son pare-feu et de le transférer sur son routeur vers son PC. Un NAT partagé peut empêcher cette méthode. Un réseau privé virtuel commun est une autre possibilité. Aucun relais fourni. L’accès depuis des connexions Internet distinctes reste à tester.
+### Internet · Cloudflare (expérimental)
+
+1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows télécharge la première fois [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) depuis GitHub (56 Mo, licence Apache 2.0) et vérifie son SHA-256 avant lancement.
+2. Attends **Copier le lien**. Envoie le lien et le code privé à tes amis. Garde le jeu ouvert.
+3. Chaque invité ouvre **Rejoindre un salon**, colle le lien HTTPS dans le champ d’adresse, saisit le code et clique sur **Rejoindre**. Le port est ignoré. Aucun logiciel supplémentaire pour les invités.
+4. Si le tunnel échoue, clique sur Réessayer. Vérifie que le PC hôte peut joindre GitHub, api.trycloudflare.com et le réseau de Cloudflare en TCP sortant sur 7844. Un fichier de configuration cloudflared préexistant peut empêcher les Quick Tunnels.
+
+Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.
+
+### Direct UDP
+
+L’hôte choisit Créer un salon → Direct UDP, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
+
+En UDP sur Internet, l’hôte doit être joignable. Il peut être nécessaire d’autoriser le port UDP dans son pare-feu et de le transférer sur son routeur vers son PC. Un NAT partagé peut empêcher cette méthode. Un réseau privé virtuel commun est une autre possibilité. L’accès depuis des connexions Internet distinctes reste à tester.
 
 Chaque joueur choisit sa tenue, quatre pouvoirs et une ultime. Clique sur une carte numérotée puis sur le pouvoir qui la remplace. Valide en secret. L’hôte lance dès que les 2 à 8 joueurs sont prêts. Une manche dure 6 minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts. L’hôte peut rouvrir le salon après la manche. S’il quitte, la connexion prend fin.
 
