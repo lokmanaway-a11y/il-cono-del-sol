@@ -1,3 +1,10 @@
+# Essais de la 0.3.7
+
+- Deux duels locaux avec Chromium et Godot natif. Ouverture directe du lien, salon à deux, équipement, lancement, capture de souris, déplacement et activation d’Effacement observée côté serveur. Un essai en HTTP et un autre en HTTPS/WSS avec certificat de test local. Reproduction après construction avec python3 tests/cloudflare.py ../builds/v037/windows/portal-linux, Playwright, Chromium et OpenSSL.
+- Tests invite.gd et join_error.gd, puis tests/match.sh en UDP direct. Les scénarios passent. Deux ressources audio restent signalées à la fermeture du test de refus.
+- Contrôle Windows sous Wine. Empreinte du binaire Godot identique à la 0.3.6, chargement de main.tscn avec le nouveau .pck, page servie par serveur-web.exe et module WASM reçu identique à l’export après décompression.
+- Aucune validation sur deux accès Internet par un tunnel public. Le réseau de test refuse la connexion à api.trycloudflare.com. Le micro réel, le chat et la transcription dans Chrome, le chargement automatique du modèle sur Windows natif et la tenue à huit clients Web restent à tester.
+
 # Essais de la 0.3.6
 
 - Le bouton Coller et rejoindre a récupéré le salon et le code via le presse-papiers d’un écran virtuel. À la fermeture du test avec pilote audio muet, Godot a signalé deux ressources encore utilisées.

@@ -1,10 +1,18 @@
-"""Construit le ZIP Windows après compilation de tools/windows.nsi."""
+"""Crée un ZIP portable avec le binaire Godot natif et les ressources du serveur Web."""
+import sys
 from pathlib import Path
-from zipfile import ZipFile, ZIP_STORED
+from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 root = Path(__file__).resolve().parents[2]
-version = "036"
-base = root / f"Il-Cono-del-Sol-{version}"
-with ZipFile(base.with_suffix(".zip"), "w", compression=ZIP_STORED) as archive:
-    archive.write(base.with_suffix(".exe"), "Il Cono del Sol.exe")
-    archive.write(root / "builds" / f"v{version}" / "windows" / "LIRE-MOI.txt", "LIRE-MOI.txt")
+version = "037"
+base = root / "builds" / f"v{version}" / "windows"
+full = "--full" in sys.argv
+path = root / ("Il-Cono-del-Sol-" + version + ("-complet" if full else "") + ".zip")
+with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
+    for source in sorted(base.rglob("*")):
+        if not source.is_file() or source.name == "portal-linux":
+            continue
+        if not full and source.name == "encoder.onnx":
+            continue
+        archive.write(source, source.relative_to(base), compress_type=ZIP_STORED if source.suffix == ".gz" else ZIP_DEFLATED)
+print(path, path.stat().st_size)

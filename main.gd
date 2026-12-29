@@ -68,6 +68,12 @@ func _ready():
 			for i in 5:
 				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12) if i<4 else range(12,15)):seen.append(spells[i])
 			if seen.size()==5:kit=seen
+	if OS.has_feature("web"):
+		cfg.shadow=false
+		cfg.voice=0
+		cfg.chat=false
+		cfg.nick="Invité %03d" % randi_range(1,999)
+		cfg.azerty=bool(JavaScriptBridge.eval("navigator.language.startsWith('fr')"))
 	cfg.pact=clampi(cfg.pact,0,3)
 	cfg.skin=clampi(cfg.skin,0,3)
 	cfg.voice=clampi(cfg.voice,0,2)
@@ -106,6 +112,18 @@ func _ready():
 		if playing and screen=="game":cast=id)
 	if cfg.fullscreen:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	go("title")
+	if OS.has_feature("web"):
+		var fragment=str(JavaScriptBridge.eval("location.hash"))
+		if fragment.begins_with("#salon="):
+			code=fragment.trim_prefix("#salon=")
+			browser_join()
+
+func browser_join():
+	address=str(JavaScriptBridge.eval("location.origin"))
+	solo=false
+	join_error=""
+	go("join")
+	if net.join_room(address,PORT,code,cfg.nick,cfg.skin):go("waiting")
 
 func save():
 	var file=ConfigFile.new()
@@ -154,7 +172,10 @@ func go(dest):
 	dash=false
 	cast=-1
 	voice.hold(false)
-	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if dest=="game" else Input.MOUSE_MODE_VISIBLE
+	if OS.has_feature("web"):
+		JavaScriptBridge.get_interface("kasumi").playing=dest=="game"
+		if dest!="game":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if dest=="game" else Input.MOUSE_MODE_VISIBLE
 	if dest=="loadout":selection=kit[0]
 	ui.show_page(dest)
 	mic()
@@ -323,6 +344,11 @@ func _input(e):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 			save()
 	if screen!="game":return
+	if OS.has_feature("web") and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		if e is InputEventMouseButton and e.pressed:
+			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			return
+		if e is InputEventMouseMotion:return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		fist_held=e.pressed
 		if e.pressed:fist_tap=true
@@ -331,7 +357,7 @@ func _input(e):
 		aim.x=wrapf(aim.x,-PI,PI)
 		aim.y=clampf(aim.y,-1.52,1.52)
 	if e is InputEventKey and e.pressed and !e.echo:
-		if cfg.voice==0 and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
+		if (cfg.voice==0 or OS.has_feature("web")) and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
 		match e.keycode:
 			KEY_SPACE:jump=true
 			KEY_B:
@@ -340,7 +366,7 @@ func _input(e):
 				save()
 			KEY_E:dash=true
 			KEY_F:
-				if cfg.voice==0:cast=kit[4]
+				if cfg.voice==0 or OS.has_feature("web"):cast=kit[4]
 			KEY_M:
 				cfg.talk=!cfg.talk
 				mic()

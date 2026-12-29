@@ -60,7 +60,7 @@ func show_page(dest):
 	if is_instance_valid(preview):preview.queue_free()
 	preview=null
 	doll=null
-	if dest in ["join","create"]:
+	if dest in ["join","create"] and !OS.has_feature("web"):
 		field("nick",game.cfg.nick,214,24)
 		field("code",game.code,304,12)
 		field("port",str(game.port),394,5)
@@ -147,7 +147,7 @@ func connect_room():
 			fields.address.text=invite.address
 			fields.code.text=invite.code
 		elif raw.contains("github.com") or raw.contains("#"):
-			game.join_error="Invitation incomplète ou ancienne. Copie le lien entier de la 0.3.6."
+			game.join_error="Invitation incomplète ou ancienne. Copie le lien entier de la 0.3.7."
 			return
 	game.cfg.nick=fields.nick.text.strip_edges()
 	game.code=fields.code.text.strip_edges()
@@ -249,6 +249,9 @@ func _draw():
 				"settings":settings()
 				"pause":pause()
 				"results":ranking(game.scores,false)
+	if OS.has_feature("web") and page=="game" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		slash(415,518,610,52,SHADE)
+		mid("CLIQUE POUR CAPTURER LA SOURIS",720,553,22,GOLD,I,590)
 	if Time.get_ticks_msec()<game.toast_end and game.toast!="":
 		var w=minf(B.get_string_size(game.toast,0,-1,18).x+58,1370.)
 		var y=137 if page=="game" else 749
@@ -274,6 +277,8 @@ func title():
 	draw_set_transform(Vector2.ZERO)
 	draw_colored_polygon(PackedVector2Array([Vector2(70,314),Vector2(634,269),Vector2(548,292)]),RED)
 	var labels=["Entraînement","Créer un salon","Rejoindre un salon","Réglages","Quitter"]
+	if OS.has_feature("web"):
+		labels=["Entraînement","Rejoindre le salon","Réglages"]
 	for j in labels.size():
 		var y=346+j*65
 		var over=active(Rect2(87,y,412,60),Callable(self,"title_click").bind(j))
@@ -286,7 +291,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.6",1377,755,14,W)
+	right("APERÇU    0.3.7",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -371,6 +376,13 @@ func gallery():
 	btn("SUIVANT    ›",1047,694,270,choose_move.bind(movement+1),true)
 
 func title_click(j):
+	if OS.has_feature("web"):
+		if j==1:
+			game.browser_join()
+			return
+		if j==2:
+			options()
+			return
 	match j:
 		0:
 			game.solo=true
@@ -401,6 +413,12 @@ func connection():
 		text(game.address,102,246,18,FADE,R,1130)
 		btn("ANNULER",102,285,220,game.leave)
 		return
+	if OS.has_feature("web"):
+		header("REJOINDRE LE SALON")
+		text(game.join_error if game.join_error else "Ouvre le lien complet reçu de l’hôte.",102,230,21,GOLD)
+		btn("RÉESSAYER",102,295,280,game.browser_join,true)
+		btn("MENU",414,295,170,game.leave)
+		return
 	header("CRÉER UN SALON" if create else "REJOINDRE UN SALON","TOUS CONTRE TOUS   /   KASUMI")
 	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ" if create else "CODE   /   AUTOMATIQUE AVEC INVITATION","PORT LOCAL" if create and cloud else "PORT UDP","INVITATION, LIEN CLOUDFLARE OU IP"][j],102,200+j*90,16,GOLD)
 	if create:
@@ -408,7 +426,7 @@ func connection():
 		btn("CLOUDFLARE",725,218,260,func():cloud=true,cloud)
 		btn("DIRECT UDP",1000,218,250,func():cloud=false,!cloud)
 		if cloud:
-			text("Une invitation privée à partager",725,327,25,W,I)
+			text("Un lien pour jouer dans Chrome",725,327,25,W,I)
 			text("Au premier lancement, le jeu télécharge",725,366,19,W,R)
 			text("cloudflared depuis GitHub (56 Mo, Windows).",725,395,19,W,R)
 			text("Le jeu et le chat passent par Cloudflare.",725,436,19,FADE,R)
@@ -416,11 +434,11 @@ func connection():
 		else:text("Partage ton IP, le port UDP et le code.",725,333,20,W,R)
 	else:
 		text("Avec un lien Cloudflare, le port est ignoré.",102,589,18,W,R)
-		text("CLOUDFLARE   /   0.3.6",725,200,16,GOLD)
+		text("CLOUDFLARE   /   0.3.7",725,200,16,GOLD)
 		btn("COLLER ET REJOINDRE",725,220,425,paste_invite,true)
 		text("Copie l’invitation de ton ami. Le code est inclus.",725,311,18,W,R)
-		text("Le jeu télécharge cloudflared si nécessaire",725,351,18,FADE,R)
-		text("depuis GitHub (56 Mo, une seule fois).",725,378,18,FADE,R)
+		text("Pour jouer sans installation, ouvre le lien",725,351,18,FADE,R)
+		text("dans Chrome sur ordinateur.",725,378,18,FADE,R)
 		if game.join_error:
 			draw_multiline_string(B,Vector2(725,445),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,535,21,5,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
@@ -438,7 +456,7 @@ func lobby():
 			btn("COPIER L’INVITATION",88,685,282,func():
 				DisplayServer.clipboard_set(Invite.make(tunnel.link,game.code))
 				game.notify("Invitation copiée, code inclus. Partage-la en privé."))
-			draw_multiline_string(R,Vector2(395,705),"Lien privé · téléchargement et code inclus",HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
+			draw_multiline_string(R,Vector2(395,705),"Ouvre le salon dans Chrome · code inclus",HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
 		else:
 			text(tunnel.status,88,717,19,GOLD)
 			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.port))
@@ -489,6 +507,7 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
+	if OS.has_feature("web"):advice[2]="Voix de Chrome active. Touches 1 à 4 et F disponibles."
 	text("En solo, les quinze incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
@@ -543,7 +562,12 @@ func adjust(k,d):
 		"device":
 			var devices=AudioServer.get_input_device_list()
 			if !devices.is_empty():c.device=devices[posmod(devices.find(c.device)+d,devices.size())]
-		"voice":c.voice=posmod(c.voice+d,3)
+		"voice":
+			var mode=posmod(c.voice+d,3)
+			if OS.has_feature("web") and mode and !JavaScriptBridge.get_interface("kasumi").allowSpeech():
+				game.notify("Reconnaissance non activée. Touches 1 à 4 et F.")
+				return
+			c.voice=mode
 		"shadow":
 			c.shadow=!c.shadow
 			if game.arena!=null:game.arena.quality(c.shadow)
@@ -569,7 +593,7 @@ func settings():
 			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
 	var mic=game.voice
 	text("TEST DU MICRO",886,179,26,W,I)
-	right("LOCAL   /   KROKO FR",1314,177,14,FADE)
+	right("CHROME   /   FR" if OS.has_feature("web") else "LOCAL   /   KROKO FR",1314,177,14,FADE)
 	draw_multiline_string(B,Vector2(888,212),mic.status,HORIZONTAL_ALIGNMENT_LEFT,450,16,2,GOLD)
 	var level=clampf(sqrt(mic.meter_peak)*1.45,0.,1.)
 	for k in 45:
@@ -580,7 +604,9 @@ func settings():
 		detail="La jauge mesure le micro indépendamment du moteur de reconnaissance."
 	elif c.voice==1 and !Input.is_key_pressed(KEY_V):detail="Maintiens V pour tester une incantation. Relâche pour valider."
 	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
-	if c.voice and mic._worker_problem:
+	if OS.has_feature("web"):
+		text("Micro et autorisations dans Chrome.",888,435,17,FADE,R)
+	elif c.voice and mic._worker_problem:
 		btn("RELANCER LA RECONNAISSANCE",886,397,420,mic.retry_worker)
 	else:
 		btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
@@ -756,7 +782,7 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 	if flashing:
 		var wave=1.-float(game.word_end-now)/480.
 		draw_arc(center,radius+wave*14.,0.,TAU,52,Color(W,1.-wave),3.,true)
-	if game.cfg.voice==0:
+	if game.cfg.voice==0 or OS.has_feature("web"):
 		draw_circle(Vector2(x-30,y-27),12,INK,true,-1.,true)
 		mid("F" if slot==4 else str(slot+1),x-30,y-21,15,W,I,24)
 	var label=P.NAMES[id]

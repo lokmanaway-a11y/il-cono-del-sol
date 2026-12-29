@@ -1,16 +1,16 @@
-# Il Cono del Sol · Aperçu 0.3.6 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.7 · Windows x64
 
-[Télécharger le jeu Windows x64 au format ZIP](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.6/Il-Cono-del-Sol-036.zip)
+[Télécharger la version hôte Windows x64 au format ZIP](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/Il-Cono-del-Sol-037.zip)
 
-Extrais le ZIP dans un dossier accessible en écriture. Lance **Il Cono del Sol.exe**. Au premier lancement, il crée le dossier Kasumi-0.3.6 à côté de lui. Conserve ce dossier pour les lancements suivants. La reconnaissance vocale hors ligne est incluse.
+## Jouer dans Chrome sur ordinateur
 
-## Nouveautés de la 0.3.6
+**Invités** — Ouvre le lien privé envoyé par ton ami, avec la partie `#salon=` à la fin. Le navigateur charge environ 17 Mo et rejoint directement son salon avec un pseudo temporaire. Aucun ZIP ni programme à installer. Choisis tes pouvoirs, valide ta sélection et clique dans la carte au début de la manche pour capturer la souris. Utilise Échap pour la libérer.
 
-Une invitation permet de télécharger le ZIP dans Chrome et de rejoindre le salon dans le jeu Windows. Le code est inclus dans la partie du lien après #salon=. Partage uniquement avec tes invités. Le jeu lit le presse-papiers lorsque tu cliques sur Coller et rejoindre.
+**Commandes Web** — ZQSD ou WASD selon la langue du navigateur, Maj pour courir, Espace pour sauter, clic gauche pour le poing, touches physiques 1 à 4 pour les pouvoirs et F pour l’ultime. Le clavier reste utilisable même en mode vocal. Le réglage du clavier se trouve dans Réglages.
 
-## Nouveautés de la 0.3.5
+**Hôte** — Extrais une fois le ZIP complet sur ton PC et ouvre **Il Cono del Sol.exe**. Garde le .pck, les DLL, serveur-web.exe et les dossiers web et voice_runtime à côté du jeu. Aucun installateur. Le jeu ouvre et ferme le serveur Web avec le salon. Choisis **Créer un salon → Cloudflare → Ouvrir le salon → Copier l’invitation**. Partage ce lien uniquement avec tes amis. Garde la partie ouverte pendant la session. Si tu recrées le salon, renvoie le nouveau lien.
 
-Installez la 0.3.5 des deux côtés et recréez le salon. Les anciens liens de la 0.3.4 ne sont pas compatibles. Le jeu utilise le client officiel cloudflared sur les deux PC. Après un échec réseau, il tente jusqu’à quatre connexions avant de revenir au formulaire avec le lien, le pseudo et le code déjà saisis.
+Le mode Internet est expérimental. La reconnaissance vocale dans Chrome est facultative et le navigateur peut transmettre l’audio à son fournisseur. Les réglages de Chrome contrôlent les autorisations du micro. Les effets des extensions natives utilisent les solutions de repli du jeu ou sont désactivés dans le navigateur. Chrome sur ordinateur avec WebGL 2 est la cible.
 
 ## Nouveautés de la 0.3.4
 
@@ -22,7 +22,7 @@ Les quatre personnages tirent le bandana sur le côté ou vers le bas quand ils 
 
 **F8** coupe ou réactive la musique. Le choix est mémorisé. Le niveau diminue en jeu et à la détection de voix. Les bruits de course, sauts, glissades, tissus et impacts sont localisés en 3D. Voir [les crédits audio](art/audio/CREDITS.md).
 
-## Première partie
+## Première partie sur Windows
 
 1. Extrais le ZIP dans un dossier neuf et ouvre **Il Cono del Sol.exe**.
 2. Choisis **Entraînement**, puis **Entrer à Kasumi**. En mode automatique, regarde le mannequin et dis **Répulsion**. Il perd des PV et recule. La jauge près des PV donne le niveau du micro. Les cinq icônes au centre indiquent tes délais.
@@ -31,7 +31,7 @@ Les quatre personnages tirent le bandana sur le côté ou vers le bas quand ils 
 
 ## Micro et voix
 
-La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
+Sur Windows, le ZIP léger récupère une fois le modèle français de 70 Mo depuis GitHub quand la reconnaissance est activée. Le jeu vérifie son empreinte avant de le conserver dans le profil. Le ZIP complet éventuel inclut déjà ce modèle. La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
 
 Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Un dossier voice_runtime de la version 0.3 ne contient pas le nouveau moteur.
 
@@ -87,16 +87,16 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Utilisez tous la 0.3.6.
+L’hôte utilise la 0.3.7 et les invités reçoivent automatiquement son client Web.
 
 ### Internet · Cloudflare (expérimental)
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows télécharge la première fois [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) depuis GitHub (56 Mo, licence Apache 2.0) et vérifie son SHA-256 avant lancement.
 2. Attends **Copier l’invitation**. Envoie ce lien privé à tes amis. Garde le jeu ouvert.
-3. Chaque invité ouvre le lien dans Chrome pour obtenir le ZIP si nécessaire. Ensuite, il copie le lien original complet, lance le jeu, entre son pseudo dans **Rejoindre un salon** et clique sur **Coller et rejoindre**. Le port est ignoré. Comme chez l’hôte, cloudflared se télécharge automatiquement au premier usage si nécessaire (56 Mo). Autorise la sortie HTTPS sur le port 443.
+3. Chaque invité ouvre le lien sur Chrome. Les joueurs ayant déjà le client Windows 0.3.7 peuvent aussi utiliser **Rejoindre un salon → Coller et rejoindre**.
 4. Si le tunnel échoue, clique sur Réessayer. Vérifie que le PC hôte peut joindre GitHub, api.trycloudflare.com et le réseau de Cloudflare en TCP sortant sur 7844. Un fichier de configuration cloudflared préexistant peut empêcher les Quick Tunnels.
 
-Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.
+Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts sur Windows reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.
 
 ### Direct UDP
 
@@ -120,7 +120,7 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour exporter Windows avec les modèles d’export installés, exécute `godot --headless --export-release Windows "../Il Cono del Sol.exe"` et place le dossier vocal à côté.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v037/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal. Avec les modèles Web sans threads et Go 1.23 ou ultérieur, lance `bash tools/build_web.sh` puis `bash tools/build_portal.sh`. Construis l’archive avec `python3 tools/portable.py` ou ajoute `--full` pour y placer le modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 

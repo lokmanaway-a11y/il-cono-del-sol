@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.7
+
+Désormais, distribuer seulement un ZIP portable pour l’hôte, avec l’EXE Godot inchangé, son .pck et le serveur Web. Aucun lanceur auto-extractible. Les invités ouvrent le lien du tunnel dans Chrome sans installation. La procédure de construction est en fin du README. Maintenir les deux tests Web et Windows et les empreintes des fichiers récupérés.
+
+Prochains essais sur deux accès Internet réels via Quick Tunnel. Mesurer la latence et le temps de chargement, tester le chat et la reconnaissance dans Chrome sur un vrai micro et vérifier la fermeture après perte du réseau. La reconnaissance Chrome nécessite le consentement et peut recourir à un service distant.
+
 # Il Cono del Sol · 0.3.6
 
 Distribuer chaque mise à jour en ZIP sur GitHub. Après export et ajout du moteur vocal, compiler tools/windows.nsi puis lancer python3 tools/portable.py. Aligner la version de net/invite.gd sur la publication GitHub. Pour Chrome, le lien ouvre la fiche du jeu. Le portage Web complet reste à faire, notamment les extensions natives, le transport et la voix.

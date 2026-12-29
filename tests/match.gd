@@ -1,11 +1,6 @@
 extends SceneTree
 # Deux processus exécutent la scène de production. Les seules conditions imposées
 # sont la disposition initiale du duel, les PV de la cible et la durée de manche.
-class TestTunnel extends "res://net/tunnel.gd":
-	func _launch():
-		_guest="localhost:35878"
-		super._launch()
-
 var game
 var host=false
 var failed=false
@@ -28,11 +23,6 @@ func wait_for(predicate,desc):
 func go():
 	host=OS.get_cmdline_user_args()[0]=="host"
 	game=load("res://main.tscn").instantiate()
-	if !host and OS.has_environment("ICS_CF_TEST"):
-		game.net.tunnel.free()
-		game.net.tunnel=TestTunnel.new()
-		var binary=ProjectSettings.globalize_path("user://cloudflared-linux-amd64")
-		check(DirAccess.copy_absolute(OS.get_environment("ICS_CF_TEST"),binary,448)==OK,"copie cloudflared")
 	root.add_child(game)
 	await process_frame
 	var audio=!OS.get_environment("DICTUM_VOICE_TEST_WAVS").is_empty()
@@ -56,9 +46,6 @@ func go():
 			game.net.tls_options=TLSOptions.client(certificate)
 		if host:game.ui.cloud=true
 		else:game.ui.fields.address.text=OS.get_environment("ICS_WS")
-	if !host and OS.has_environment("ICS_CF_TEST"):
-		game.ui.fields.address.text=game.ui.Invite.make(game.ui.fields.address.text,"KASUMI")
-		game.ui.fields.code.text=""
 	game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
 	game.ui.edit_kit()

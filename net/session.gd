@@ -112,13 +112,15 @@ func join_room(address: String, port: int, code: String, nick: String, skin: int
 	if address.is_empty() or address.length() > 253:
 		return _problem("Saisissez une adresse IP ou un nom d’hôte valide.")
 	leave()
-	var host_name := address.to_lower().trim_prefix("https://").trim_prefix("wss://").trim_suffix("/")
-	if host_name.contains("trycloudflare"):
-		if not RegEx.create_from_string("^[a-z0-9][a-z0-9-]+[.]trycloudflare[.]com$").search(host_name):
-			return _problem("Lien Cloudflare incomplet. Recopie le lien entier.")
+	if OS.has_feature("web") or address.contains("trycloudflare.com"):
+		if not OS.has_feature("web"):
+			var origin := address.trim_suffix("/").trim_prefix("https://")
+			if not RegEx.create_from_string("^[a-z0-9][a-z0-9-]+[.]trycloudflare[.]com$").search(origin):
+				return _problem("Lien du salon invalide.")
+			address = "https://" + origin
 		_hello = ["hello", Wire.VERSION, code, nick.strip_edges(), skin]
 		_joining_tunnel = true
-		tunnel.connect_guest(host_name)
+		tunnel.connect_guest(address)
 		return true
 	var cloud := address.begins_with("https://") or address.begins_with("wss://") or address.begins_with("ws://127.0.0.1:")
 	if cloud:

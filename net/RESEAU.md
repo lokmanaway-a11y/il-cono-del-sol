@@ -2,7 +2,11 @@
 
 ## Cloudflare Quick Tunnel
 
-Voir le README pour le parcours Windows. Le serveur WebSocket écoute uniquement sur 127.0.0.1. Depuis la 0.3.5, pour les liens trycloudflare.com, l’hôte lance cloudflared tunnel avec une origine tcp://127.0.0.1 et l’invité lance cloudflared access tcp sur un port local dynamique. Le WebSocket de Godot circule dans le flux TCP sans modification de ses en-têtes par un proxy HTTP. Le client officiel transporte ce flux en WSS vers Cloudflare. Le code est envoyé par le jeu après ouverture de son WebSocket. Il ne fait pas partie du lien. Un refus explicite du salon termine la tentative. Seuls les échecs de transport avant admission sont retentés. Le mode WSS direct reste disponible pour un proxy personnalisé. Contrôle, états et voix partagent un flux fiable et ordonné, ce qui peut augmenter le délai en cas de perte. Le type du paquet détermine le canal logique. Si le tampon sortant dépasse 64 Kio, la simulation abandonne les nouveaux paquets éphémères pour éviter de les accumuler. Les règles de validation et de confidentialité restent communes aux deux transports.
+L’hôte 0.3.7 lance un serveur Godot WebSocket sur la boucle locale et un petit serveur HTTP sur un autre port local. Le binaire serveur-web.exe sert exclusivement les ressources Web autorisées et relaie /partie vers la socket de Godot. Le serveur surveille le processus du jeu. Le tunnel temporaire Cloudflare dessert cette origine HTTP et termine le TLS public. Seul l’hôte lance cloudflared.
+
+Le lien pointe sur le domaine temporaire trycloudflare.com avec le code après #salon=. Le navigateur lit ce fragment localement et présente le code au salon via WSS. Tout détenteur du lien peut se connecter. À l’ouverture du lien sur un PC, le client Godot Web mono-thread sans GDExtensions charge la même scène principale et se connecte sur la même origine. Le clavier est actif par défaut. Le navigateur ne reçoit ni les fichiers Windows ni le modèle vocal natif. Le débit montant de l’hôte conditionne les temps de chargement.
+
+Contrôle, états et voix partagent un flux fiable et ordonné, ce qui peut augmenter le délai en cas de perte. Le type du paquet détermine le canal logique. Si le tampon sortant dépasse 64 Kio, la simulation abandonne les nouveaux paquets éphémères pour éviter de les accumuler. Les règles de validation et de confidentialité restent communes aux deux transports.
 
 ## Direct UDP
 

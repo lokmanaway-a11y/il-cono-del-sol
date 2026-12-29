@@ -7,7 +7,7 @@ func _initialize():
 	if data.get("address")!=url or data.get("code")!="0_Ka-sumi":
 		quit(1)
 		return
-	for bad in [link+"?a",link+"#b",link+"toolong",link.replace("github.com","autre.fr"),link.replace("test-local","127.0.0.1"),Invite.PREFIX]:
+	for bad in [link+"?a",link+"#b",link+"toolong",link.replace("trycloudflare.com","autre.fr"),link.replace("test-local","127.0.0.1"),Invite.PREFIX]:
 		if not Invite.parse(bad).is_empty():
 			quit(2)
 			return

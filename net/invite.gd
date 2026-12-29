@@ -1,18 +1,16 @@
 extends RefCounted
 
-# Le fragment est lu par le jeu, sans passer dans la requête HTTP de téléchargement.
-const PREFIX = "https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/tag/v0.3.6#salon="
-const DOMAIN = ".trycloudflare.com"
+# Le fragment est lu par le jeu, sans passer dans la requête HTTP du navigateur.
+const PREFIX = "#salon="
 
 static func make(link: String, code: String) -> String:
-	var name := link.trim_prefix("https://").trim_suffix(DOMAIN)
-	return PREFIX + name + "." + code
+	return link.trim_suffix("/") + "/" + PREFIX + code
 
 static func parse(value: String) -> Dictionary:
-	value = value.strip_edges()
-	if not value.begins_with(PREFIX):
+	var parts := value.strip_edges().split(PREFIX)
+	if parts.size() != 2 or not RegEx.create_from_string("^[a-zA-Z0-9_-]{1,12}$").search(parts[1]):
 		return {}
-	var match_data := RegEx.create_from_string("^([a-z0-9][a-z0-9-]{0,61}[a-z0-9])[.]([a-zA-Z0-9_-]{1,12})$").search(value.trim_prefix(PREFIX))
-	if match_data == null:
+	var origin := parts[0].trim_suffix("/").to_lower()
+	if not RegEx.create_from_string("^https://[a-z0-9][a-z0-9-]{0,61}[a-z0-9][.]trycloudflare[.]com$").search(origin):
 		return {}
-	return {"address":"https://" + match_data.get_string(1) + DOMAIN, "code":match_data.get_string(2)}
+	return {"address":origin,"code":parts[1]}

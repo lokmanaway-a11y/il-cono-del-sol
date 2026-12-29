@@ -83,6 +83,7 @@ var _positions: Dictionary = {}
 var _muted: Dictionary = {}
 var _silence := PackedVector2Array()
 
+var _browser
 var _worker: PacketPeerUDP
 var _worker_port := 0
 var _worker_pid := -1
@@ -110,6 +111,7 @@ var _onset_frames := 0
 var _utterance_pcm := PackedByteArray()
 
 func _ready() -> void:
+	if OS.has_feature("web"):_browser=JavaScriptBridge.get_interface("kasumi")
 	_samples.resize(Codec.FRAME * 2)
 	_silence.resize(Codec.FRAME)
 
@@ -134,7 +136,9 @@ func configure(kit: Array, device: String, sensitivity: float, auto_listen: bool
 	if not recognition_enabled:
 		_held = false
 	# Charger les poids pendant le choix des pouvoirs, sans ouvrir l’entrée audio.
-	var needed := recognition_enabled or preheat
+	if OS.has_feature("web"):
+		_browser.listen(recognition_enabled and (_auto_listen or _held),not recognition_enabled)
+	var needed := (recognition_enabled or preheat) and not OS.has_feature("web")
 	if _model_needed != needed:
 		_model_needed = needed
 		if needed: _start_worker()
@@ -159,6 +163,10 @@ func cancel_calibration() -> void:
 
 func hold(pressed: bool) -> void:
 	if pressed == _held:
+		return
+	if OS.has_feature("web"):
+		_held=pressed
+		if _recognition_enabled and not _auto_listen:_browser.listen(pressed,false)
 		return
 	if not pressed and _recognition_enabled and not _auto_listen and _capture != null:
 		_process_capture()
@@ -234,6 +242,9 @@ func clear_peers() -> void:
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
+	if OS.has_feature("web") and _recognition_enabled:
+		var spoken=str(_browser.take())
+		if spoken!="":_identify(spoken.left(74),now)
 	_poll_worker(now)
 	if _capture_restart_at > 0 and now >= _capture_restart_at:
 		_capture_restart_at = 0
@@ -254,7 +265,7 @@ func _exit_tree() -> void:
 	_stop_worker()
 
 func _refresh_capture() -> void:
-	var needed := (_chat_enabled and _transmit) or _calibration_until > 0 or (
+	var needed := (_chat_enabled and _transmit) or _calibration_until > 0 or (not OS.has_feature("web") and
 		_recognition_enabled and (_auto_listen or _held))
 	if needed and _capture == null and is_inside_tree():
 		if _suspended_capture != null:
@@ -479,7 +490,7 @@ func _on_audio(pcm: PackedByteArray, rms: float) -> void:
 			_chat_outbox.append(Codec.encode(pcm, _chat_sequence))
 			_chat_sequence = (_chat_sequence + 1) & 65535
 			_chat_tail -= 1
-	if (_recognition_enabled and (_auto_listen or _held)):
+	if not OS.has_feature("web") and (_recognition_enabled and (_auto_listen or _held)):
 		_recognition_audio(pcm, rms)
 	elif _utterance < 0:
 		_observe_ambient(rms)
@@ -614,6 +625,38 @@ func _reset_recognition() -> void:
 	_wait_for_quiet = false
 	_last_spell = -1
 
+# Le ZIP léger conserve le modèle français dans le profil après sa première utilisation.
+const MODEL_URL := "https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/encoder.onnx"
+const MODEL_SHA := "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b"
+const CACHE_MODEL := "user://kroko-fr-20250806"
+var _fetch: HTTPRequest
+
+func _cache_model(source: String) -> void:
+	_worker_problem="Chargement du modèle français (70 Mo)…"
+	if _fetch != null:return
+	DirAccess.make_dir_recursive_absolute(CACHE_MODEL)
+	for name in ["tokens.txt","decoder.onnx","joiner.onnx"]:
+		if DirAccess.copy_absolute(source.path_join(name),CACHE_MODEL.path_join(name))!=OK:
+			_worker_problem="Dossier vocal incomplet. Extrais le ZIP entier."
+			return
+	_fetch=HTTPRequest.new()
+	add_child(_fetch)
+	_fetch.use_threads=true
+	_fetch.timeout=200
+	_fetch.body_size_limit=72000000
+	_fetch.download_file=CACHE_MODEL.path_join("encoder.part")
+	_fetch.request_completed.connect(_model_arrived)
+	if _fetch.request(MODEL_URL)!=OK:_model_arrived(-1,0,[],[])
+
+func _model_arrived(result:int,code:int,_headers:PackedStringArray,_body:PackedByteArray) -> void:
+	_fetch.queue_free()
+	_fetch=null
+	var temp:=CACHE_MODEL.path_join("encoder.part")
+	if result!=HTTPRequest.RESULT_SUCCESS or code!=200 or FileAccess.get_sha256(temp)!=MODEL_SHA or DirAccess.rename_absolute(temp,CACHE_MODEL.path_join("encoder.onnx"))!=OK:
+		_worker_problem="Modèle indisponible. Vérifie la connexion à GitHub."
+	elif _model_needed:
+		_start_worker()
+
 func retry_worker() -> void:
 	if _model_needed and _worker == null:
 		_start_worker()
@@ -632,6 +675,12 @@ func _start_worker() -> void:
 			continue
 		var path := root.path_join(binary)
 		var model := root.path_join(MODEL)
+		if OS.get_name()=="Windows" and FileAccess.file_exists(path) and not FileAccess.file_exists(model.path_join("encoder.onnx")):
+			if FileAccess.file_exists(CACHE_MODEL.path_join("encoder.onnx")):
+				model=ProjectSettings.globalize_path(CACHE_MODEL)
+			elif _worker_candidates.is_empty():
+				_cache_model(model)
+				return
 		if FileAccess.file_exists(path) and FileAccess.file_exists(model.path_join("encoder.onnx")):
 			_worker_candidates.append({"path":path,"model":model})
 	if _worker_candidates.is_empty():
@@ -726,6 +775,9 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 		return
 	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
 	var raw := str(message.get("text", "")).strip_edges().left(74)
+	_identify(raw,now)
+
+func _identify(raw: String, now: int) -> void:
 	var spell := Incantations.identify(raw)
 	if spell < 0:
 		_report("Sort non reconnu" if raw.is_empty() else "Entendu « %s »" % raw)
@@ -830,6 +882,10 @@ func _stop_chat() -> void:
 	_chat_tail = 0
 
 func _update_status(now: int) -> void:
+	if OS.has_feature("web") and _recognition_enabled:
+		status=str(_browser.status())
+		mic_detail="Voix de Chrome · clavier disponible"
+		return
 	if _calibration_until > 0:
 		status = "Calibrage : restez silencieux"
 	elif now < _notice_until:
