@@ -1,8 +1,12 @@
-# Il Cono del Sol · Aperçu 0.3.5 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.6 · Windows x64
 
-[Télécharger le jeu Windows x64 en un seul fichier](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.5/Il-Cono-del-Sol-035.exe)
+[Télécharger le jeu Windows x64 au format ZIP](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.6/Il-Cono-del-Sol-036.zip)
 
-Ouvre l’installateur pour lancer le jeu et créer un raccourci sur le Bureau. La reconnaissance vocale hors ligne est incluse.
+Extrais le ZIP dans un dossier accessible en écriture. Lance **Il Cono del Sol.exe**. Au premier lancement, il crée le dossier Kasumi-0.3.6 à côté de lui. Conserve ce dossier pour les lancements suivants. La reconnaissance vocale hors ligne est incluse.
+
+## Nouveautés de la 0.3.6
+
+Une invitation permet de télécharger le ZIP dans Chrome et de rejoindre le salon dans le jeu Windows. Le code est inclus dans la partie du lien après #salon=. Partage uniquement avec tes invités. Le jeu lit le presse-papiers lorsque tu cliques sur Coller et rejoindre.
 
 ## Nouveautés de la 0.3.5
 
@@ -20,7 +24,7 @@ Les quatre personnages tirent le bandana sur le côté ou vers le bas quand ils 
 
 ## Première partie
 
-1. Si tu utilises la version ZIP, extrais l’archive entière dans un dossier neuf. Ouvre **Il Cono del Sol.exe**. Le jeu utilise le fichier du même nom en .pck, les trois DLL Godot et le dossier voice_runtime placés à côté.
+1. Extrais le ZIP dans un dossier neuf et ouvre **Il Cono del Sol.exe**.
 2. Choisis **Entraînement**, puis **Entrer à Kasumi**. En mode automatique, regarde le mannequin et dis **Répulsion**. Il perd des PV et recule. La jauge près des PV donne le niveau du micro. Les cinq icônes au centre indiquent tes délais.
 3. **R** recharge les pouvoirs en solo. Dis **Effacement** pour attirer le mannequin et enchaîne deux directs au clic gauche. Maintiens le clic 0,65 s pour armer le poing puis relâche. **T** active les bots.
 4. Essaie **Sphère de l’espace infini** en une seule phrase. Un avertissement de 1,05 s précède l’aspiration puis l’expulsion. En entraînement, les quinze noms sont disponibles à la voix quelle que soit ta sélection. Les ultimes partagent une jauge.
@@ -83,13 +87,13 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## À plusieurs
 
-Installez tous la 0.3.5.
+Utilisez tous la 0.3.6.
 
 ### Internet · Cloudflare (expérimental)
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows télécharge la première fois [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) depuis GitHub (56 Mo, licence Apache 2.0) et vérifie son SHA-256 avant lancement.
-2. Attends **Copier le lien**. Envoie le lien et le code privé à tes amis. Garde le jeu ouvert.
-3. Chaque invité ouvre **Rejoindre un salon**, colle le lien HTTPS dans le champ d’adresse, saisit le code et clique sur **Rejoindre**. Le port est ignoré. Comme chez l’hôte, cloudflared se télécharge automatiquement au premier usage si nécessaire (56 Mo). Autorise la sortie HTTPS sur le port 443.
+2. Attends **Copier l’invitation**. Envoie ce lien privé à tes amis. Garde le jeu ouvert.
+3. Chaque invité ouvre le lien dans Chrome pour obtenir le ZIP si nécessaire. Ensuite, il copie le lien original complet, lance le jeu, entre son pseudo dans **Rejoindre un salon** et clique sur **Coller et rejoindre**. Le port est ignoré. Comme chez l’hôte, cloudflared se télécharge automatiquement au premier usage si nécessaire (56 Mo). Autorise la sortie HTTPS sur le port 443.
 4. Si le tunnel échoue, clique sur Réessayer. Vérifie que le PC hôte peut joindre GitHub, api.trycloudflare.com et le réseau de Cloudflare en TCP sortant sur 7844. Un fichier de configuration cloudflared préexistant peut empêcher les Quick Tunnels.
 
 Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.

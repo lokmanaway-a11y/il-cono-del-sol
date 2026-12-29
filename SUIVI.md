@@ -1,3 +1,7 @@
+# Il Cono del Sol · 0.3.6
+
+Distribuer chaque mise à jour en ZIP sur GitHub. Après export et ajout du moteur vocal, compiler tools/windows.nsi puis lancer python3 tools/portable.py. Aligner la version de net/invite.gd sur la publication GitHub. Pour Chrome, le lien ouvre la fiche du jeu. Le portage Web complet reste à faire, notamment les extensions natives, le transport et la voix.
+
 # Il Cono del Sol · 0.3.5
 
 Le tunnel Quick Tunnel transporte maintenant du TCP via cloudflared sur les deux PC. Recréer le salon à chaque changement de version. Prochaine vérification sur deux PC Windows via le service public, en relevant le message persistant de l’écran Rejoindre en cas d’échec.

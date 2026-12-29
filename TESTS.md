@@ -1,3 +1,9 @@
+# Essais de la 0.3.6
+
+- Le bouton Coller et rejoindre a récupéré le salon et le code via le presse-papiers d’un écran virtuel. À la fermeture du test avec pilote audio muet, Godot a signalé deux ressources encore utilisées.
+- ZIP valide. Wine ne démarre pas le lanceur NSIS 32 bits dans ce préfixe. Extraction indépendante avec 7-Zip, 35 fichiers identiques à la compilation et chargement de main.tscn dans le jeu 64 bits sous Wine. Premier démarrage automatique à valider sous Windows natif.
+tests/invite.gd vérifie la récupération du salon et du code sensible à la casse. Les liens tronqués, les domaines inattendus et les données en trop sont rejetés. tests/cloudflare.py avec CONO_DUEL=1 et le client officiel Linux valide un duel via le relais TLS local après une première réponse 503. Le champ code est initialement vide. L’accès public entre deux PC reste à confirmer.
+
 # Essais de la 0.3.5
 
 - Export Windows sous Wine avec sortie muette. Contrôle visuel du formulaire et du message sur lien incomplet. Comme en 0.3.4, quatre ressources audio encore référencées sont signalées à la fermeture.

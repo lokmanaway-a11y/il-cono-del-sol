@@ -1,4 +1,5 @@
 extends Control
+const Invite = preload("res://net/invite.gd")
 var cloud=OS.get_name()=="Windows"
 const B=preload("res://art/OpenSans-Bold.ttf")
 const I=preload("res://art/OpenSans-ExtraBoldItalic.ttf")
@@ -63,7 +64,7 @@ func show_page(dest):
 		field("nick",game.cfg.nick,214,24)
 		field("code",game.code,304,12)
 		field("port",str(game.port),394,5)
-		if dest=="join":field("address",game.address,484,128)
+		if dest=="join":field("address",game.address,484,256)
 	if dest in ["loadout","gallery"]:
 		index=0 if dest=="gallery" else game.kit[0]+1
 		select_slot=0
@@ -127,9 +128,27 @@ func field(key,value,y,limit):
 	add_child(l)
 	fields[key]=l
 
+func paste_invite():
+	if !fields.has("address"):return
+	var link=DisplayServer.clipboard_get().strip_edges()
+	if Invite.parse(link).is_empty():
+		game.join_error="Copie le lien complet envoyé par l’hôte, avec la partie #salon=."
+		return
+	fields.address.text=link
+	connect_room()
+
 func connect_room():
 	if !fields.has("nick"):return
 	game.join_error=""
+	if fields.has("address"):
+		var raw=fields.address.text.strip_edges()
+		var invite=Invite.parse(raw)
+		if !invite.is_empty():
+			fields.address.text=invite.address
+			fields.code.text=invite.code
+		elif raw.contains("github.com") or raw.contains("#"):
+			game.join_error="Invitation incomplète ou ancienne. Copie le lien entier de la 0.3.6."
+			return
 	game.cfg.nick=fields.nick.text.strip_edges()
 	game.code=fields.code.text.strip_edges()
 	game.port=int(fields.port.text)
@@ -267,7 +286,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.5",1377,755,14,W)
+	right("APERÇU    0.3.6",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -383,13 +402,13 @@ func connection():
 		btn("ANNULER",102,285,220,game.leave)
 		return
 	header("CRÉER UN SALON" if create else "REJOINDRE UN SALON","TOUS CONTRE TOUS   /   KASUMI")
-	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ","PORT LOCAL" if create and cloud else "PORT UDP","LIEN CLOUDFLARE OU ADRESSE IP"][j],102,200+j*90,16,GOLD)
+	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ" if create else "CODE   /   AUTOMATIQUE AVEC INVITATION","PORT LOCAL" if create and cloud else "PORT UDP","INVITATION, LIEN CLOUDFLARE OU IP"][j],102,200+j*90,16,GOLD)
 	if create:
 		text("CONNEXION",725,200,16,GOLD)
 		btn("CLOUDFLARE",725,218,260,func():cloud=true,cloud)
 		btn("DIRECT UDP",1000,218,250,func():cloud=false,!cloud)
 		if cloud:
-			text("Lien temporaire et code privé",725,327,25,W,I)
+			text("Une invitation privée à partager",725,327,25,W,I)
 			text("Au premier lancement, le jeu télécharge",725,366,19,W,R)
 			text("cloudflared depuis GitHub (56 Mo, Windows).",725,395,19,W,R)
 			text("Le jeu et le chat passent par Cloudflare.",725,436,19,FADE,R)
@@ -397,12 +416,13 @@ func connection():
 		else:text("Partage ton IP, le port UDP et le code.",725,333,20,W,R)
 	else:
 		text("Avec un lien Cloudflare, le port est ignoré.",102,589,18,W,R)
-		text("CLOUDFLARE   /   0.3.5",725,200,16,GOLD)
-		text("Utilise le lien du salon actif et son code.",725,248,20,W,R)
-		text("Le jeu télécharge cloudflared si nécessaire",725,294,18,FADE,R)
-		text("depuis GitHub (56 Mo, une seule fois).",725,321,18,FADE,R)
+		text("CLOUDFLARE   /   0.3.6",725,200,16,GOLD)
+		btn("COLLER ET REJOINDRE",725,220,425,paste_invite,true)
+		text("Copie l’invitation de ton ami. Le code est inclus.",725,311,18,W,R)
+		text("Le jeu télécharge cloudflared si nécessaire",725,351,18,FADE,R)
+		text("depuis GitHub (56 Mo, une seule fois).",725,378,18,FADE,R)
 		if game.join_error:
-			draw_multiline_string(B,Vector2(725,405),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,535,21,5,GOLD)
+			draw_multiline_string(B,Vector2(725,445),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,535,21,5,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
@@ -415,10 +435,10 @@ func lobby():
 	if net.hosting and net.web():
 		var tunnel=net.tunnel
 		if tunnel.link:
-			btn("COPIER LE LIEN",88,685,245,func():
-				DisplayServer.clipboard_set(tunnel.link)
-				game.notify("Lien copié. Envoie aussi le code privé."))
-			draw_multiline_string(R,Vector2(365,705),tunnel.link,HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
+			btn("COPIER L’INVITATION",88,685,282,func():
+				DisplayServer.clipboard_set(Invite.make(tunnel.link,game.code))
+				game.notify("Invitation copiée, code inclus. Partage-la en privé."))
+			draw_multiline_string(R,Vector2(395,705),"Lien privé · téléchargement et code inclus",HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
 		else:
 			text(tunnel.status,88,717,19,GOLD)
 			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.port))

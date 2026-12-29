@@ -124,7 +124,7 @@ func diagnosis() -> String:
 			return "Cloudflare refuse le lien. Demande le lien du salon actif."
 		if log_text.contains("timeout"):
 			return "Cloudflare ne répond pas. Vérifie la connexion."
-	return "Salon inaccessible. Vérifie le lien et la version 0.3.5 des deux jeux."
+	return "Salon inaccessible. Vérifie le lien et la version 0.3.6 des deux jeux."
 
 func stop() -> void:
 	if _request != null:

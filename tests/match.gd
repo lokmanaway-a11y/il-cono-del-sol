@@ -56,6 +56,9 @@ func go():
 			game.net.tls_options=TLSOptions.client(certificate)
 		if host:game.ui.cloud=true
 		else:game.ui.fields.address.text=OS.get_environment("ICS_WS")
+	if !host and OS.has_environment("ICS_CF_TEST"):
+		game.ui.fields.address.text=game.ui.Invite.make(game.ui.fields.address.text,"KASUMI")
+		game.ui.fields.code.text=""
 	game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
 	game.ui.edit_kit()
