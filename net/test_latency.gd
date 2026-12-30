@@ -6,6 +6,12 @@ const Wire := preload("res://net/wire.gd")
 const TICK_MS := 1000.0 / 60.0
 const FLIGHT_MS := 72.0
 const SPEED := 7.0
+# Version 0.3.13 mesurée sur les mêmes paquets v9 et la même horloge.
+# Les colonnes donnent l’âge médian, son P95, le P95 de l’erreur de vitesse et les images figées.
+const REFERENCE := {
+	30: [[115.9, 129.2, 1.75, 0], [124.2, 173.1, 7.0, 85]],
+	60: [[101.8, 110.8, 1.55, 0], [103.1, 114.5, 1.75, 0]],
+}
 # Retards variables dans une même trace, avec rafales TCP et arrivées ordonnées.
 const JITTER_MS := [0.0, 6.0, -5.0, 2.0, 12.0, -2.0, 4.0, -3.0, 43.0, -5.0, 7.0, 0.0]
 
@@ -23,7 +29,10 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_commandes()
 	_test_camera()
-	_test_rendu()
+	await _test_collisions()
+	for step in [2, 1]:
+		for burst in [false, true]:
+			_test_rendu(step, burst)
 	print("Latence — ", "OK" if failures == 0 else "ÉCHEC")
 	quit(int(failures > 0))
 
@@ -62,103 +71,176 @@ func _test_camera() -> void:
 	root.add_child(camera)
 	camera.setup(1, 0)
 	camera.receive(_state(0.0, false), 1, 0, 1000.0)
+	var right := Session.IDLE_INPUT.duplicate()
+	right.move = Vector2.RIGHT
+	for serial in range(1, 7):
+		camera.predict(TICK_MS / 1000.0, right, {}, serial)
 	camera.body.position = Vector3(0.84, 0.0, 0.0)
 	camera.body.velocity = Vector3.RIGHT * SPEED
 	var incoming := _state(33.333, false)
-	var original_pos: Vector3 = incoming.players[1].pos
-	var old_camera_error := camera.body.position.distance_to(original_pos)
 	camera.receive(incoming, 1, 0, 1033.333)
-	var camera_error: float = incoming.players[1].pos.distance_to(camera.body.position)
-	_expect(is_zero_approx(camera_error) and incoming.players[1].vel == camera.body.velocity,
-		"un instantané sans nouvel accusé conserve la pose prédite")
-	camera.history[1] = {"pos": Vector3(0.2, 0.0, 0.0), "vel": Vector3.RIGHT * SPEED}
+	_expect(incoming.players[1].pos == camera.body.position and camera.correction == Vector3.ZERO,
+		"un mouvement en transit reste prédit pendant que l’hôte est encore immobile")
+	camera.history[1] = {"pos": Vector3(0.2, 0.0, 0.0), "vel": Vector3.RIGHT * SPEED, "drive_since": 1}
 	var corrected := _state(66.667, false)
 	corrected.players[1].pos.x = 0.45
+	corrected.players[1].vel.x = SPEED
 	camera.receive(corrected, 1, 1, 1066.667)
 	_expect(is_equal_approx(camera.correction.x, 0.25), "la correction compare les positions au même accusé")
+	# Une partie de cette correction a déjà été appliquée aux états en attente.
 	camera.correction.x = 0.1
-	camera.receive(_state(100.0, false), 1, 1, 1100.0)
-	_expect(is_equal_approx(camera.correction.x, 0.1), "un accusé répété ne répète pas la correction")
-	var teleported := _state(133.333, false)
+	camera.history[3] = {"pos": Vector3(0.583333, 0.0, 0.0), "vel": Vector3.RIGHT * SPEED, "drive_since": 1}
+	var held_ack := _state(100.0, false)
+	held_ack.players[1].pos.x = 0.683333
+	held_ack.players[1].vel.x = SPEED
+	camera.receive(held_ack, 1, 1, 1100.0)
+	_expect(is_equal_approx(camera.correction.x, 0.1), "l’hôte peut avancer sous le même ordre sans doubler une correction")
+	var left := right.duplicate()
+	left.move = Vector2.LEFT
+	camera.predict(TICK_MS / 1000.0, left, {}, 7)
+	var pose_before := camera.body.position
+	var velocity_before := camera.body.velocity
+	var correction_before := camera.correction.x
+	var pushed := _state(166.667, false)
+	pushed.players[1].pos.x = 1.550002
+	pushed.players[1].vel.x = SPEED
+	camera.receive(pushed, 1, 1, 1166.667)
+	_expect(is_equal_approx(camera.correction.x, correction_before + 0.4) and camera.body.position == pose_before,
+		"un déplacement de l’hôte sous le même accusé s’ajoute à la correction sans décaler la caméra d’un coup")
+	var accepted := _state(200.0, false)
+	accepted.players[1].pos = camera.history[6].pos
+	accepted.players[1].vel = -velocity_before
+	camera.receive(accepted, 1, 6, 1200.0)
+	_expect(camera.body.velocity == velocity_before and camera.correction == Vector3.ZERO,
+		"un accusé ancien ne remplace pas la vitesse d’un changement de direction prédit")
+	var teleported := _state(233.333, false)
 	teleported.players[1].pos.x = 12.0
-	camera.receive(teleported, 1, 1, 1133.333)
+	camera.receive(teleported, 1, 6, 1233.333)
 	_expect(camera.body.position == teleported.players[1].pos and camera.correction == Vector3.ZERO,
 		"la téléportation de l’hôte s’applique sans glissement")
-	var held := _state(166.667, false)
+	var held := _state(266.667, false)
 	held.players[1].barrage_locked = true
 	held.players[1].pos.x = 12.0
-	camera.receive(held, 1, 1, 1166.667)
-	camera.predict(TICK_MS / 1000.0, Session.IDLE_INPUT, held.players[1], 2)
+	camera.receive(held, 1, 6, 1266.667)
+	camera.predict(TICK_MS / 1000.0, right, held.players[1], 8)
 	_expect(camera.body.barrage_locked and camera.body.position == held.players[1].pos and camera.history.is_empty(),
 		"l’immobilisation de l’hôte bloque la prédiction")
-	print("Recul à la réception d’un instantané sans accusé v8 %.2f m, v9 %.2f m" % [old_camera_error, camera_error])
 	camera.free()
 
-func _test_rendu() -> void:
+func _test_collisions() -> void:
+	var ground := _obstacle(Vector3(0.0, -0.5, 0.0), Vector3(12.0, 1.0, 12.0))
+	var wall := _obstacle(Vector3(0.8, 1.0, 0.0), Vector3(0.2, 2.0, 8.0))
 	var prediction := Prediction.new()
 	root.add_child(prediction)
 	prediction.setup(1, 0)
-	var v8 := _programme(3)
-	var v9 := _programme(2)
-	var old_frames: Array[Dictionary] = []
+	await physics_frame
+	await process_frame
+	var local := _state(0.0, false)
+	prediction.receive(local, 1, 0, 1000.0)
+	var pushed := _state(33.333, false)
+	pushed.players[1].pos.x = 1.0
+	prediction.receive(pushed, 1, 0, 1033.333)
+	_expect(prediction.correction.x > 0.99, "un déplacement de l’hôte se corrige même sans commande récente")
+	var max_x := 0.0
+	for serial in range(1, 36):
+		prediction.predict(TICK_MS / 1000.0, Session.IDLE_INPUT, local.players[1], serial)
+		max_x = maxf(max_x, prediction.body.position.x)
+	_expect(max_x > 0.20 and max_x <= 0.37 and is_zero_approx(prediction.correction.x),
+		"une correction locale s’arrête au mur et abandonne sa composante bloquée")
+	var start := _state(66.667)
+	start.players[2].pos.x = 0.066667
+	var end := _state(100.0)
+	end.players[2].pos.x = 0.3
+	prediction.receive(start, 1, 0, 1066.667)
+	prediction.receive(end, 1, 0, 1100.0)
+	var extrapolated: float = prediction.interpolate(end, 1, 1220.0).players[2].pos.x
+	_expect(extrapolated > 0.30 and extrapolated <= 0.39, "l’extrapolation d’un adversaire tient compte du mur")
+	var stopped := _state(133.333)
+	stopped.players[2].pos.x = 0.35
+	stopped.players[2].vel = Vector3.ZERO
+	prediction.receive(stopped, 1, 0, 1220.0)
+	var still: float = prediction.interpolate(stopped, 1, 1310.0).players[2].pos.x
+	_expect(is_equal_approx(still, 0.35), "un adversaire arrêté sur le dernier état ne continue pas d’avancer")
+	var jumped := _state(150.0)
+	jumped.players[2].pos.x = 5.0
+	prediction.receive(jumped, 1, 0, 1311.0)
+	_expect(is_equal_approx(prediction.interpolate(jumped, 1, 1312.0).players[2].pos.x, 5.0),
+		"la téléportation distante efface la trajectoire précédente")
+	prediction.free()
+	wall.free()
+	ground.free()
+
+func _obstacle(center: Vector3, size: Vector3) -> StaticBody3D:
+	var obstacle := StaticBody3D.new()
+	var bounds := BoxShape3D.new()
+	bounds.size = size
+	var shape := CollisionShape3D.new()
+	shape.shape = bounds
+	obstacle.add_child(shape)
+	obstacle.position = center
+	root.add_child(obstacle)
+	return obstacle
+
+func _test_rendu(step: int, burst: bool) -> void:
+	var prediction := Prediction.new()
+	root.add_child(prediction)
+	prediction.setup(1, 0)
+	var packets := _programme(step, burst)
 	var current := {}
-	var before: Array[float] = []
-	var after: Array[float] = []
-	var old_hold := 0
-	var new_hold := 0
-	var last_before := -INF
-	var last_after := -INF
-	for step in range(480 * 4):
-		var now := step * TICK_MS / 4.0
-		while not v8.is_empty() and v8[0].arrives <= now:
-			var delivered: Dictionary = v8.pop_front()
-			old_frames.append({"at": now, "x": delivered.stamp * SPEED / 1000.0})
-			while old_frames.size() > 2 and (old_frames[1].at < now - 100.0 or old_frames.size() > 10):
-				old_frames.pop_front()
-		while not v9.is_empty() and v9[0].arrives <= now:
-			var delivered: Dictionary = v9.pop_front()
-			current = _state(delivered.stamp)
-			prediction.receive(current, 1, 0, now)
-		if now < 1000.0:
+	var ages: Array[float] = []
+	var speed_errors: Array[float] = []
+	var held := 0
+	var reversed := 0
+	var last := -INF
+	var render_step := TICK_MS / 4.0
+	var last_serial := 0
+	for frame in range(480 * 4):
+		var now := frame * render_step
+		while not packets.is_empty() and packets[0].arrives <= now:
+			var delivery: Dictionary = packets.pop_front()
+			var bytes := Wire.snapshot(1, delivery.serial, _state(delivery.stamp))
+			bytes.append_array(Wire.personal({}))
+			var decoded := Wire.read_snapshot(bytes, 1, last_serial)
+			last_serial = decoded.serial
+			current = decoded.state
+			prediction.receive(current, 1, decoded.personal.ack, now)
+		if current.is_empty():
 			continue
-		var old_x := _rendu_v8(old_frames, now)
-		var new_x: float = prediction.interpolate(current, 1, now).players[2].pos.x
-		before.append(now - old_x * 1000.0 / SPEED)
-		after.append(now - new_x * 1000.0 / SPEED)
-		old_hold += int(is_equal_approx(last_before, old_x))
-		new_hold += int(is_equal_approx(last_after, new_x))
-		last_before = old_x
-		last_after = new_x
-	var old_p95 := _percentile(before, 0.95)
-	var new_p95 := _percentile(after, 0.95)
-	print("Âge du rendu distant, trajet simulé (médiane / P95) v8 %.1f / %.1f ms, v9 %.1f / %.1f ms" % [
-		_percentile(before, 0.5), old_p95, _percentile(after, 0.5), new_p95])
-	print("Échantillons figés sur mouvement continu v8 %d/%d, v9 %d/%d" % [old_hold, before.size(), new_hold, after.size()])
-	_expect(new_p95 <= old_p95 - 35.0, "gain d’au moins 35 ms au P95 du rendu distant sur la trace")
-	_expect(new_hold <= old_hold + 2, "la réduction du tampon conserve la fluidité sous gigue")
+		var x: float = prediction.interpolate(current, 1, now).players[2].pos.x
+		if now >= 1000.0:
+			var dx := x - last
+			ages.append(now - x * 1000.0 / SPEED)
+			speed_errors.append(absf(dx / (render_step * 0.001) - SPEED))
+			held += int(absf(dx) < 0.00001)
+			reversed += int(dx < -0.00001)
+		last = x
+	var hz := roundi(60.0 / step)
+	var reference: Array = REFERENCE[hz][int(burst)]
+	var median := _percentile(ages, 0.5)
+	var p95 := _percentile(ages, 0.95)
+	var speed_p95 := _percentile(speed_errors, 0.95)
+	print("Rendu v9 %d Hz, %s. Âge médian/P95 %.1f/%.1f → %.1f/%.1f ms, erreur vitesse P95 %.2f → %.2f m/s, figés %d → %d/%d, reculs %d" % [
+		hz, "gigue et perte" if burst else "gigue", reference[0], reference[1], median, p95,
+		reference[2], speed_p95, reference[3], held, ages.size(), reversed])
+	_expect(median < reference[0] - 5.0 and p95 < reference[1] - 5.0,
+		"le rendu gagne au moins 5 ms sur les deux mesures d’âge avec les mêmes paquets v9")
+	_expect(speed_p95 < reference[2] and held <= reference[3] and reversed == 0,
+		"le rendu sous gigue varie moins en vitesse, sans davantage d’arrêts ni reculs")
 	prediction.free()
 
-func _programme(step: int) -> Array[Dictionary]:
+func _programme(step: int, burst: bool) -> Array[Dictionary]:
 	var packets: Array[Dictionary] = []
 	var arrives := 0.0
 	for tick in range(0, 480, step):
+		if burst and (tick % 72 == 38 or tick % 72 == 40):
+			continue
 		var stamp := tick * TICK_MS
 		var jitter: float = JITTER_MS[(tick / 3) % JITTER_MS.size()]
+		if burst and tick % 72 >= 42 and tick % 72 <= 44:
+			jitter += 50.0
 		arrives = maxf(arrives, stamp + FLIGHT_MS + jitter)
-		packets.append({"stamp": stamp, "arrives": arrives})
+		packets.append({"stamp": stamp, "arrives": arrives, "serial": tick + 1})
 	return packets
-
-func _rendu_v8(frames: Array[Dictionary], now: float) -> float:
-	# Algorithme v8 sur la même horloge simulée, avant modification des arrivées et du tampon.
-	var target := now - 100.0
-	var first: Dictionary = frames[0]
-	var second: Dictionary = frames[1]
-	for index in range(1, frames.size()):
-		first = frames[index - 1]
-		second = frames[index]
-		if second.at >= target:
-			break
-	return lerpf(first.x, second.x, clampf((target - first.at) / maxf(1.0, second.at - first.at), 0.0, 1.0))
 
 func _state(stamp: float, remote := true) -> Dictionary:
 	var local := {"pos": Vector3.ZERO, "vel": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0,

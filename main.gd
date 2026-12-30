@@ -485,7 +485,7 @@ func _physics_process(dt):
 	snap.time=remaining
 	if !solo and net.bots and tick%4==0:
 		net.broadcast_enemies({-2:snap.players[-2],-3:snap.players[-3]})
-	if solo or tick%2!=0:receive(snap,sim.private_state(mine))
+	if solo:receive(snap,sim.private_state(mine))
 	else:
 		var individual={}
 		for id in net.roster:individual[id]=sim.private_state(id)

@@ -9,6 +9,7 @@ var packets=0
 var with_bots=OS.has_environment("ICS_BOTS")
 var blades=OS.has_environment("ICS_HIRAISHIN")
 var barrage=OS.has_environment("ICS_BARRAGE")
+var test_link=OS.get_environment("ICS_TEST_INVITATION")
 var full=OS.has_environment("ICS_FULL_MATCH")
 var folder=OS.get_environment("ICS_CAPTURES")
 func shot(stage):
@@ -22,7 +23,7 @@ func check(valid,msg):
 		printerr("ÉCHEC ",msg)
 		failed=true
 func wait_for(predicate,desc):
-	var limit=Time.get_ticks_msec()+(650000 if full and desc=="classement" else 45000 if desc=="salon" else 25000)
+	var limit=Time.get_ticks_msec()+(650000 if full and desc=="classement" else 135000 if desc=="salon" and host and test_link else 45000 if desc=="salon" else 25000)
 	while !predicate.call():
 		if Time.get_ticks_msec()>limit:
 			printerr("Délai dépassé ",desc," ",game.screen," ",game.toast," ",seen)
@@ -42,18 +43,41 @@ func go():
 	game.cfg.talk=!host
 	game.net.speech.connect(func(_id,_data):packets+=1)
 	game.ui.title_click(1 if host else 2)
+	game.net.direct_allowed=OS.has_environment("ICS_DIRECT") and not (host and OS.has_environment("ICS_GUEST_ONLY"))
 	game.ui.fields.nick.text="Hôte" if host else "Invité"
 	game.cfg.third=false
 	game.cfg.shadow=false
 	game.cfg.skin=0 if host or OS.has_environment("ICS_SAME_SKIN") else 1
 	if host:
-		game.ui.cloud=false
+		game.ui.cloud=not test_link.is_empty()
 	else:game.ui.fields.address.text=OS.get_environment("ICS_WS") if OS.has_environment("ICS_WS") else "127.0.0.1"
 	if host:
-		check(game.net.host(game.ui.fields.nick.text,game.cfg.skin,false,false),"ouverture locale")
+		if test_link.is_empty():
+			check(game.net.host(game.ui.fields.nick.text,game.cfg.skin,false,false),"ouverture locale")
+		else:
+			game.net.prepare_cloud()
+			game.ui.connect_room()
+			var opening=Time.get_ticks_msec()
+			var tunnel=game.net.tunnel
+			while not tunnel.link and not tunnel.failed and Time.get_ticks_msec()-opening<1510000:await process_frame
+			if not tunnel.link:
+				printerr("TEST CF ÉCHEC ",tunnel.status)
+				quit(3)
+				return
+			print("TEST CF WSS prêt en ",Time.get_ticks_msec()-opening," ms, DNS ",tunnel.dns_method)
+			var invite_file=FileAccess.open(test_link,FileAccess.WRITE)
+			invite_file.store_string(tunnel.link)
+			invite_file.close()
 	else:game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
-	print("LOBBY ",game.net.roster, " WS 127.0.0.1:7777")
+	print("LOBBY ",game.net.roster, " INVITATION WSS OK" if test_link else " WS 127.0.0.1:7777")
+	var remote=game.net.roster.keys().filter(func(id):return id!=game.net.mine)[0]
+	if OS.has_environment("ICS_REQUIRE_DIRECT"):
+		await wait_for(func():return game.net.using_direct(remote),"liaison directe")
+		print("DIRECT établi")
+	elif OS.has_environment("ICS_GUEST_ONLY"):
+		await create_timer(.5).timeout
+		check(game.net._paths.is_empty(),"aucune négociation unilatérale")
 	await shot("lobby")
 	game.ui.edit_kit()
 	game.cfg.pact=0 if host else 1
@@ -72,9 +96,13 @@ func go():
 		game.net.bots=with_bots
 		check(game.net.launch(),"lancement")
 		check(game.remaining>360.,"préparation")
+		if OS.has_environment("ICS_FALLBACK"):
+			await wait_for(func():return game.net._paths[remote].received>=5,"commandes directes")
+			game.net._paths[remote].close()
+			print("DIRECT interruption en cours de jeu")
 		await wait_for(func():return game.remaining<=360.,"départ")
 		print("START seed=",game.net.match_seed," spawn=",game.points[0])
-		if not full:game.remaining=6.5
+		if not full:game.remaining=9.0 if test_link else 6.5
 		var attacker
 		for id in game.sim.players:
 			if id>1:attacker=game.sim.players[id]
@@ -107,7 +135,8 @@ func go():
 		await wait_for(func():return game.playing and !game.state.is_empty(),"synchronisation")
 		print("START seed=",game.net.match_seed," spawn=",game.points[0])
 		check(game.net.kits.is_empty() and game.net.pacts.is_empty(),"secrets")
-		check(game.state.props.size()==game.arena.City.PROPS.size() and game.state.players.size()>=2,"instantané")
+		await wait_for(func():return game.state.props.size()==game.arena.City.PROPS.size(),"objets complets")
+		check(game.state.players.size()>=2,"instantané")
 		await wait_for(func():return game.remaining<=(360. if full else 10.),"début")
 		await wait_for(func():return game.arena.city.shutters.masks[0]!=0,"réplication de la brèche")
 		if with_bots:
@@ -178,7 +207,7 @@ func go():
 	if blades:
 		check("shot" in seen and "impact" in seen and "cast" in seen, "lancer, ancrage et échange transmis")
 		if host:check(game.personal.kunai==0 and not game.personal.marked, "inventaire de l’hôte isolé")
-	# La notification de KO peut précéder le paquet de positions transmis à 30 Hz.
+	# La notification de KO peut précéder le paquet de positions transmis à 60 Hz.
 	await wait_for(func():return game.state.players[1].respawn>0,"mort")
 	if barrage:check(not game.state.players[1].barrage_locked,"libération au KO")
 	if audio:
@@ -190,7 +219,13 @@ func go():
 		check(game.personal.cd[17 if barrage else (0 if brawl else 1)]>0.,"recharge")
 		if brawl:check(game.damage_numbers[0][1]=="Coup de poing","affichage de la cause")
 		check(game.state.players[game.mine].kills==1,"élimination créditée")
-	print("KILL ",game.state.players[1].deaths," t=",game.remaining," RTT ",game.net.ping_ms," ms")
+	var route=game.net._paths.get(remote)
+	var direct=game.net.using_direct(remote)
+	if route:print("TRANSPORT ",route.rtc.is_open()," direct ",route.rtt," ms WS ",route.ws_rtt," ms, confirmations ",route._samples," dernière ",Time.get_ticks_msec()-route._last_ack," ms")
+	print("KILL ",game.state.players[1].deaths," t=",game.remaining," RTT ",game.net.ping_ms," ms direct=",direct," paquets directs envoyés/reçus ",route.sent if route else 0,"/",route.received if route else 0," WS=",roundi(game.net._ping_ms))
+	if OS.has_environment("ICS_REQUIRE_DIRECT"):
+		check(route and route.sent>0 and route.received>0,"échanges directs réels")
+		check(direct!=OS.has_environment("ICS_FALLBACK"),"chemin attendu après fermeture éventuelle")
 	await shot("kill")
 	await wait_for(func():return game.state.players[1].hp==100.,"réapparition")
 	print("RESPAWN ",game.state.players[1].hp," t=",game.remaining)
@@ -206,13 +241,13 @@ func go():
 	print("RESULTS ",game.scores)
 	check(game.scores[1].deaths==1 and game.scores.size()==(4 if with_bots else 2),"score")
 	if host:
-		await create_timer(2. if full else .5).timeout
+		await create_timer(2. if full else (1.2 if test_link else .5)).timeout
 		game.net.rematch()
 	await wait_for(func():return game.screen=="lobby","rejouer")
 	await shot("return")
 	print("LOBBY RETURN ",game.net.roster)
 	check(!game.net.roster[game.net.mine].ready,"remise à zéro")
-	await create_timer(.35 if host else .12).timeout
+	await create_timer(1.2 if host else .3).timeout
 	game.leave()
 	# Laisser au mixeur le temps de relâcher la piste en boucle avant la fermeture.
 	game.ui.music.stop()

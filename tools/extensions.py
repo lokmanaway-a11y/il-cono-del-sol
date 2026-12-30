@@ -7,6 +7,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 PACKAGES = {
+    'webrtc_native': ('godotengine/webrtc-native/releases/download/1.2.2-stable/godot-extension-webrtc_native.zip',
+                      '98e9446921740d995bd9ca1be48798dc3c2ceed51e044a25ce18b3cff11f56e5'),
     'Terrain3D': ('TokisanGames/Terrain3D/releases/download/v1.1.0-stable/Terrain3D_v1.1.0-stable.zip',
                   '51b78bc758f5759cbc8eaaab14e5cf4e8661717e265fdd760f5abf945f15b243'),
     'godot_voxel': ('Zylann/godot_voxel/releases/download/v1.7x/GodotVoxelExtension.zip',
@@ -29,9 +31,10 @@ for package, (url, digest) in PACKAGES.items():
                 path='addons/effekseer/LICENSE.txt'
             if not path or '..' in Path(path).parts:
                 continue
-            if '/bin/' in path and not (path.endswith(('.dll','.so')) and 'x86_64' in path and ('linux' in path or 'windows' in path)):
+            library = '/bin/' in path or (package == 'webrtc_native' and '/lib/' in path)
+            if library and not (path.endswith(('.dll','.so')) and 'x86_64' in path and ('linux' in path or 'windows' in path)):
                 continue
-            if '/bin/' not in path and not (path.endswith(('EffekseerSound.gd','.gdextension','.gdextension.uid','.svg','.png')) or 'license' in path.lower()):
+            if not library and not (path.endswith(('EffekseerSound.gd','.gdextension','.gdextension.uid','.svg','.png')) or 'license' in path.lower()):
                 continue
             dest = root / path
             dest.parent.mkdir(parents=True,exist_ok=True)

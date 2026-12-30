@@ -47,8 +47,21 @@ var roster := {}
 var kits := {}
 var pacts := {}
 var phase := "idle"
+const FastPath := preload("res://net/fast_path.gd")
+var direct_allowed := false
+var _paths := {}
+var _recent: Array[PackedByteArray] = []
+var _stream := preload("res://net/state_stream.gd").new()
+var _fx_serial := 0
+var _pending_fx := {}
 var ping_ms: int:
-	get: return 0 if hosting else roundi(_ping_ms)
+	get:
+		if hosting: return 0
+		if using_direct(SERVER): return roundi(_paths[SERVER].rtt)
+		return roundi(_ping_ms)
+
+func using_direct(id: int) -> bool:
+	return _paths.has(id) and _paths[id].active
 
 var _peer: WebSocketMultiplayerPeer
 var _standby: WebSocketMultiplayerPeer
@@ -133,6 +146,7 @@ func stop_preparation() -> void:
 		_standby = null
 
 func _exit_tree() -> void:
+	_close_paths()
 	stop_preparation()
 	if _peer != null:
 		_peer.close()
@@ -383,7 +397,7 @@ func broadcast(state: Dictionary, privates: Dictionary) -> void:
 	for id in state.players:
 		if id < 0:
 			public_state.players.erase(id)
-	var base := Wire.snapshot(_epoch, _state_serial, public_state)
+	var base := _stream.encode(_epoch, _state_serial, public_state)
 	if not base.is_empty():
 		for id: int in roster:
 			if id == mine:
@@ -407,7 +421,14 @@ func send_fx(event: Dictionary) -> void:
 		elif roster.has(source):
 			_send(source, packet, CHANNEL_CONTROL)
 		return
-	_send_all(packet, CHANNEL_CONTROL)
+	# Les effets publics sont aussi envoyés en fiable. Le premier exemplaire
+	# suffit et les numéros permettent de reconstituer les rafales dans l'ordre.
+	_fx_serial += 1
+	var ordered := Wire.probe(Wire.ORDERED_FX, _fx_serial)
+	ordered.append_array(packet)
+	for path: FastPath in _paths.values():
+		path.send(ordered)
+	_send_all(ordered, CHANNEL_CONTROL)
 	effect.emit(event)
 
 func send_voice(bytes: PackedByteArray) -> void:
@@ -426,9 +447,11 @@ func _physics_process(_delta: float) -> void:
 	# avant la simulation pour que la réception ne dépende pas de sa cadence.
 	if _peer != null and phase == "game":
 		multiplayer.poll()
+		_poll_paths()
 
 func _process(_delta: float) -> void:
 	if _standby != null:_standby.poll()
+	_poll_paths()
 	var now := Time.get_ticks_msec()
 	if not _lost.is_empty():
 		_lose_connection(_lost)
@@ -489,6 +512,10 @@ func _disconnect(id: int) -> void:
 	_peer_disconnected(id)
 
 func _peer_connected(id: int) -> void:
+	if _peer != null:
+		var socket := _peer.get_peer(id)
+		if socket != null and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			socket.set_no_delay(true)
 	if hosting:
 		if _pending.size() + roster.size() + _rejected.size() >= TRANSPORT_LIMIT + 1:
 			_disconnect.call_deferred(id)
@@ -500,6 +527,9 @@ func _peer_connected(id: int) -> void:
 		_control_to(SERVER, _hello)
 
 func _peer_disconnected(id: int) -> void:
+	if _paths.has(id):
+		_paths[id].close()
+		_paths.erase(id)
 	_heard.erase(id)
 	_pending.erase(id)
 	_rejected.erase(id)
@@ -514,6 +544,7 @@ func _peer_disconnected(id: int) -> void:
 	_roster_dirty = true
 
 func _reset() -> void:
+	_close_paths()
 	tunnel.stop()
 	cloud_room = false
 	bots = false
@@ -544,6 +575,10 @@ func _reset() -> void:
 	_clear_match()
 
 func _clear_match() -> void:
+	_stream.clear()
+	_recent.clear()
+	_fx_serial = 0
+	_pending_fx.clear()
 	_send_ticks = EMPTY_TICKS.duplicate()
 	_previous_input.clear()
 	_punch_down = false
@@ -563,6 +598,22 @@ func _send(id: int, bytes: PackedByteArray, channel: int) -> void:
 	var socket := _peer.get_peer(id)
 	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
+	if channel == CHANNEL_STATE and using_direct(id):
+		var live := bytes
+		if not hosting and bytes[0] == Wire.INPUT:
+			# Retrouver la visée exacte du front si un des deux datagrammes
+			# précédents manque. Les répétitions ne rejouent jamais un coup.
+			live = PackedByteArray([Wire.RECENT_INPUT])
+			for previous in _recent:
+				live.append_array(previous)
+			live.append_array(bytes)
+			_recent.push_back(bytes)
+			if _recent.size() > 2:
+				_recent.pop_front()
+		if _paths[id].send_state(live):
+			return
+	elif not hosting and channel == CHANNEL_STATE:
+		_recent.clear()
 	if channel != CHANNEL_CONTROL:
 		var limit := VOICE_BACKLOG_LIMIT if channel == CHANNEL_VOICE else STATE_BACKLOG_LIMIT
 		if socket.get_current_outbound_buffered_amount() >= limit:
@@ -595,6 +646,14 @@ func _control_all(values: Array) -> void:
 
 func _receive(source: int, packet: PackedByteArray) -> void:
 	var kind := int(packet[0])
+	if kind == Wire.SIGNALING:
+		if direct_allowed and _heard.has(source) and _allow(source, kind, Vector2(0, 24)):
+			_signal_route(source, Wire.read_control(packet))
+		return
+	if kind in [Wire.CHECK, Wire.ACK]:
+		if _paths.has(source):
+			_paths[source].probe(packet, false)
+		return
 	if kind in [Wire.PING, Wire.PONG]:
 		_receive_probe(source, kind, packet)
 		return
@@ -708,6 +767,8 @@ func _receive_host_control(values: Array) -> void:
 				_join_address = ""
 				phase = "lobby"
 				_replace_roster(list)
+				if direct_allowed:
+					_negotiate(SERVER, "request")
 		"reject":
 			if phase == "idle" and values.size() == 2 and values[1] is String:
 				_lost = values[1].left(160)
@@ -746,7 +807,7 @@ func _receive_host_control(values: Array) -> void:
 
 func _receive_host_game(kind: int, packet: PackedByteArray) -> void:
 	if kind == Wire.SNAPSHOT:
-		var parsed := Wire.read_snapshot(packet, _epoch, _state_serial)
+		var parsed := _stream.decode(packet, _epoch, _state_serial)
 		if parsed.is_empty():
 			return
 		_state_serial = parsed.serial
@@ -766,6 +827,8 @@ func _receive_host_game(kind: int, packet: PackedByteArray) -> void:
 				return
 		_bot_serial = parsed.serial
 		_enemies = parsed.state.players
+	elif kind == Wire.ORDERED_FX:
+		_receive_effect(packet)
 	elif kind == Wire.EFFECT:
 		var event := Wire.read_effect(packet, _epoch)
 		if not event.is_empty() and (event.kind != "deny" or event.id == mine):
@@ -774,6 +837,71 @@ func _receive_host_game(kind: int, packet: PackedByteArray) -> void:
 		var voice := Wire.read_voice(packet, _epoch)
 		if not voice.is_empty() and voice.id != mine and roster.has(voice.id):
 			speech.emit(voice.id, voice.bytes)
+
+func _receive_effect(packet: PackedByteArray) -> void:
+	if packet.size() < 5 + Wire.FX_HEADER or packet[5] != Wire.EFFECT:
+		return
+	var number := packet.decode_u32(1)
+	if number <= _fx_serial or number > _fx_serial + 128 or _pending_fx.has(number):
+		return
+	var event := Wire.read_effect(packet.slice(5), _epoch)
+	if event.is_empty() or event.kind == "deny":
+		return
+	_pending_fx[number] = event
+	while _pending_fx.has(_fx_serial + 1):
+		_fx_serial += 1
+		var next: Dictionary = _pending_fx[_fx_serial]
+		_pending_fx.erase(_fx_serial)
+		effect.emit(next)
+
+func _poll_paths() -> void:
+	if _paths.is_empty():
+		return
+	for path: FastPath in _paths.values():
+		path.poll()
+
+func _close_paths() -> void:
+	for path: FastPath in _paths.values():
+		path.close()
+	_paths.clear()
+
+func _negotiate(id: int, step: String) -> void:
+	var request := Wire.control([step])
+	request[0] = Wire.SIGNALING
+	_send(id, request, CHANNEL_CONTROL)
+
+func _signal_route(id: int, payload: Array) -> void:
+	if _paths.has(id):
+		_paths[id].rtc.accept(payload)
+		return
+	if payload != (["request"] if hosting else ["begin"]):
+		return
+	if hosting:
+		_negotiate(id, "begin")
+	var path := FastPath.new()
+	_paths[id] = path
+	path.relay.connect(_relay_packet.bind(id))
+	path.live.connect(_live_packet.bind(id))
+	path.start(hosting, cloud_room)
+
+func _relay_packet(packet: PackedByteArray, id: int) -> void:
+	_send(id, packet, CHANNEL_CONTROL)
+
+func _live_packet(packet: PackedByteArray, id: int) -> void:
+	# La liaison est liée à l'identité du RPC de négociation. Aucun message
+	# de salon, de voix ou de résultat n'est accepté sur ce canal.
+	if phase != "game" or not _heard.has(id) or packet.is_empty():
+		return
+	if hosting:
+		if packet[0] != Wire.RECENT_INPUT or packet.size() - 1 not in [33, 66, 99]:
+			return
+		if not _allow(id, Wire.RECENT_INPUT, INPUT_BUDGET):
+			return
+		for i in range(1, packet.size(), Wire.INPUT_SIZE):
+			if packet[i] == Wire.INPUT and packet.decode_u32(i + 5) > int(_inputs.get(id, {}).get("ticks", EMPTY_TICKS).serial):
+				_receive(id, packet.slice(i, i + Wire.INPUT_SIZE))
+	elif id == SERVER and packet[0] in [Wire.SNAPSHOT, Wire.ENEMIES, Wire.ORDERED_FX]:
+		_receive_host_game(packet[0], packet)
 
 func _validated_input(data: Dictionary) -> Dictionary:
 	var move: Variant = data.get("move")

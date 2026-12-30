@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 9
+const VERSION := 10
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -11,6 +11,11 @@ const VOICE := 5
 const ENEMIES := 6
 const PING := 7
 const PONG := 8
+const SIGNALING := 9
+const CHECK := 10
+const ACK := 11
+const RECENT_INPUT := 12
+const ORDERED_FX := 13
 const INPUT_SIZE := 33
 const PROBE_SIZE := 5
 const VOICE_LIMIT := 1100

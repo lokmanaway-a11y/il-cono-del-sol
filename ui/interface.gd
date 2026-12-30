@@ -436,8 +436,13 @@ func connection():
 		text("LIEN CLOUDFLARE, NOM DU TUNNEL OU IP LOCALE",102,310,16,GOLD)
 		btn("COLLER ET REJOINDRE",725,324,425,paste_invite,true)
 		text("Utilise le lien transmis par l’hôte.",725,286,19,W,R)
+	var direct=game.net.direct_allowed
+	btn("LIAISON DIRECTE    /    "+("AUTO" if direct else "NON"),102,450,513,func():game.net.direct_allowed=!game.net.direct_allowed,direct,55)
+	text("RÉDUIRE LA LATENCE",725,440,17,GOLD,I)
+	var note="Entre amis de confiance. Si les deux activent Auto, l’hôte et l’invité échangent leurs adresses IP. Le jeu choisit la liaison la plus rapide."
+	draw_multiline_string(R,Vector2(725,469),note,HORIZONTAL_ALIGNMENT_LEFT,515,17,4,W)
 	if game.join_error:
-		draw_multiline_string(B,Vector2(102,460),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,850,21,4,GOLD)
+		draw_multiline_string(B,Vector2(102,564),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,1150,20,3,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
@@ -445,7 +450,7 @@ func lobby():
 	var net=game.net
 	if !net.roster.has(net.mine):return
 	header("SALON PRIVÉ","KASUMI    /    6 MIN    /    %d SUR 8"%net.roster.size())
-	text("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL",88,189,23,GOLD,I)
+	text("LIAISON DIRECTE" if net.using_direct(1) else ("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL"),88,189,23,GOLD,I)
 	if net.hosting and net.cloud_room:
 		var tunnel=net.tunnel
 		if tunnel.link:
@@ -474,6 +479,7 @@ func lobby():
 		slash(96,y+7,7,33,tone,7.)
 		text(d.nick+("  ·  HÔTE" if id==1 else ""),130,y+30,19,W,B,305)
 		text(Actor.Rig56.NAMES[model].to_upper(),464,y+30,17,tone,I)
+		if net.hosting and net.using_direct(id):right("DIRECT",628,y+29,13,Color("79f6ca"))
 		if d.ready:check_mark(665,y+23,Color("79f6ca"))
 		right("PRÊT" if d.ready else "EN ATTENTE",757,y+30,17,Color("79f6ca") if d.ready else FADE)
 		y+=53
@@ -758,7 +764,8 @@ func hud():
 	text("KASUMI    /    "+("ENTRAÎNEMENT" if game.solo else "MÊLÉE"),55,51,15,W)
 	if !game.solo and !game.net.hosting and game.net.ping_ms>=0:
 		var ms=game.net.ping_ms
-		text("%d ms"%ms,315,51,14,W if ms<115 else GOLD)
+		var transport="DIRECT" if game.net.using_direct(1) else ("CLOUDFLARE" if game.net.cloud_room else "LOCAL")
+		text("%s    %d ms"%[transport,ms],307,51,14,W if ms<115 else GOLD)
 	for j in game.feed.size():
 		var line=game.feed[j]
 		if now<line[1]:
