@@ -4,7 +4,7 @@ const Dns = preload("res://net/tunnel_dns.gd")
 const NAMESERVER := "kevin.ns.cloudflare.com"
 const POLL_INTERVAL := 500
 const DNS_INTERVAL := 2000
-const STARTUP_TIMEOUT := 75000
+const STARTUP_TIMEOUT := 205000
 const WATCH_TIMEOUT := 5000
 const PENDING := "Lien bientôt prêt…"
 static var _link_pattern := RegEx.create_from_string(
@@ -141,9 +141,9 @@ func _process(_delta: float) -> void:
 		return
 	if _host.is_empty() and FileAccess.file_exists(_log):
 		_host = _find_host(FileAccess.get_file_as_string(_log))
-		_next_https = now + 10000
+		_next_https = now + 24000
 		if _host:
-			print("DNS et nom trouvé")
+			print("DNS et nom trouvé, segments ",_host.split("-").size())
 	if _host.is_empty():
 		return
 	if dns_method.is_empty():
