@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 9
+const VERSION := 10
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -11,6 +11,12 @@ const VOICE := 5
 const ENEMIES := 6
 const PING := 7
 const PONG := 8
+const SIGNALING := 9
+const CHECK := 10
+const ACK := 11
+const RECENT_INPUT := 12
+const ORDERED_FX := 13
+const COMPACT := 14
 const INPUT_SIZE := 33
 const PROBE_SIZE := 5
 const VOICE_LIMIT := 1100
@@ -28,7 +34,7 @@ const MAX_PROPS := 32
 const MAX_CLONES := 32
 const RETRY_TICKS := 10
 const STATUS_TIMERS := ["respawn", "stun", "anchor", "silence", "reflect", "inv", "shield", "pin", "rewind"]
-const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny", "shot", "impact", "miss"]
+const FX_KINDS := ["cast", "hit", "kill", "punch", "warn", "deny", "shot", "impact", "miss", "focus"]
 
 static func control(values: Array) -> PackedByteArray:
 	var packet := PackedByteArray([CONTROL])
@@ -252,7 +258,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
 	var kind := FX_KINDS.find(event.get("kind", ""))
 	var spell: int = event.get("spell", -1)
-	if kind == -1 or spell < -1 or spell > Spells.BARRAGE:
+	if kind == -1 or spell < -1 or spell > Spells.RIKA:
 		return PackedByteArray()
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(EFFECT)
@@ -287,7 +293,7 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
 
-	if event.spell < -1 or event.spell > Spells.BARRAGE or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+	if event.spell < -1 or event.spell > Spells.RIKA or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
 		return {}
 	return event
 

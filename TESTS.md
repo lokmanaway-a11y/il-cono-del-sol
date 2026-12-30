@@ -1,3 +1,12 @@
+# Vérifications de la préversion 0.3.14
+
+[Mesures, conditions et captures](preuves/0314/README.md) · [Résultats de 59 contrôles](preuves/0314/verification.txt) · [Duel Internet sur deux machines Linux](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52679544109)
+
+- En une rafale, Rika frappe A, B puis A, même si les deux adversaires restent à portée. Le test de simulation et deux duels locaux sur WebSocket et WebRTC confirment l’ordre. Le geste, les griffes et le cycle complet ont été vérifiés dans la scène de production.
+- Sur la trace simulée avec gigue, l’âge médian de la position adverse affichée passe de 115,9 à 88,6 ms. En ligne, le duel de contrôle du protocole v10 est passé par Cloudflare avec 107 ms au KO. WebRTC direct n’a fonctionné que dans les tests locaux.
+- Deux voix de synthèse déclenchent « Rika à moi » via le micro virtuel. À vérifier avec des voix humaines. Quelques tests accélérés signalent un objet encore en mémoire à la fermeture.
+- Le PCK a été testé en OpenGL sur Linux. Le test de 460 images (tests/show_rika.gd) exige --fixed-fps 60. Un essai à 75 images par seconde s’arrêtait trop tôt. Relancé avec les bibliothèques Linux du projet et la cadence prévue, il a validé les 18 contacts, la disparition et le nettoyage. La version Windows exige toutes les DLL du ZIP, dont la nouvelle extension WebRTC. Aucun essai de partie complète sur deux PC Windows physiques.
+
 # Vérifications de la préversion 0.3.13
 
 [Protocole, enregistrements et méthode](preuves/0313/README.md) · [Détail des 47 exécutions](preuves/0313/verification.txt)

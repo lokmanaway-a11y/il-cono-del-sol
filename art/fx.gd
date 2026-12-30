@@ -3,10 +3,26 @@ const G=preload("res://art/geometry.gd")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
 const BANK=preload("res://art/reserve.res")
+const COMBAT_BUS := &"Combat"
+const AMBIENT_VOICE_LIMIT := 15
+const VOICE_LIMIT := 22
+const CUE_PRIORITY := {"rika_bague": 2, "rika_eveil": 3, "rika_griffe": 1, "rika_impact": 3,
+	"poing_charge": 3, "sort_impact": 2, "parkour_propulsion": 0, "cloth_belt": 0}
+const CUE_INTERVAL_MS := {"sort_impact": 50, "poing_charge": 30, "rika_griffe": 32, "rika_impact": 35}
 var rng=RandomNumberGenerator.new()
+var voices: Dictionary = {}
+var recent_cues: Dictionary = {}
 
 func _ready():
 	rng.seed=12135
+	if AudioServer.get_bus_index(COMBAT_BUS) < 0:
+		AudioServer.add_bus()
+		var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, COMBAT_BUS)
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -4.5
+		limiter.release = 0.06
+		AudioServer.add_bus_effect(index, limiter)
 
 func sound(id):
 	return BANK.voices[id]
@@ -40,9 +56,17 @@ func synthesize(id):
 const LAYERS=["phase_jump_4","zap_1","space_trash_1","phase_jump_1","phaser_down_3","low_down","phaser_up_2","metal_latch","phaser_down_1","draw_knife_2","power_up_5","power_up_9","space_trash_4","zap_2","bong_001","knife_slice","chop","book_close","metal_click"]
 const STEPS=["footstep_0","footstep_1","footstep_3","footstep_5","footstep_8"]
 var clips={}
-func cue(p,name_id:String,vol:float,pitch:=1.):
-	if not clips.has(name_id):clips[name_id]=load("res://art/audio/"+name_id+".ogg")
-	emit_at(p,clips[name_id],vol,pitch)
+func cue(p: Vector3, name_id: String, vol: float, pitch := 1.0):
+	if CUE_INTERVAL_MS.has(name_id):
+		var now := Time.get_ticks_msec()
+		var previous: Dictionary = recent_cues.get(name_id, {})
+		if not previous.is_empty() and now - previous.at < CUE_INTERVAL_MS[name_id] and p.distance_squared_to(previous.position) < 0.64:
+			return
+		recent_cues[name_id] = {"at": now, "position": p}
+	if not clips.has(name_id):
+		clips[name_id] = load("res://art/audio/" + name_id + ".ogg")
+	var priority: int = CUE_PRIORITY.get(name_id, 0 if name_id in STEPS else 1)
+	emit_at(p, clips[name_id], vol, pitch, .06, 8.0, priority)
 
 func play_at(p,id,vol=0.):
 	if id==0:
@@ -60,17 +84,43 @@ func play_at(p,id,vol=0.):
 	cue(p,LAYERS[id],vol-7.,.74 if id in [2,5,11,12,13,16,17] else 1.)
 	emit_at(p,sound(id),vol-4.,1.)
 
-func emit_at(p,stream,vol,pitch,variation:=.06,unit_size:=8.):
-	var player=AudioStreamPlayer3D.new()
+func emit_at(p: Vector3, stream: AudioStream, vol: float, pitch: float, variation := .06, unit_size := 8.0, priority := 1):
+	if stream == null:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and (global_transform * p).distance_squared_to(camera.global_position) > 42.0 ** 2:
+		return
+	priority = maxi(priority, 2 if unit_size >= 12.0 else 0)
+	if priority == 0 and voices.size() >= AMBIENT_VOICE_LIMIT:
+		return
+	if voices.size() >= VOICE_LIMIT:
+		var replaced: AudioStreamPlayer3D
+		var lowest := priority
+		for playing: AudioStreamPlayer3D in voices:
+			if voices[playing] < lowest:
+				replaced = playing
+				lowest = voices[playing]
+		if replaced == null:
+			return
+		_release_sound(replaced)
+	var player := AudioStreamPlayer3D.new()
+	player.bus = COMBAT_BUS
 	add_child(player)
 	player.position=p
 	player.stream=stream
 	player.volume_db=vol
+	player.max_db = -3.0
 	player.max_distance=42
 	player.unit_size=unit_size
 	player.pitch_scale=pitch*randf_range(1.-variation,1.+variation)
-	player.finished.connect(player.queue_free)
+	voices[player] = priority
+	player.finished.connect(_release_sound.bind(player))
 	player.play()
+
+func _release_sound(player: AudioStreamPlayer3D) -> void:
+	voices.erase(player)
+	player.stop()
+	player.queue_free()
 
 static var hoop:TorusMesh
 static func make_hoop():
@@ -244,16 +294,21 @@ func effect(e):
 			ring(p,.44,col,axis,.19)
 		"hit":
 			if e.value>0:
-				play_at(p,16,-1 if e.spell==-1 else -4)
 				burst(p,col,17,.92)
 				if e.msg=="Coup de poing":
 					var contact=p+Vector3.UP*.33
 					ring(contact,.65,col,axis,.105)
 					ring(contact,.88,Color("ff6336"),axis,.16,0,.026)
-					cue(contact,"book_close",-5.,.66 if e.value>=26. else 1.04)
+					if e.value >= 26.0:
+						cue(contact, "poing_charge", -4.5)
+					else:
+						play_at(p, 16, -6.0)
+						cue(contact, "book_close", -9.0, 1.04)
+				elif e.spell not in [13, 15]:
+					cue(p, "sort_impact", -9.0 if e.spell >= 0 else -12.0)
 			else:burst(p,Color("92bfff"),7,.45)
 		"punch":
-			play_at(e.a,15,-5)
+			play_at(e.a,15,-9.0 if e.value >= .62 else -5.0)
 			if e.value>=.62:Efx.shockwave(self,p,axis,.6+e.value*.44,Color("ffc169"))
 		"kill":
 			play_at(p,17)
@@ -284,7 +339,7 @@ func effect(e):
 				# coïncide avec l’expulsion à 1,22 s, sans variation de hauteur.
 				emit_at(p,preload("res://art/audio/sphere_infini.ogg"),0.,1.,0.,14.)
 			elif e.kind=="cast":play_at(e.a,id)
-			else:play_at(p,id,-8)
+			else:cue(p, "sort_impact", -9.0 if e.target != 0 else -13.0)
 			burst(p,col,22 if id<12 else 50,1.15 if id<12 else 4.2,id in [0,4,11,13])
 			match id:
 				0,3,4:

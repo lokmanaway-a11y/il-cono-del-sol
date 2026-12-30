@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Référence v9 et rendu v10 à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 101.5/107.7 ms, erreur vitesse P95 1.75 → 0.73 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 107.6/144.2 ms, erreur vitesse P95 7.00 → 1.54 m/s, figés 85 → 13/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 88.6/96.9 ms, erreur vitesse P95 1.55 → 0.97 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 93.4/102.2 ms, erreur vitesse P95 1.75 → 1.04 m/s, figés 0 → 0/1680, reculs 0
+Latence — OK

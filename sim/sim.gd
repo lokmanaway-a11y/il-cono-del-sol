@@ -198,6 +198,7 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.barrage_locked = false
 	combat.drop_kunai(target.id)
 	combat.cancel_barrage(target.id)
+	combat.cancel_rika(target.id)
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1

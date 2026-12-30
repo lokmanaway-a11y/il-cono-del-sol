@@ -73,7 +73,7 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE] if i<4 else range(12,16)):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE] if i<4 else range(12,16)+[S.RIKA]):seen.append(spells[i])
 			if seen.size()==5:kit=seen
 	cfg.pact=clampi(cfg.pact,0,3)
 	if cfg.skin not in Session.SKINS:cfg.skin=0
@@ -219,6 +219,7 @@ func begin(training):
 	match_dyes.clear()
 	if !solo:
 		for id in net.roster:match_dyes[id]=lobby_dye(id,skin_of(id))
+	preparation.finish_map()
 	arena=Arena.new()
 	add_child(arena)
 	arena.setup(self)
@@ -306,11 +307,17 @@ func event(e):
 			if e.id==mine:combat_line(spell+"   /   "+e.msg,Interface.GOLD)
 		"warn":notify(nick(e.id)+"   /   "+spell.to_upper())
 		"shot":
-			if e.id==mine:combat_line(spell+"   /   En vol",color,800)
+			if e.id==mine:combat_line("Rika   /   6 s" if e.spell==S.RIKA else spell+"   /   En vol",color,800)
 		"cast","impact":
 			if e.id!=mine or e.spell<0:return
 			if e.spell==S.BARRAGE:
 				if e.kind=="cast":series.clear()
+				return
+			if e.spell==S.RIKA:
+				if e.kind=="cast":combat_line("Rika   /   Invocation",color,650)
+				elif e.target!=0:
+					focus_id=e.target
+					focus_end=now+1000
 				return
 			if e.spell==16 and e.kind=="impact":
 				if e.msg=="Planté":combat_line("Kunai planté",color,650)
@@ -485,7 +492,7 @@ func _physics_process(dt):
 	snap.time=remaining
 	if !solo and net.bots and tick%4==0:
 		net.broadcast_enemies({-2:snap.players[-2],-3:snap.players[-3]})
-	if solo or tick%2!=0:receive(snap,sim.private_state(mine))
+	if solo:receive(snap,sim.private_state(mine))
 	else:
 		var individual={}
 		for id in net.roster:individual[id]=sim.private_state(id)

@@ -5,6 +5,11 @@ const FX=preload("res://art/fx.gd")
 const G=preload("res://art/geometry.gd")
 const Barrage=preload("res://art/barrage.gd")
 var barrages={}
+const Rika=preload("res://art/rika.gd")
+const RikaPose=preload("res://art/rika_pose.gd")
+var rikas={}
+var rika_gestures={}
+var rika_hands:Node3D
 const Portal=preload("res://art/seuil.gd")
 var portals={}
 var last_beat=4
@@ -52,6 +57,8 @@ func setup(controller):
 	camera.far=170.
 	camera.fov=78
 	camera.current=true
+	Rika.prewarm(self)
+	if FX.S.RIKA in game.kit:_build_rika_hands()
 	for i in [-1,1]:
 		var hand=Actor.hand(camera,i,game.cfg.skin)
 		hands.append(hand)
@@ -128,13 +135,17 @@ var local_casts={}
 # Retour visuel dès le pas d'entrée. Seul le serveur décide des impacts.
 func anticipate(input,p,personal):
 	var id=input.cast
-	if id<0 or id>=16 or not actors.has(game.mine) or not personal.has("cd"):return
+	if id<0 or (id>=16 and id!=FX.S.RIKA) or not actors.has(game.mine) or not personal.has("cd"):return
 	if p.get("barrage_locked",false) or p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
-	if personal.cd[id]>0 or (id>=12 and personal.ult<100.):return
+	var ultimate=id in [12,13,14,15,FX.S.RIKA]
+	if id>=personal.cd.size() or personal.cd[id]>0 or (ultimate and personal.ult<100.):return
 	var now=Time.get_ticks_msec()
 	if now-local_casts.get(id,-2000)<850:return
 	local_casts[id]=now
-	actors[game.mine].incant()
+	if id==FX.S.RIKA:
+		_rika_gesture(game.mine,p.pos+Vector3.UP*1.35)
+		return
+	if id not in [13,15]:actors[game.mine].incant()
 	hand_move=1.
 	kick=.36
 	var eye=p.pos+Vector3.UP*(.92 if p.crouch else 1.62)*(-1 if p.inv>0 else 1)
@@ -166,11 +177,74 @@ func anticipate_punch(strength:float):
 	punches_in_flight.append(Time.get_ticks_msec())
 	wind_punch(game.mine,strength)
 
+func _rika_gesture(id:int, origin:Vector3):
+	if rika_gestures.has(id):return
+	rika_gestures[id]={"age":0.,"ring":null,"chimed":false}
+	fx.cue(origin,"cloth_1",-13.,1.15)
+	if id==game.mine:
+		hand_move=0.
+		kick=.09
+
+func _rika_effect(e, anticipated:bool):
+	match e.kind:
+		"cast":_rika_gesture(e.id,e.a)
+		"deny":
+			if anticipated:_clear_rika_gesture(e.id)
+		"shot":
+			if rikas.has(e.id):rikas[e.id].queue_free()
+			var companion=Rika.new()
+			rikas[e.id]=companion
+			add_child(companion)
+			companion.appear(self,e.a,e.b,e.id,e.value)
+			if e.id==game.mine:traces.pulse=maxf(traces.pulse,1.9)
+		"focus":
+			if rikas.has(e.id):rikas[e.id].focus_id=e.target
+		"impact":
+			if rikas.has(e.id):rikas[e.id].contact(e,self)
+		"hit":
+			if rikas.has(e.id):rikas[e.id].confirm(e)
+		"miss":
+			if rikas.has(e.id):rikas[e.id].disappear(self)
+		"kill":
+			if actors.has(e.target):actors[e.target].collapse(self,e.a.direction_to(e.b)*6.)
+
+func _clear_rika_gesture(id:int):
+	if not rika_gestures.has(id):return
+	var ring=rika_gestures[id].ring
+	if is_instance_valid(ring):ring.queue_free()
+	rika_gestures.erase(id)
+
+func _advance_rika(state,dt:float):
+	for id in rikas.keys():
+		var companion=rikas[id]
+		companion.advance(self,state.players.get(id,{}),dt,state.players.get(companion.focus_id,{}))
+		if companion.ended:
+			companion.queue_free()
+			rikas.erase(id)
+	for id in rika_gestures.keys():
+		var data=rika_gestures[id]
+		data.age+=dt
+		if not state.players.has(id) or state.players[id].respawn>0 or (data.age>RikaPose.END+.22 and not rikas.has(id)):
+			_clear_rika_gesture(id)
+			continue
+		if not actors.has(id):continue
+		var actor=actors[id]
+		if not is_instance_valid(data.ring):
+			data.ring=RikaPose.make_ring()
+			actor.add_child(data.ring)
+		RikaPose.actor_pose(actor,data.ring,data.age)
+		if not data.chimed and data.age>=RikaPose.CLICK:
+			data.chimed=true
+			fx.cue(data.ring.global_position,"rika_bague",-7.,1.)
+
 func effect(e):
 	var local=e.id==game.mine and local_casts.has(e.spell)
 	var anticipated=local and Time.get_ticks_msec()-local_casts[e.spell]<1400
 	if local and e.kind in ["cast","shot","miss","deny"]:
 		local_casts.erase(e.spell)
+	if e.spell==FX.S.RIKA:
+		_rika_effect(e,anticipated)
+		return
 	if e.kind=="deny":
 		if anticipated:fx.stop_shot(Vector2i(e.id,e.spell))
 		return
@@ -222,7 +296,9 @@ func effect(e):
 			else:victim.recoil=1.
 		if e.target==game.mine:kick=.74
 	var spoken=(e.spell>=0 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
-	if e.kind=="shot" and e.spell==16 and actors.has(e.id):
+	if e.kind=="cast" and e.spell in [13,15] and actors.has(e.id):
+		actors[e.id].start_ultimate(e.spell)
+	elif e.kind=="shot" and e.spell==16 and actors.has(e.id):
 		actors[e.id].release_punch(1,.2)
 	elif spoken and not anticipated and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
 		var caster=actors[e.id]
@@ -237,7 +313,7 @@ func effect(e):
 	var instant_miss=e.kind=="miss" and FX.S.SPEED[e.spell]==0.
 	if (e.kind in ["cast","shot"] or instant_miss) and e.msg!="Réapparition":
 		if e.id==game.mine:
-			if not anticipated:
+			if not anticipated and e.spell not in [13,15]:
 				hand_move=1.
 				kick=.4
 			if e.spell==3:
@@ -254,8 +330,9 @@ func avatar(key,id,p,dt):
 		actors[key]=a
 	var actor=actors[key]
 	actor.visible=p.get("respawn",0)<=0
-	var factor=1.-exp(-22*dt)
-	if game.prediction or id==game.mine or actor.position.distance_squared_to(p.pos)>8.:factor=1.
+	var factor=1.
+	if game.solo and id!=game.mine and actor.position.distance_squared_to(p.pos)<=8.:
+		factor=1.-exp(-22*dt)
 	actor.position=actor.position.lerp(p.pos,factor)
 	actor.rotation.y=lerp_angle(actor.rotation.y,p.yaw,factor)
 	actor.rotation.z=lerp_angle(actor.rotation.z,PI if p.get("inv",0)>0 else 0.,factor)
@@ -305,6 +382,7 @@ func render(state,dt):
 			echo.queue_free()
 			barrages.erase(id)
 		else:echo.advance(self,state.players[id],dt)
+	_advance_rika(state,dt)
 	for i in state.clones.size():
 		var clone=state.clones[i]
 		var key="double%d"%i
@@ -369,12 +447,20 @@ func render(state,dt):
 	traces.draw_marks(camera.position)
 	pose_hands(p,run,third)
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
-	var blade=actors[game.mine].punch_time<=0. and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.MATCH_SECONDS
+	var me=actors[game.mine]
+	var ring_pose=rika_gestures.has(game.mine) and rika_gestures[game.mine].age<RikaPose.END
+	var blade=me.punch_time<=0. and me.ultimate_time<0. and not ring_pose and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.MATCH_SECONDS
 	actors[game.mine].show_kunai(blade and third)
 	Actor.show_kunai_fps(hands[1],blade and not third)
 
+func _build_rika_hands():
+	rika_hands=RikaPose.new()
+	camera.add_child(rika_hands)
+	rika_hands.setup(game.cfg.skin)
+
 func pose_hands(p,run,third):
 	var me=actors[game.mine]
+	var ring_pose=not third and rika_gestures.has(game.mine) and rika_gestures[game.mine].age<RikaPose.END
 	var punching: bool = me.punch_time>0.
 	var active: int = me.punch_fist if punching else me.next_fist
 	var winding: float = me.punch_windup()
@@ -384,7 +470,7 @@ func pose_hands(p,run,third):
 	for i in 2:
 		var side=i*2-1
 		var m=hands[i]
-		m.visible=p.respawn<=0 and !third
+		m.visible=p.respawn<=0 and !third and not ring_pose
 		var reach=extension*1.24 if punching and i==me.punch_fist else (sin(hand_move*PI) if i==1 and not punching else 0.)
 		if barrages.has(game.mine) and i==1:
 			var t=barrages[game.mine].age
@@ -395,8 +481,14 @@ func pose_hands(p,run,third):
 			-.316+reach*.151+.117*loaded+.035*guard+.019*side*sin(wave)*run+.006*sin(elapsed*2.),
 			-.511-reach*.25+.031*loaded-.082*guard)
 		m.rotation=Vector3(.24+reach*.18-.36*loaded,side*(.24+.19*guard),-side*(.28+.61*loaded-.12*guard))
+		if not third:me.ultimate_hands(m,i)
 		hand_glows[i].show_charge(charge_light if m.visible and i==active else 0.,
 			burst if m.visible and i==me.punch_fist else 0.,elapsed)
+	if ring_pose:
+		if not rika_hands:_build_rika_hands()
+		rika_hands.first_person(rika_gestures[game.mine].age)
+	elif rika_hands:
+		rika_hands.hide()
 
 # Réticule fixe. On converge des yeux vers le point sous le pixel central
 # seulement au lancement. Le rayon du combattant reste bloqué par les murs.
@@ -481,7 +573,8 @@ func movement_audio(key,p,dt):
 		fx.burst(pos,Color("fff3db"),10,.58)
 		if key==game.mine:kick=.31
 		fx.cue(pos,"drop_leather",volume+3.,.93)
-		fx.cue(pos,"knife_slice",volume,1.38)
+		fx.cue(pos,"knife_slice",volume-4.,1.38)
+		fx.cue(pos,"parkour_propulsion",volume-1.,1.1)
 	elif f.floor and not on_floor and p.vel.y>3.:
 		fx.cue(pos,"cloth_3",volume,1.12)
 	elif not f.floor and on_floor and f.vy < -2.:
@@ -489,7 +582,9 @@ func movement_audio(key,p,dt):
 		if f.vy < -7.:
 			fx.ring(pos+Vector3.UP*.05,.88,Color("eac2a4"),Vector3.UP,.14)
 			if key==game.mine:kick=clampf(-f.vy*.026,.19,.68)
-	if p.get("dashing",false) and not f.dash:fx.cue(pos,"knife_slice",volume,1.27)
+	if p.get("dashing",false) and not f.dash:
+		fx.cue(pos,"knife_slice",volume-4.,1.27)
+		fx.cue(pos,"parkour_propulsion",volume-2.)
 	if sliding and not f.slide:fx.cue(pos,"cloth_belt",volume,.64)
 	if p.charge>.42 and f.charge<=.42:fx.cue(pos,"metal_latch",volume,.74)
 	var step=false

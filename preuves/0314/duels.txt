@@ -1,0 +1,76 @@
+rika_sim
+Rika · cibles [2, 3, 2] · PV 92.0 / 96.0
+Rika · 0 échec(s).
+
+show_rika
+Rayon minimal 2.07999992370605 m, 24 segments de traînée
+Rika — 18 impacts, 18 contacts visuels, 0 échecs
+
+rika_focus
+RIKA priorités [1, -2, 1, -2] / frappes [1, -2, 1]
+RIKA présence, trois frappes et dégâts synchronisés
+KILL 1 t=5.03333333333334 RTT 0 ms direct=false paquets directs envoyés/reçus 0/0 WS=-1
+RESPAWN 100.0 t=2.63333333333335
+MATCH HÔTE ["punch", "cast", "shot", "focus", "impact", "hit", "focus", "impact", "hit", "focus", "impact", "hit", "kill", "focus", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "cast", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit"] OK
+RIKA priorités [1, -2, 1, -2] / frappes [1, -2, 1]
+RIKA présence, trois frappes et dégâts synchronisés
+KILL 1 t=5.08333349227905 RTT 131 ms direct=false paquets directs envoyés/reçus 0/0 WS=131
+RESPAWN 100.0 t=2.63333344459534
+MATCH CLIENT ["punch", "cast", "shot", "focus", "impact", "hit", "focus", "impact", "hit", "focus", "impact", "hit", "kill", "focus", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "cast", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit"] OK
+
+rika_focus_direct
+DIRECT établi
+RIKA priorités [1, -2, 1] / frappes [1, -2, 1]
+RIKA présence, trois frappes et dégâts synchronisés
+KILL 1 t=5.1 RTT 0 ms direct=true paquets directs envoyés/reçus 282/123 WS=-1
+RESPAWN 100.0 t=2.63333333333335
+MATCH HÔTE ["punch", "cast", "shot", "focus", "impact", "hit", "focus", "impact", "hit", "focus", "impact", "hit", "kill", "focus", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "cast", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit"] OK
+DIRECT établi
+RIKA priorités [1, -2, 1] / frappes [1, -2, 1]
+RIKA présence, trois frappes et dégâts synchronisés
+KILL 1 t=5.09999990463257 RTT 14 ms direct=true paquets directs envoyés/reçus 124/282 WS=8
+RESPAWN 100.0 t=2.63333344459534
+MATCH CLIENT ["punch", "cast", "shot", "focus", "impact", "hit", "focus", "impact", "hit", "focus", "impact", "hit", "kill", "focus", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "cast", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit"] OK
+
+udp_switch
+DIRECT établi
+DIRECT interruption en cours de jeu
+KILL 1 t=5.13333333333334 RTT 0 ms direct=false paquets directs envoyés/reçus 9/5 WS=-1
+RESPAWN 100.0 t=2.66666666666668
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+DIRECT établi
+KILL 1 t=5.13333320617676 RTT 11 ms direct=false paquets directs envoyés/reçus 5/8 WS=11
+RESPAWN 100.0 t=2.66666674613953
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+
+tunnel_jeu
+KILL 1 t=4.88333333333334 RTT 0 ms direct=false paquets directs envoyés/reçus 0/0 WS=-1
+RESPAWN 100.0 t=2.43333333333335
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+KILL 1 t=4.90000009536743 RTT 184 ms direct=false paquets directs envoyés/reçus 0/0 WS=184
+RESPAWN 100.0 t=2.43333339691162
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+KILL 1 t=5.18333333333334 RTT 0 ms direct=false paquets directs envoyés/reçus 0/0 WS=-1
+RESPAWN 100.0 t=2.71666666666668
+MATCH HÔTE ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+KILL 1 t=5.13333320617676 RTT 178 ms direct=false paquets directs envoyés/reçus 0/0 WS=178
+RESPAWN 100.0 t=2.70000004768372
+MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+
+direct_jeu
+DIRECT établi
+KILL 1 t=5.13333333333334 RTT 0 ms direct=true paquets directs envoyés/reçus 292/131 WS=-1
+RESPAWN 100.0 t=2.66666666666668
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+DIRECT établi
+KILL 1 t=5.01666688919067 RTT 17 ms direct=true paquets directs envoyés/reçus 135/299 WS=168
+RESPAWN 100.0 t=2.66666674613953
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+DIRECT établi
+KILL 1 t=5.65 RTT 0 ms direct=true paquets directs envoyés/reçus 220/120 WS=-1
+RESPAWN 100.0 t=3.18333333333335
+MATCH HÔTE ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+DIRECT établi
+KILL 1 t=5.65000009536743 RTT 22 ms direct=true paquets directs envoyés/reçus 121/220 WS=187
+RESPAWN 100.0 t=3.16666674613953
+MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK

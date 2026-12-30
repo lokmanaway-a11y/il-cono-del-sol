@@ -55,6 +55,18 @@ static func show_kunai_fps(hand_mesh:MeshInstance3D,enabled:bool):
 		blade.basis=Basis.from_euler(Vector3(-.69,.13,.61))
 	blade.visible=enabled
 
+const UltimatePose=preload("res://art/ultimate_pose.gd")
+var ultimate_time:float=-1.
+var ultimate_spell:int=-1
+
+func start_ultimate(id:int):
+	gesture=0.
+	ultimate_time=0.
+	ultimate_spell=id
+
+func ultimate_hands(mesh,i):
+	UltimatePose.first_person(self,mesh,i)
+
 func incant():
 	gesture=.57
 	sideways=not sideways
@@ -369,6 +381,10 @@ func pose(s,dt):
 	var speed=Vector2(s.vel.x,s.vel.z).length()
 	var pin=s.get("pin",0.)>0
 	var reverse=s.get("rewind",0.)>0
+	if ultimate_time>=0.:
+		ultimate_time+=dt
+		if pin or reverse or s.get("respawn",0.)>0. or ultimate_time>(1.1 if ultimate_spell==15 else 1.46):
+			ultimate_time=-1.
 	phase+=dt*(2.3+minf(13.5,speed*1.6))
 	update_windup(s, dt, pin or reverse or s.get("respawn", 0.) > 0. or s.get("mantle", 0.) > 0.)
 	if s.get("respawn",0.)>0 or pin or reverse:melee.reaction=""
@@ -414,10 +430,12 @@ func pose(s,dt):
 				limbs[1].basis=limbs[0].basis*Basis(Quaternion.IDENTITY.slerp(q,1.38/arc))
 		if gesture>0.:pull_mask(dt)
 		elif scarf:scarf.set_shader_parameter("pull",Vector3.ZERO)
+		if ultimate_time>=0.:UltimatePose.body(self,ultimate_time)
 		if s.get("respawn",0.)<=0:remember(dt)
 	if rig:
 		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
 		rig.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
+		if ultimate_time>=0.:UltimatePose.fingers(self,ultimate_time)
 		if scarf and gesture>0.:
 			scarf.set_shader_parameter("skull",rig.skeleton.get_bone_global_pose(5))
 	show_punch_glow()

@@ -28,7 +28,9 @@ func _initialize() -> void:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
 	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage."]:
 		_check(Incantations.identify(raw) == BARRAGE, raw)
-	for raw: String in ["paume", "mille mains", "paume des mille", "paume de la main",
+	for raw: String in ["Rika, à moi !", "Rica à moi", "Rika a moi", "Ri-ka, à moi","Rika amoua","Préqua à moi","Reka, moi","Ricard, moi"]:
+		_check(Incantations.identify(raw) == 18, raw)
+	for raw: String in ["Rika", "à moi", "Rika à moi maintenant", "paume", "mille mains", "paume des mille", "paume de la main",
 			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
 			"je prépare Paume des mille mains", "Paume des mille mains du temple",
 			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",

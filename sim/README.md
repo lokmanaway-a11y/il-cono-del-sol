@@ -38,10 +38,11 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts au combattant visible le plus proche à 2,65 m du point de claquement. Étourdit 0,65 s avant résistance. |
 | 16 | Hiraishin | 6 s par kunai | 48 m | Technique classique. X lance le kunai à 30 m/s sans dégâts. La voix ou la touche du sort échange la place du joueur avec le dernier kunai, même en vol. De 1 à 3 en réserve avant utilisation. |
 | 17 | Barrage | 9 s | 3,8 m | Le double enchaîne 12 frappes de 3 PV puis un direct de 12 PV avec projection. La cible reste immobilisée tant que le lanceur la vise et que rien ne bloque les coups. |
+| 18 | Rika | 29 s | 5 m | Ultime. Après 0,65 s, Rika apparaît derrière le lanceur et le suit pendant 6 s. Elle enchaîne six rafales de trois frappes de 4 PV sur la cible visible la plus proche, sans l’immobiliser. |
 
 La propulsion personnelle de Répulsion et le saut spatial d’Effacement arment une protection contre les dégâts de chute pour le premier contact avec un sol praticable. Les coups adverses, Gravité et la limite basse de l’arène conservent leurs effets.
 
-Les quatre ultimes se déclenchent immédiatement avec une jauge pleine. Recharge par les dégâts infligés ou subis et par les éliminations. Le double saut est réservé à un appui par envol. Le rebond mural nécessite une autre paroi pour être renouvelé. Le bonus de vitesse à la réception vaut 0,75 m/s par saut, plafonné à 114 % de l’allure normale.
+Tous les ultimes consomment une jauge pleine au lancement. La jauge se recharge avec les dégâts infligés ou subis et les éliminations. Le double saut est réservé à un appui par envol. Le rebond mural nécessite une autre paroi pour être renouvelé. Le bonus de vitesse à la réception vaut 0,75 m/s par saut, plafonné à 114 % de l’allure normale.
 
 ## Tirs et événements
 
@@ -49,7 +50,9 @@ Barrage commence à 0,20 s, espace les directs de 85 ms et projette à 1,30 s. L
 
 Paume fixe son point de claquement au lancement. Si le rayon frôle une cible visible à moins de 64 cm de sa capsule, il peut prendre sa profondeur en conservant la direction visée. Au claquement, un combattant doit être visible depuis le point d’impact et depuis le point de lancement.
 
-Hiraishin est le sort 16. L’action 18 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
+Hiraishin est le sort 16. L’action 19 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
+
+Rika émet `cast` au geste de bague, puis `shot` à son apparition avec sa position dans `a` et sa durée dans `value`. Elle frappe trois fois chaque seconde, à 0,28 s, 0,48 s et 0,68 s. À chaque pas de 1⁄60 s, le serveur choisit le combattant vulnérable visible le plus proche du lanceur dans un rayon de 5 m. Le signal `focus` indique chaque changement de cible, y compris au milieu d’une rafale. À égalité exacte, Rika conserve sa cible. Un `impact` annonce la frappe, avec son numéro dans `value` et son point de contact dans `b`, puis `hit` donne les dégâts. Sans cible visible, le créneau passe sans frappe. Un `miss` annonce la disparition à la fin de la durée, au KO ou au départ du lanceur.
 
 Les sorts offensifs disponibles consomment leur recharge dès le tir, y compris dans le vide. Effacement, Paralysie et Permutation suivent le rayon de visée jusqu’au premier obstacle ou à la première cible. Répulsion couvre un cône. Ancrage s’applique au lanceur en l’absence de cible. Effacement peut être renvoyé par Ricochet ou bloqué par Ancrage. La résistance au contrôle ramène son étourdissement de 0,80 à 0,272 s.
 
@@ -71,7 +74,8 @@ Depuis la racine du projet, lancer les vérifications avec Godot 4.7.2.
 godot --headless --path . --fixed-fps 60 --quit-after 6000 --script res://sim/test_sim.gd
 godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://sim/test_arena.gd
 godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://tests/barrage_sim.gd
+godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://tests/rika_sim.gd
 godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://tests/combat_aim.gd
 ```
 
-Le premier test couvre les tirs libres, les pouvoirs, le franchissement des rebords et les sauts entre toits dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie les pouvoirs équipés, les bots, les cubes et le trajet jusqu’au toit de la supérette. Les deux derniers vérifient la prise de Barrage, la zone de Paume et la largeur des projectiles contre des cibles mobiles et derrière des murs.
+Le premier test couvre les tirs libres, les pouvoirs, le franchissement des rebords et les sauts entre toits dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie les pouvoirs équipés, les bots, les cubes et le trajet jusqu’au toit de la supérette. Les autres vérifient la prise de Barrage, les frappes de Rika, la zone de Paume et la largeur des projectiles contre des cibles mobiles et derrière des murs.

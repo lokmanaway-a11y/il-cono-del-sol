@@ -8,6 +8,9 @@ var seen=[]
 var packets=0
 var with_bots=OS.has_environment("ICS_BOTS")
 var blades=OS.has_environment("ICS_HIRAISHIN")
+var rika=OS.has_environment("ICS_RIKA")
+var priorities=[]
+var recipients=[]
 var barrage=OS.has_environment("ICS_BARRAGE")
 var full=OS.has_environment("ICS_FULL_MATCH")
 var folder=OS.get_environment("ICS_CAPTURES")
@@ -42,6 +45,7 @@ func go():
 	game.cfg.talk=!host
 	game.net.speech.connect(func(_id,_data):packets+=1)
 	game.ui.title_click(1 if host else 2)
+	game.net.direct_allowed=OS.has_environment("ICS_DIRECT") and not (host and OS.has_environment("ICS_GUEST_ONLY"))
 	game.ui.fields.nick.text="Hôte" if host else "Invité"
 	game.cfg.third=false
 	game.cfg.shadow=false
@@ -54,12 +58,20 @@ func go():
 	else:game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
 	print("LOBBY ",game.net.roster, " WS 127.0.0.1:7777")
+	var remote=game.net.roster.keys().filter(func(id):return id!=game.net.mine)[0]
+	if OS.has_environment("ICS_REQUIRE_DIRECT"):
+		await wait_for(func():return game.net.using_direct(remote),"liaison directe")
+		print("DIRECT établi")
+	elif OS.has_environment("ICS_GUEST_ONLY"):
+		await create_timer(.5).timeout
+		check(game.net._paths.is_empty(),"aucune négociation unilatérale")
 	await shot("lobby")
 	game.ui.edit_kit()
 	game.cfg.pact=0 if host else 1
 	game.kit=[4,6,7,9,13] if host else [1,2,3,5,14]
 	if brawl and !host:game.kit=[0,5,2,7,14]
 	if blades and !host:game.kit=[1,2,3,16,14]
+	if rika and !host:game.kit=[1,2,3,5,18]
 	if barrage and !host:game.kit=[17,2,3,5,14]
 	game.ui.validate()
 	check(game.screen=="lobby" and !game.net.roster[game.net.mine].ready,"validation locale avant prêt")
@@ -67,11 +79,20 @@ func go():
 		check(game.lobby_dye(game.net.mine,0)==(0 if host else 1),"teinte distincte")
 	game.ui.toggle_ready()
 	game.net.effect.connect(func(e):seen.append(e.kind))
+	if rika:
+		game.net.effect.connect(func(e):
+			if e.spell!=18:return
+			if e.kind=="focus":priorities.append(e.target)
+			if e.kind=="impact":recipients.append(e.target))
 	if host:
 		await wait_for(func():return game.net.kits.size()==2,"sélection")
 		game.net.bots=with_bots
 		check(game.net.launch(),"lancement")
 		check(game.remaining>360.,"préparation")
+		if OS.has_environment("ICS_FALLBACK"):
+			await wait_for(func():return game.net._paths[remote].received>=5,"commandes directes")
+			game.net._paths[remote].close()
+			print("DIRECT interruption en cours de jeu")
 		await wait_for(func():return game.remaining<=360.,"départ")
 		print("START seed=",game.net.match_seed," spawn=",game.points[0])
 		if not full:game.remaining=6.5
@@ -98,6 +119,11 @@ func go():
 		game.sim.players[1].position=Vector3(0,.1,0)
 		game.sim.players[1].hp=20. if brawl else 7.
 		attacker.position=Vector3(0,.1,9)
+		if rika:
+			game.sim.players[1].hp=9. if with_bots else 13.
+			if with_bots:game.sim.bots_active=false
+			attacker.position.z=3.5
+			attacker.ult=100.
 		if barrage:
 			game.sim.players[1].hp=50.
 			attacker.position.z=3.12
@@ -107,7 +133,8 @@ func go():
 		await wait_for(func():return game.playing and !game.state.is_empty(),"synchronisation")
 		print("START seed=",game.net.match_seed," spawn=",game.points[0])
 		check(game.net.kits.is_empty() and game.net.pacts.is_empty(),"secrets")
-		check(game.state.props.size()==game.arena.City.PROPS.size() and game.state.players.size()>=2,"instantané")
+		await wait_for(func():return game.state.props.size()==game.arena.City.PROPS.size(),"objets complets")
+		check(game.state.players.size()>=2,"instantané")
 		await wait_for(func():return game.remaining<=(360. if full else 10.),"début")
 		await wait_for(func():return game.arena.city.shutters.masks[0]!=0,"réplication de la brèche")
 		if with_bots:
@@ -160,9 +187,26 @@ func go():
 		else:
 			var key=InputEventKey.new()
 			key.pressed=true
-			key.physical_keycode=KEY_1
-			key.keycode=KEY_1
+			if rika:await wait_for(func():return game.personal.ult>=100.,"ultime chargé")
+			key.physical_keycode=KEY_F if rika else KEY_1
+			key.keycode=key.physical_keycode
 			Input.parse_input_event(key)
+	if rika:
+		await wait_for(func():return "shot" in seen,"apparition")
+		check(game.arena.rikas.size()==1,"une gardienne sur chaque poste")
+		if host and with_bots:
+			var other=game.sim.players[-2]
+			await wait_for(func():return recipients.size()>=1,"frappe sur l’hôte")
+			game.sim.place(other,Vector3(1.65,.03,3.5),Vector3.ZERO)
+			other.spawn_guard=0.
+			await wait_for(func():return recipients.size()>=2,"frappe sur l’IA")
+			game.sim.place(other,Vector3(4.35,.03,3.5),Vector3.ZERO)
+		await wait_for(func():return seen.count("impact")>=3,"troisième frappe")
+		check(seen.count("impact")==3 and seen.count("shot")==1,"une seule série")
+		if with_bots:
+			print("RIKA priorités ",priorities," / frappes ",recipients)
+			check(priorities.slice(0,3)==[1,-2,1] and recipients==[1,-2,1],"les deux postes suivent le changement en pleine rafale")
+		print("RIKA présence, trois frappes et dégâts synchronisés")
 	if barrage:
 		await wait_for(func():return game.state.players[1].barrage_locked,"prise du Barrage")
 		check(game.arena.barrages.size()==1,"une seule invocation")
@@ -178,7 +222,7 @@ func go():
 	if blades:
 		check("shot" in seen and "impact" in seen and "cast" in seen, "lancer, ancrage et échange transmis")
 		if host:check(game.personal.kunai==0 and not game.personal.marked, "inventaire de l’hôte isolé")
-	# La notification de KO peut précéder le paquet de positions transmis à 30 Hz.
+	# La notification de KO peut précéder le paquet de positions transmis à 60 Hz.
 	await wait_for(func():return game.state.players[1].respawn>0,"mort")
 	if barrage:check(not game.state.players[1].barrage_locked,"libération au KO")
 	if audio:
@@ -187,10 +231,16 @@ func go():
 			check(packets>=4 and game.voice._peers.size()==1,"réception du chat spatial")
 		else:check(game.word=="Paralysie","incantation reconnue")
 	if !host:
-		check(game.personal.cd[17 if barrage else (0 if brawl else 1)]>0.,"recharge")
+		check(game.personal.cd[18 if rika else 17 if barrage else (0 if brawl else 1)]>0.,"recharge")
 		if brawl:check(game.damage_numbers[0][1]=="Coup de poing","affichage de la cause")
 		check(game.state.players[game.mine].kills==1,"élimination créditée")
-	print("KILL ",game.state.players[1].deaths," t=",game.remaining," RTT ",game.net.ping_ms," ms")
+	var route=game.net._paths.get(remote)
+	var direct=game.net.using_direct(remote)
+	if route:print("TRANSPORT ",route.rtc.is_open()," direct ",route.rtt," ms WS ",route.ws_rtt," ms, confirmations ",route._samples," dernière ",Time.get_ticks_msec()-route._last_ack," ms")
+	print("KILL ",game.state.players[1].deaths," t=",game.remaining," RTT ",game.net.ping_ms," ms direct=",direct," paquets directs envoyés/reçus ",route.sent if route else 0,"/",route.received if route else 0," WS=",roundi(game.net._ping_ms))
+	if OS.has_environment("ICS_REQUIRE_DIRECT"):
+		check(route and route.sent>0 and route.received>0,"échanges directs réels")
+		check(direct!=OS.has_environment("ICS_FALLBACK"),"chemin attendu après fermeture éventuelle")
 	await shot("kill")
 	await wait_for(func():return game.state.players[1].hp==100.,"réapparition")
 	print("RESPAWN ",game.state.players[1].hp," t=",game.remaining)

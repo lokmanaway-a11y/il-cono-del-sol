@@ -285,7 +285,7 @@ func _capacity() -> void:
 	if not await _until(func() -> bool: return session.kits.size() == 8, "connexion de sept invités"):
 		return
 	print("FULL")
-	await create_timer(1.0).timeout
+	await _until(func() -> bool: return not session._rejected.is_empty(), "refus du neuvième avant le départ")
 	_check(session.roster.size() == 8 and session.launch(), "partie de huit joueurs")
 	var players := {}
 	var personals := {}
@@ -300,7 +300,7 @@ func _capacity() -> void:
 		props.append({"pos": Vector3(index, 0.4, 0)})
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 935, "instantané compact à pleine capacité")
+	_check(packet.size() + Wire.PRIVATE_SIZE == 937, "instantané compact à pleine capacité")
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout

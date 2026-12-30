@@ -29,10 +29,10 @@ func run():
 	game.cfg.merge({"voice":0,"music":false,"skin":0,"third":true,"shadow":false,"shake":.68},true)
 	game.net.mine=1
 	game.net.hosting=true
+	game.net.phase="game"
 	game.net.roster={1:{"nick":"Rei","skin":0,"ready":true},2:{"nick":"Kai","skin":2,"ready":true}}
 	game.net.kits={1:game.kit,2:game.kit}
 	game.begin(false)
-	game.sim.fx.connect(game.event)
 	var me=game.sim.players[1]
 	var rival=game.sim.players[2]
 	me.position=Vector3(0,.1,9)
@@ -79,6 +79,7 @@ func run():
 		await process_frame
 	game.dispose_match()
 	game.net.hosting=false
+	game.net.phase="idle"
 	game.net.roster={}
 	game.queue_free()
 	# Les lecteurs audio libèrent leurs ressources sur l’horloge du mixeur.

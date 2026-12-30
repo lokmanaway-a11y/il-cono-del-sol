@@ -31,3 +31,7 @@ Les pistes suivantes proviennent de banques publiées sous CC0 1.0 sur OpenGameA
 L’API Openverse a refusé la recherche HTTP depuis l’environnement de développement. Les fichiers ci-dessus ont été récupérés directement auprès de leur hébergeur.
 
 Le cri « ora ora » de Barrage vient de la vidéo d’animation « 2026-12-30 03-09-32.mp4 » fournie par le porteur du projet, de 5,56 à 7,40 s. Isolation de la voix par filtrage spectral, réduction du bruit, ajustement de la durée sans transposition et encodage Vorbis mono à 24 kHz. Aucune licence indépendante indiquée pour cet extrait. Cet extrait n’est pas couvert par les licences CC0 des bruitages.
+
+## Aperçu 0.3.14
+
+`rika_bague`, `rika_eveil`, `rika_griffe`, `rika_impact`, `poing_charge`, `sort_impact` et `parkour_propulsion` ont été synthétisés pour Il Cono del Sol. Le script `tools/bake_sound.py` génère les bruitages à partir d’oscillateurs et de bruit filtré, puis les encode en Vorbis mono à 44,1 kHz.

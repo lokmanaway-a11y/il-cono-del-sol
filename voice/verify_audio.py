@@ -9,7 +9,7 @@ import onnxruntime
 import scipy.signal
 from piper import PiperVoice, SynthesisConfig
 # « Iraï chîne » donne à Piper la prononciation française de Hiraishin.
-words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage']
+words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage','Rika à moi']
 neg=['bonjour','tu me vois','salut tout le monde','tu m’entends','tu vas faire quoi','retourne à gauche','non','je reviens','regarde là haut','merci','pression','gravité retour','un retour','je te vois','attention','compression de données','il est où','pas maintenant','je vais utiliser gravité','tu es où','ferme la porte','attends je vais le pousser','effacement s’il te plaît','répression','la gravité','coucou','d’accord','retour retour','projection',
      'paume','mille mains','paume des deux mains','paume des mille mètres','pomme des mille pains','je lance paume des mille mains','paume des mille mains du temple',
      'Hiroshima','racine','la Chine','il ira en Chine','il ira chez nous','ira chiner','irai','Hiraishin maintenant',

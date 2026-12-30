@@ -1,6 +1,15 @@
-# Il Cono del Sol · Aperçu 0.3.13 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.14 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.13](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.13/Il-Cono-del-Sol-0313.zip) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Tests de la 0.3.13](preuves/0313/README.md) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.14](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.14/Il-Cono-del-Sol-0314.zip) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.14
+
+- **Rika à moi** est la cinquième ultime. Équipe-la, remplis la jauge et prononce la formule. En mode **Clavier seul**, appuie sur **F**. En entraînement, **R** remplit la jauge.
+- Le personnage enfile sa bague, coude baissé. Après 0,65 s, Rika apparaît dans son dos et le suit pendant 6 secondes. Elle frappe par rafales de trois, jusqu’à 18 coups. Le troisième a un son plus grave. Ses griffes laissent des traînées violettes.
+- **Rika choisit l’adversaire visible le plus proche du lanceur à 5 m ou moins.** Elle peut changer de cible entre deux griffures, même si l’ancienne cible reste à portée. Pour la contrer, éloigne-toi du lanceur ou passe derrière un mur. Elle disparaît si son maître est éliminé.
+- **Paume des mille mains** soulève le combattant, bras ouverts et paumes vers le ciel. **Sphère de l’espace infini** place deux doigts près du visage et l’autre main sur le col.
+- Les coups chargés, les impacts de sorts et les impulsions de parkour ont de nouveaux sons. Les impacts prioritaires gardent des places dans le mix pendant les combats chargés.
+- **En ligne**, les positions des joueurs passent à 60 envois par seconde. Le nouveau réglage **Liaison directe** est facultatif. Le lien du salon reste le même.
 
 ## Aperçu 0.3.13
 
@@ -25,7 +34,7 @@
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. La version 9 du protocole exige la 0.3.13 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Tout le monde utilise la même version native. La version 10 du protocole exige la 0.3.14 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
@@ -33,13 +42,15 @@ Tout le monde utilise la même version native. La version 9 du protocole exige l
 4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Cliquez sur **Valider** puis sur **Je suis prêt** dans le salon. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
 5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
+**Liaison directe entre amis.** Avant d’ouvrir ou de rejoindre le salon, l’hôte et chaque invité qui le souhaite choisissent **Liaison directe / Auto**. Ce réglage est désactivé par défaut. Il permet à ces deux PC de connaître leurs adresses IP respectives. Réserve-le à des amis de confiance. Sur Internet, le jeu utilise le service STUN de Cloudflare pour chercher un trajet UDP direct. Si les deux PC peuvent se joindre et que le délai est favorable, le jeu utilise ce trajet pour les commandes, les positions et une copie des événements publics. Le salon, le chat et les événements fiables restent sur le WebSocket. En cas d’échec, la partie continue par le tunnel. Le délai de création du lien ne dépend pas de ce réglage.
+
 **Lien Internet.** Laisse le salon ouvert pendant « Lien bientôt prêt… ». La publication du nom par Cloudflare peut prendre plusieurs minutes. Fermer puis recréer le salon relance cette attente. Le jeu attend la confirmation DNS, puis se connecte au salon en WSS avant de proposer le lien. Si la préparation échoue, utilise **Réessayer**. Lors du [test d’admission par lien public](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430), il a fallu 11 min 38 s pour obtenir le lien. Il s’agit d’un essai, le délai varie. Un [deuxième essai](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52658022670) a confirmé l’admission sur deux machines virtuelles avec des adresses Internet de sortie différentes. La 0.3.8 utilise un protocole incompatible. [Résultats et limites des essais](preuves/039/README.md).
 
 Aucune redirection de port sur le routeur n’est nécessaire. L’hôte utilise les sorties TCP 443 et 7844. L’invité utilise HTTPS et WSS sur le port 443. Le jeu vérifie la publication par DNS direct, puis aussi via HTTPS si nécessaire. [Conditions de Cloudflare](https://www.cloudflare.com/website-terms/). Le service gratuit ne garantit pas la disponibilité et termine le chiffrement TLS, y compris pour le chat si activé.
 
 **Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-huit noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-neuf noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
 ## Bruitages de la 0.3.10
 
@@ -64,7 +75,7 @@ Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures so
 
 En l’air, appuie de nouveau sur Espace pour un deuxième saut. Pour prendre de la hauteur entre deux façades, dirige-toi vers le mur et appuie sur Espace chaque fois que tu changes de côté. Enchaîne les sauts dans les 110 ms suivant la réception pour conserver de l’élan, avec un bonus plafonné à 14 %. Vise le sol avec Répulsion pour décoller, puis utilise Effacement dans le vide pendant le saut. Permutation échange aussi ta place avec une caisse ou une voiture si le volume est dégagé.
 
-Les ultimes apparaissent immédiatement. **Paume des mille mains** invoque une statue dorée qui referme ses paumes après 0,32 s. Sors de la zone ou abrite-toi pour éviter la frappe.
+Chaque ultime a son propre geste de lancement. **Paume des mille mains** invoque une statue dorée qui referme ses paumes après 0,32 s. Sors de la zone ou abrite-toi pour éviter la frappe.
 
 ## Micro et voix
 
@@ -106,6 +117,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
 | Paume des mille mains | Ultime, cible à 23 m, rayon de 2,65 m. Autre formule « Frappe divine » | 46 |
+| Rika à moi | Ultime, 6 s, rayon de 5 m autour du lanceur. Recharge de 29 s | 6 × 3 × 4 |
 
 Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une traite. Les dégâts de zone dépendent du nombre de vagues qui te touchent. La résistance réduit les étourdissements successifs. Les projectiles peuvent être esquivés ou interceptés. Pour les recharges et contres, voir [le guide de combat](sim/README.md).
 
@@ -129,7 +141,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 ## Sources et reprise
 
-Utilise Godot 4.7.2 stable et le rendu GL Compatibility. Le moteur de physique Jolt est intégré à Godot. L’archive source légère inclut les scènes, scripts, animations et effets compilés. Pour retrouver les trois extensions sur Windows ou Linux x86-64, lance depuis la racine du dossier source les commandes suivantes. Le premier script télécharge les versions officielles et vérifie leur empreinte.
+Utilise Godot 4.7.2 stable et le rendu GL Compatibility. Le moteur de physique Jolt est intégré à Godot. L’archive source légère inclut les scènes, scripts, animations et effets compilés. Pour retrouver les quatre extensions sur Windows ou Linux x86-64, lance depuis la racine du dossier source les commandes suivantes. Le premier script télécharge les versions officielles et vérifie leur empreinte.
 
 ~~~sh
 python tools/extensions.py
@@ -137,9 +149,9 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0313/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0314/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL, dont addons/webrtc_native/lib/libwebrtc_native.windows.template_release.x86_64.dll, le dossier Licences/webrtc_native avec les fichiers LICENSE* de cette extension et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
-Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
+[WebRTC Native 1.2.2](https://github.com/godotengine/webrtc-native) fournit la liaison facultative entre deux joueurs. Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
 Les quatre nouveaux personnages proviennent de Personnages-56-os.zip. Les métadonnées de Rei et Mika créditent Polly de noisychain sous CC BY-NC-SA 4.0. Sora et Kai ne renseignent aucune licence distincte. [Détails](art/raiden/LICENCE.txt). Cette version est non commerciale.
 

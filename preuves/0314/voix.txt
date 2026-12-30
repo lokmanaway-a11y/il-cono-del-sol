@@ -1,0 +1,32 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+tom/02-rika-lent-normal.wav	[18]	« Rika à moi. »   →   Rika à moi	118
+tom/02-rika-normal-faible.wav	[18]	« Rika amoua. »   →   Rika à moi	86
+tom/02-rika-normal-normal.wav	[18]	« Rika amoua. »   →   Rika à moi	108
+tom/02-rika-rapide-normal.wav	[18]	« Préqua à moi. »   →   Rika à moi	89
+tom/10-virgule-lent-normal.wav	[18]	« Prika à moi. »   →   Rika à moi	96
+tom/10-virgule-normal-faible.wav	[18]	« Prika à moi. »   →   Rika à moi	96
+tom/10-virgule-normal-normal.wav	[18]	« Préca à moi. »   →   Rika à moi	109
+tom/10-virgule-rapide-normal.wav	[18]	« Prika à moi. »   →   Rika à moi	87
+tom/neg-1-normal-normal.wav	[]	Entendu « Rica. »	202
+tom/neg-2-normal-normal.wav	[]	Entendu « À moi. »	99
+tom/neg-3-normal-normal.wav	[]	Entendu « Ce sera à moi. »	131
+tom/neg-4-normal-normal.wav	[]	Entendu « Je lance Reka à moi. »	251
+tom/neg-5-normal-normal.wav	[]	Entendu « Il est à moi. »	311
+tom/neg-6-normal-normal.wav	[]	Entendu « Reka à moi maintenant. »	104
+siwis/02-rika-lent-normal.wav	[18]	« Reka, moi. »   →   Rika à moi	75
+siwis/02-rika-normal-faible.wav	[18]	« Rica, moi. »   →   Rika à moi	86
+siwis/02-rika-normal-normal.wav	[18]	« Rica, moi. »   →   Rika à moi	85
+siwis/02-rika-rapide-normal.wav	[18]	« Rica, moi. »   →   Rika à moi	76
+siwis/10-virgule-lent-normal.wav	[18]	« Rica à moi. »   →   Rika à moi	248
+siwis/10-virgule-normal-faible.wav	[18]	« Rica à moi. »   →   Rika à moi	75
+siwis/10-virgule-normal-normal.wav	[18]	« Rica à moi. »   →   Rika à moi	86
+siwis/10-virgule-rapide-normal.wav	[18]	« Rica à moi. »   →   Rika à moi	74
+siwis/neg-1-normal-normal.wav	[]	Entendu « Rika. »	102
+siwis/neg-2-normal-normal.wav	[]	Entendu « À moi. »	70
+siwis/neg-3-normal-normal.wav	[]	Entendu « Ce sera à moi. »	76
+siwis/neg-4-normal-normal.wav	[]	Entendu « Je lance Rika, moi. »	96
+siwis/neg-5-normal-normal.wav	[]	Entendu « Il est à moi. »	73
+siwis/neg-6-normal-normal.wav	[]	Entendu « Rica, moi maintenant. »	76
+Micro virtuel, 02-rika-normal-normal.wav, « Rica, moi. »   →   Rika à moi, ["cast", "shot"], apparition true, OK
+Micro virtuel, 02-rika-normal-normal.wav, « Rika amoua. »   →   Rika à moi, ["cast", "shot"], apparition true, OK

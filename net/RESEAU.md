@@ -1,4 +1,4 @@
-# Transport natif v9
+# Transport natif v10
 
 Le PC hôte réserve 127.0.0.1:7777 avant d’exécuter cloudflared. L’option Wi-Fi, choisie explicitement, bascule vers une écoute sur toutes les interfaces et coupe le tunnel. En mode Internet le tunnel public transfère directement les requêtes WebSocket vers Godot. Le client transforme l’invitation en WSS sans port ni chemin particulier. Le portail HTTP et ENet ne participent plus aux parties.
 
@@ -16,15 +16,21 @@ Aux essais pairs, `cloud_route.gd` demande une adresse A du nom exact à cloudfl
 
 ## Salon
 
-L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 9, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur le WebSocket renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
+L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 10, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
 
 ## Simulation
 
 L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue le mode FFA et la graine du mélange des points de départ. Le tracé de Kasumi est fixe. Le client prédit son déplacement et transmet les changements de commande dès le pas courant. Les commandes stables sont répétées à 30 Hz. Un paquet d’entrée occupe 33 octets et porte les commandes et leurs numéros de pas. Godot lit le réseau avant le pas physique en plus du scrutage par image. L’accusé sert à comparer la position prédite du pas reçu à la simulation. Le rendu local conserve sa position prédite entre deux pas, et le corps corrige les écarts au fil des pas suivants. La téléportation, la réapparition et les immobilisations suivent l’hôte, qui décide des collisions, impacts et dégâts.
 
-Les états des joueurs et objets sont groupés à 30 Hz. Les deux IA optionnelles utilisent ensemble un paquet binaire à 15 Hz. Le rendu des joueurs distants adapte son délai de 24 à 80 ms à la cadence et à la gigue mesurées. Il prolonge au besoin le dernier déplacement pendant 30 ms au maximum. Le lancement, les événements, les résultats et le chat circulent dans l’ordre fiable du WebSocket. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Le jeu ne possède pas de migration automatique d’hôte.
+Les joueurs sont groupés à 60 Hz. Les objets immobiles sont omis entre les états complets envoyés au plus tard tous les 12 pas. Le flux répète les changements récents et compresse le paquet par FastLZ si son volume diminue. Le décodeur borne les tailles. Les deux IA optionnelles partagent une trame binaire à 15 Hz. Le rendu adapte son délai de 12 à 80 ms. L’extrapolation est limitée à 60 ms et à 42 cm avec contrôle des obstacles. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Il n’y a pas de migration automatique d’hôte.
 
-La partie privée compte 43 octets, dont 18 recharges, deux bits de stock de kunais et un bit d’ancrage. Un instantané de 8 joueurs, 16 objets et 8 doubles occupe 935 octets avec cet état. Le transport des entrées réserve l’action 18 au lancer de kunai et exige Hiraishin (16) dans le kit. Barrage (17) occupe un emplacement de sort classique. L’instantané public synchronise l’immobilisation de la cible sans exposer le kit du lanceur.
+La partie privée compte 45 octets avec 19 recharges et le stock de kunais. La commande 19 lance un kunai et exige Hiraishin (16) dans le kit. Barrage (17) est un pouvoir classique. Rika (18) est une ultime. Ses changements de cible transitent par l’événement public `focus` uniquement après son apparition.
+
+## Liaison directe facultative
+
+Les deux participants doivent activer Auto. Chaque invité négocie avec l’hôte seul. Les messages SDP et ICE passent via le WebSocket après admission, avec limites sur les rôles, types, tailles et destinations. Le réglage expose les adresses IP à l’autre participant. En mode Internet, le client et l’hôte sollicitent stun.cloudflare.com sur le port 3478. Le mode local ignore le STUN public. Il n’y a pas de relais TURN.
+
+WebRTC transporte des datagrammes chiffrés sur un canal SCTP non ordonné, sans retransmission, avec une limite de 1 200 octets. Chaque sens mesure les deux chemins. Après deux confirmations, le direct est accepté jusqu’à 5 ms au-dessus du WebSocket et conservé jusqu’à 18 ms au-dessus. Sans confirmation pendant 320 à 600 ms selon la latence, le jeu revient au WebSocket. Une trame d’état sur huit reste doublée sur la voie fiable. Les entrées récentes sont répétées. Les effets publics sont numérotés et dédoublonnés. Le salon, la présence, les résultats, le chat, les refus privés et la copie fiable des effets restent sur le WebSocket.
 
 ## Reproduction
 
@@ -33,7 +39,9 @@ Utiliser Godot 4.7.2 sur le PATH et libérer le port TCP 7777. Les scripts se la
 - `bash tests/match.sh` exécute deux processus sans affichage. `ICS_BOTS=1` ajoute les IA. `CONO_DUEL=1` vérifie le tir manqué suivi de l’attraction et d’un coup de poing.
 - `ICS_FULL_MATCH=1 bash tests/windows_match.sh` utilise deux fenêtres X11 et enregistre les captures dans le dossier annoncé. Pour que chaque fenêtre capture sa propre souris, lancer sur deux affichages X11 distincts, par exemple `DISPLAY=:150 ICS_GUEST_DISPLAY=:151 ICS_FULL_MATCH=1 bash tests/windows_match.sh`.
 - `bash net/test_session.sh` puis `bash net/test_session.sh capacity` vérifient les admissions, la confidentialité, les messages et les huit places.
-- `godot --headless --script net/test_latency.gd` compare les cadences, la pose locale et l’âge du rendu entre les protocoles v8 et v9 sur une trace simulée de 72 ms à l’aller, avec gigue.
+- `godot --headless --script net/test_latency.gd` compare les cadences, la pose locale et l’âge du rendu entre les protocoles v8, v9 et v10 sur une trace simulée de 72 ms à l’aller, avec gigue.
+- `godot --headless --script net/test_stream.gd` mesure les octets transmis hors enveloppes de transport. `godot --headless --script net/test_direct.gd` vérifie deux pairs sur une seule machine.
+- `ICS_RIKA=1 ICS_BOTS=1 bash tests/match.sh` contrôle les changements de cible au milieu de trois coups. Ajouter `ICS_DIRECT=1 ICS_REQUIRE_DIRECT=1` pour imposer la liaison directe pendant le test.
 - `ICS_HIRAISHIN=1 bash tests/match.sh` lance un duel en boucle locale et teste le lancer puis la téléportation côté invité.
 - `godot --headless --script tests/wss_probe.gd` crée un certificat éphémère pour un test WSS en boucle locale, sans contacter Cloudflare.
 - `godot --headless --script tests/invite.gd` ne contacte aucun serveur.

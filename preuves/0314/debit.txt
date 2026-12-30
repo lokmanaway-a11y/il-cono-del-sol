@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+2 joueurs, 0/20 objets mobiles : v9 30 Hz 16170 o/s (99.5 µs/trame), v10 60 Hz 8262 o/s (74.3 µs/trame)
+2 joueurs, 4/20 objets mobiles : v9 30 Hz 16170 o/s (117.8 µs/trame), v10 60 Hz 11062 o/s (113.7 µs/trame)
+2 joueurs, 20/20 objets mobiles : v9 30 Hz 16170 o/s (109.9 µs/trame), v10 60 Hz 19104 o/s (144.2 µs/trame)
+8 joueurs, 0/20 objets mobiles : v9 30 Hz 25890 o/s (230.8 µs/trame), v10 60 Hz 11917 o/s (204.8 µs/trame)
+8 joueurs, 4/20 objets mobiles : v9 30 Hz 25890 o/s (271.4 µs/trame), v10 60 Hz 14720 o/s (259.0 µs/trame)
+8 joueurs, 20/20 objets mobiles : v9 30 Hz 25890 o/s (242.2 µs/trame), v10 60 Hz 22760 o/s (285.8 µs/trame)
+Flux d’états OK

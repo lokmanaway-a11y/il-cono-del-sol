@@ -436,8 +436,13 @@ func connection():
 		text("LIEN CLOUDFLARE, NOM DU TUNNEL OU IP LOCALE",102,310,16,GOLD)
 		btn("COLLER ET REJOINDRE",725,324,425,paste_invite,true)
 		text("Utilise le lien transmis par l’hôte.",725,286,19,W,R)
+	var direct=game.net.direct_allowed
+	btn("LIAISON DIRECTE    /    "+("AUTO" if direct else "NON"),102,450,513,func():game.net.direct_allowed=!game.net.direct_allowed,direct,55)
+	text("RÉDUIRE LA LATENCE",725,440,17,GOLD,I)
+	var note="Entre amis de confiance. Si les deux activent Auto, l’hôte et l’invité échangent leurs adresses IP. Le jeu choisit la liaison la plus rapide."
+	draw_multiline_string(R,Vector2(725,469),note,HORIZONTAL_ALIGNMENT_LEFT,515,17,4,W)
 	if game.join_error:
-		draw_multiline_string(B,Vector2(102,460),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,850,21,4,GOLD)
+		draw_multiline_string(B,Vector2(102,564),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,1150,20,3,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
@@ -445,7 +450,7 @@ func lobby():
 	var net=game.net
 	if !net.roster.has(net.mine):return
 	header("SALON PRIVÉ","KASUMI    /    6 MIN    /    %d SUR 8"%net.roster.size())
-	text("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL",88,189,23,GOLD,I)
+	text("LIAISON DIRECTE" if net.using_direct(1) else ("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL"),88,189,23,GOLD,I)
 	if net.hosting and net.cloud_room:
 		var tunnel=net.tunnel
 		if tunnel.link:
@@ -474,6 +479,7 @@ func lobby():
 		slash(96,y+7,7,33,tone,7.)
 		text(d.nick+("  ·  HÔTE" if id==1 else ""),130,y+30,19,W,B,305)
 		text(Actor.Rig56.NAMES[model].to_upper(),464,y+30,17,tone,I)
+		if net.hosting and net.using_direct(id):right("DIRECT",628,y+29,13,Color("79f6ca"))
 		if d.ready:check_mark(665,y+23,Color("79f6ca"))
 		right("PRÊT" if d.ready else "EN ATTENTE",757,y+30,17,Color("79f6ca") if d.ready else FADE)
 		y+=53
@@ -525,7 +531,7 @@ func icon(id,x,y,rad,c):
 
 func choose(i):
 	game.selection=i
-	if i>=12 and i<=15:game.kit[4]=i
+	if i in [12,13,14,15,S.RIKA]:game.kit[4]=i
 	elif i in game.kit:select_slot=game.kit.find(i)
 	else:
 		game.kit[select_slot]=i
@@ -545,17 +551,17 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SALON PRIVÉ",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les dix-huit incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les dix-neuf incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,17,12,13,14,15]
+	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,17,12,13,14,15,18]
 	for n in order.size():
 		var i=order[n]
-		var ult=i>=12 and i<=15
-		var dense=n<5 or (n>=9 and not ult)
+		var ult=i in [12,13,14,15,S.RIKA]
+		var dense=n<5 or n>=9
 		var w=159 if dense else 201
 		var h=83 if ult else 97
-		var x=84+(n if n<5 else n-9)*169 if dense else 84+(n-(14 if ult else 5))*212
+		var x=84+(n-(14 if ult else (9 if n>=9 else 0)))*169 if dense else 84+(n-5)*212
 		var y=575 if ult else 196+(0 if n<5 else (1 if n<9 else 2))*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
@@ -568,10 +574,10 @@ func loadout():
 		if over or slot==select_slot:draw_rect(Rect2(x,y,w,h),W if over else c,false,2.)
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
-			icon(i,x+26,y+40,19,c)
-			var title=["Rupture spatiale","Sphère de\nl’espace infini","Boucle temporelle","Paume des\nmille mains"][i-12]
-			draw_multiline_string(I,Vector2(x+51,y+(23 if "\n" in title else 35)),title,HORIZONTAL_ALIGNMENT_LEFT,146,15,2,W)
-			text(P.DAMAGE[i],x+51,y+66,13,c,B)
+			icon(i,x+23,y+37,18,c)
+			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains","Rika à moi"][n-14]
+			draw_multiline_string(I,Vector2(x+45,y+(21 if "\n" in title else 36)),title,HORIZONTAL_ALIGNMENT_LEFT,111,14,2,W)
+			mid(P.DAMAGE[i],x+w*.5,y+70,13,c,B,w-5)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
 			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,16 if dense else 18,W,I,w)
@@ -758,7 +764,8 @@ func hud():
 	text("KASUMI    /    "+("ENTRAÎNEMENT" if game.solo else "MÊLÉE"),55,51,15,W)
 	if !game.solo and !game.net.hosting and game.net.ping_ms>=0:
 		var ms=game.net.ping_ms
-		text("%d ms"%ms,315,51,14,W if ms<115 else GOLD)
+		var transport="DIRECT" if game.net.using_direct(1) else ("CLOUDFLARE" if game.net.cloud_room else "LOCAL")
+		text("%s    %d ms"%[transport,ms],307,51,14,W if ms<115 else GOLD)
 	for j in game.feed.size():
 		var line=game.feed[j]
 		if now<line[1]:
@@ -822,7 +829,7 @@ func hud():
 func seal(id:int,x:float,y:float,slot:int,now:int):
 	var col=Color(P.COLORS[id])
 	var cd=game.personal.cd[id]
-	var ultimate=id>=12 and id<=15
+	var ultimate=id in [12,13,14,15,S.RIKA]
 	var locked=cd>.02 or (ultimate and game.personal.ult<100)
 	if id==16:locked=not game.personal.get("marked",false) and game.personal.get("kunai",0)==0
 	var radius=42. if ultimate else 36.
@@ -863,7 +870,7 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 			draw_circle(Vector2(x-11+j*11,y-44),3.7,line if j<blades else Color(FADE,.4),true,-1.,true)
 		if game.personal.get("marked",false):
 			draw_arc(center,radius+4,0.,TAU,48,line,2.,true)
-	if ultimate:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
+	if ultimate and id!=S.RIKA:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
 	for j in lines.size():
 		var origin=Vector2(x-68,y+64+j*17)
 		draw_string_outline(B,origin,lines[j],HORIZONTAL_ALIGNMENT_CENTER,136,16,6,Color("0b0917ea"))

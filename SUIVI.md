@@ -1,3 +1,10 @@
+# Il Cono del Sol · 0.3.14 · préversion
+
+- Protocole v10. Conserver la liaison directe sur consentement mutuel. Les deux machines de test Internet ont utilisé WSS. À vérifier entre deux foyers avec Auto et relever la route et le ping chez l’invité.
+- Rika (18) est une ultime. La commande de lancer du kunai passe à 19. Maintenir le choix des cibles côté hôte à 60 Hz. Le signal focus ne doit pas produire de notification. Vérifier après chaque changement de modèle la bague, les 18 contacts et les quatre griffes par main. Conserver une portée invisible.
+- Les sept sons générés sont dans art/audio. Sur des enceintes et au casque, comparer le dernier impact de la rafale au chat de proximité. Tester la formule complète sur de vrais micros. Examiner les avertissements de libération des objets à la sortie accélérée.
+- [Vidéo, preuves et commandes de reproduction](preuves/0314/README.md).
+
 # Il Cono del Sol · 0.3.13 · préversion
 
 - Protocole v9, hôte et invités sur la même version. Mesurer le ping du salon puis en combat si les à-coups persistent. La comparaison reproductible des tampons est dans net/test_latency.gd.

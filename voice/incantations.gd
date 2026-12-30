@@ -32,13 +32,18 @@ const TRANSCRIPTS = {
 	"iraychine":16, "iraichin":16,
 	"irayechine":16, "ireishin":16, "ireshin":16, "irashine":16, "irachin":16, "etraichin":16,
 	"barrage":17,
+	# Transcriptions de l’appel entier, y compris les liaisons et les
+	# variantes observées sur les deux voix de vérification françaises.
+	"rikaamoua":18, "ricaamoua":18, "rekaamoi":18, "rekamoi":18,
+	"prikaamoi":18, "prequaamoi":18, "precaamoi":18,
+	"rikaamoi":18, "ricaamoi":18, "ricardmoi":18, "ricardamoi":18, "rikamoi":18, "ricamoi":18,
 }
 
 static func identify(raw:String) -> int:
 	var normalized := raw.to_lower().strip_edges()
 	for ch in ["é","è","ê","ë"]:
 		normalized = normalized.replace(ch,"e")
-	normalized = normalized.replace("ï", "i").replace("̈", "").replace("́", "")
+	normalized = normalized.replace("à", "a").replace("ï", "i").replace("̈", "").replace("́", "")
 	for ch in ["’", "'", "-", ".", "?", "!", ",", "«", "»", "…", "\t", "\n", "\r", " ", " "]:
 		normalized = normalized.replace(ch," ")
 	normalized = normalized.strip_edges()

@@ -10,6 +10,7 @@ var zones: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var kunai_anchors: Dictionary = {}
 var barrages: Dictionary = {}
+var rika: Dictionary = {}
 var previous_bodies: Dictionary = {}
 var previous_clones: Dictionary = {}
 var projectile_shape := SphereShape3D.new()
@@ -24,12 +25,14 @@ func clear() -> void:
 	projectiles.clear()
 	kunai_anchors.clear()
 	barrages.clear()
+	rika.clear()
 	previous_bodies.clear()
 	previous_clones.clear()
 
 func remove_owner(id: int) -> void:
 	drop_kunai(id)
 	cancel_barrage(id)
+	cancel_rika(id)
 	for index in range(zones.size() - 1, -1, -1):
 		if zones[index].source == id:
 			zones.remove_at(index)
@@ -43,8 +46,9 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		spell = Spells.HIRAISHIN
 	if spell < 0 or spell >= Spells.CD.size() or not sim.alive(player):
 		return
-	if not player.kit.has(spell) and not (sim.training and player.id == 1):
-		return
+	if not (sim.training and player.id == 1):
+		if not player.kit.has(spell) or (spell == Spells.RIKA and player.kit.back() != spell):
+			return
 	if player.barrage_locked:
 		_deny(player, spell, "Pris dans le barrage")
 		return
@@ -69,7 +73,7 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if player.cd[spell] > 0.0 or (spell == Spells.BARRAGE and barrages.has(player.id)):
 		_deny(player, spell, "Pouvoir en recharge")
 		return
-	if spell >= 12 and spell <= Spells.PALM:
+	if (spell >= 12 and spell <= Spells.PALM) or spell == Spells.RIKA:
 		_cast_ultimate(player, spell)
 		return
 	player.spawn_guard = 0.0
@@ -284,6 +288,7 @@ func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, re
 
 func tick(dt: float) -> void:
 	_tick_barrages()
+	_tick_rika()
 	for index in range(zones.size() - 1, -1, -1):
 		var zone := zones[index]
 		zone.age += dt
@@ -399,6 +404,86 @@ func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bo
 		barrage.last_aim = sim.clock
 		target.hold_barrage()
 		cancel_barrage(target.id)
+
+func cancel_rika(id: int, interrupted := true) -> void:
+	var active: Dictionary = rika.get(id, {})
+	if active.is_empty():
+		return
+	rika.erase(id)
+	var point: Vector3 = active.point
+	var reason := "Rika interrompue" if interrupted else "Rika disparaît"
+	sim.emit_effect("miss", id, 0, Spells.RIKA, point, point, 0.0, reason)
+
+func _tick_rika() -> void:
+	for id: int in rika.keys():
+		if not rika.has(id):
+			continue
+		var source: Fighter = sim.players.get(id)
+		if not sim.alive(source) or source.position.y < sim.FALL_LIMIT:
+			cancel_rika(id)
+			continue
+		var active: Dictionary = rika[id]
+		var age: float = sim.clock - active.start - Spells.RIKA_DELAY
+		if age < -0.000001:
+			continue
+		var point := _rika_point(source)
+		active.point = point
+		if not active.appeared:
+			active.appeared = true
+			sim.emit_effect("shot", id, 0, Spells.RIKA, point, source.center(), Spells.RIKA_DURATION)
+		# La priorité change dès le croisement, même pendant le repos entre
+		# deux rafales. Seule la nouvelle cible est envoyée au rendu.
+		var target := _rika_target(source, active.focus)
+		var focus := target.id if target != null else 0
+		if focus != active.focus:
+			active.focus = focus
+			sim.emit_effect("focus", id, focus, Spells.RIKA, point, target.center() if target != null else point)
+		while rika.has(id) and active.next <= Spells.RIKA_STRIKES:
+			var number: int = active.next
+			var index := number - 1
+			var burst := floori(float(index) / Spells.RIKA_STRIKES_PER_BURST)
+			var beat := index % Spells.RIKA_STRIKES_PER_BURST
+			var strike_at := burst + Spells.RIKA_FIRST_STRIKE + beat * Spells.RIKA_STRIKE_INTERVAL
+			if age + 0.000001 < strike_at:
+				break
+			active.next += 1
+			if sim.alive(target):
+				var contact := target.center()
+				var distance := point.distance_to(contact)
+				var origin := point.move_toward(contact, maxf(0.0, distance - Spells.RANGE[Spells.RIKA]))
+				sim.emit_effect("impact", id, target.id, Spells.RIKA, origin, contact, float(number))
+				sim.damage(target, Spells.RIKA_DAMAGE, id, Spells.RIKA, "Rika")
+		if age + 0.000001 >= Spells.RIKA_DURATION:
+			cancel_rika(id, false)
+
+func _rika_point(source: Fighter) -> Vector3:
+	var eye := source.eye()
+	var desired := eye + Vector3.BACK.rotated(Vector3.UP, source.yaw) * 1.25 + source.up_direction * 0.18
+	var obstacle: Dictionary = sim.ray(eye, desired, 1, [], true)
+	if obstacle.is_empty():
+		return desired
+	return eye.move_toward(obstacle.position, maxf(0.0, eye.distance_to(obstacle.position) - 0.15))
+
+func _rika_target(source: Fighter, previous: int) -> Fighter:
+	var center := source.center()
+	var eye := source.eye()
+	var nearest: Fighter
+	var best_distance: float = Spells.RANGE[Spells.RIKA] ** 2
+	for candidate: Fighter in sim.players.values():
+		if candidate == source or not sim.alive(candidate) or candidate.spawn_guard > 0.0:
+			continue
+		var at := candidate.center()
+		var distance := at.distance_squared_to(center)
+		if distance > best_distance:
+			continue
+		# À distance strictement égale, conserver la cible courante.
+		if distance == best_distance and nearest != null and (nearest.id == previous or (candidate.id != previous and candidate.id > nearest.id)):
+			continue
+		if not sim.visible_to(eye, at):
+			continue
+		nearest = candidate
+		best_distance = distance
+	return nearest
 
 func _deny(player: Fighter, spell: int, message: String) -> void:
 	sim.emit_effect("deny", player.id, player.id, spell, player.eye(), player.eye(), 0.0, message)
@@ -728,6 +813,11 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 	player.spawn_guard = 0.0
 	player.ult = 0.0
 	player.cd[spell] = Spells.CD[spell]
+	if spell == Spells.RIKA:
+		var point := _rika_point(player)
+		rika[player.id] = {"start": sim.clock, "next": 1, "appeared": false, "point": point, "focus": 0}
+		sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, Spells.RIKA_DELAY)
+		return
 	if spell == Spells.PALM:
 		var origin := player.eye()
 		var selected := _palm_aim(player)
