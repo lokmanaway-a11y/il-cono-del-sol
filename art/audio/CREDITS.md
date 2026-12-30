@@ -35,3 +35,14 @@ Le cri « ora ora » de Barrage vient de la vidéo d’animation « 2026-12-30 0
 ## Aperçu 0.3.14
 
 `rika_bague`, `rika_eveil`, `rika_griffe`, `rika_impact`, `poing_charge`, `sort_impact` et `parkour_propulsion` ont été synthétisés pour Il Cono del Sol. Le script `tools/bake_sound.py` génère les bruitages à partir d’oscillateurs et de bruit filtré, puis les encode en Vorbis mono à 44,1 kHz.
+
+## Aperçu 0.3.15
+
+Pour les nouveaux bruitages, chercher par défaut dans Openverse avec le filtre CC0, puis vérifier la licence chez l’auteur. Si la recherche est bloquée, partir des crédits GitHub et remonter au fichier libre d’origine. Conserver ici les liens et transformations. Ne pas générer de bruitage par défaut.
+
+Le gong de Paume des mille mains remplace le claquement à l’impact. Recherche Openverse refusée (HTTP 403). Les [crédits publiés sur GitHub](https://github.com/solobxy/parou-dados/blob/7f9489f3f8d450592027cd6947203db63e8f23bf/vantage/game/assets/sfx/CREDITS_freesound.txt) ont permis d’identifier deux prises [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) obtenues directement sur Freesound, avec vérification des deux licences.
+
+- [Gong.wav](https://freesound.org/people/DiArchangeli/sounds/127265/) de DiArchangeli pour l’attaque.
+- [Gong Brilliant Paiste 32″](https://freesound.org/people/JensZygar/sounds/486629/) de JensZygar pour la résonance.
+
+Les deux prises sont calées sur le même impact, filtrées sous 38 Hz, mixées en mono avec un fondu et encodées en Vorbis dans `paume_gong.ogg`. La spatialisation et l’atténuation sont calculées par le jeu.

@@ -199,6 +199,6 @@ func _process(dt):
 		var arena=fx.get_parent()
 		if arena.get("camera") and arena.camera.position.distance_to(point)<24.:arena.kick=maxf(arena.kick,.78)
 		fx.burst(to_global(target),Color(GOLD),62,4.7)
-		# L'attaque du claquement est calée sur la première image de contact.
-		fx.emit_at(point,preload("res://art/audio/paume_claque.ogg"),-.6,1.,0.,16.)
+		# Le gong part au contact. La source 3D survit à la disparition des mains.
+		fx.emit_at(point,preload("res://art/audio/paume_gong.ogg"),-1.6,1.,0.,16.,3)
 	if fade<=0.:queue_free()

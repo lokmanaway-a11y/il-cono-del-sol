@@ -7,6 +7,7 @@ signal feedback(message: String)
 const Codec = preload("res://voice/adpcm.gd")
 const Incantations = preload("res://voice/incantations.gd")
 const WORDS = Incantations.WORDS
+const BARRAGE := 17
 const MODEL := "tinyasr-fr"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
@@ -15,6 +16,8 @@ const PRE_ROLL_FRAMES := 4
 const VAD_TRAILING_FRAMES := 8
 const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
+const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
+const RETRY_MIN_REMAINING_MS := 500
 const SAME_WORD_INTERVAL_MS := 650
 const DEFAULT_NOISE_FLOOR := 0.0007
 const MIC_CHECK_INTERVAL_MS := 500
@@ -532,6 +535,12 @@ func _observe_ambient(rms: float) -> void:
 func _clear_preroll() -> void:
 	_recognition_preroll.clear()
 
+# Un souffle déjà présent à l'ouverture du micro peut franchir le seuil
+# avant toute mesure du bruit ambiant, puis empêcher la fin du premier mot.
+# N'apprendre que les faibles niveaux stationnaires, jamais les pics de voix.
+var _initial_min := 0.0
+var _initial_max := 0.0
+
 func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 	_manual_signal = maxf(_manual_signal, rms)
 	var gate := _current_gate() if _utterance < 0 else _vad_gate
@@ -559,6 +568,8 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 		_utterance = _serial
 		_voiced_frames = 1
 		_utterance_frames = 0
+		_initial_min = rms
+		_initial_max = rms
 		_quiet_frames = 0
 		_vad_gate = gate
 		_utterance_peak_rms = rms
@@ -569,6 +580,16 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 	_send_recognition_frame(pcm)
 	_utterance_peak_rms = maxf(_utterance_peak_rms, rms)
 	_utterance_frames += 1
+	if _utterance_frames <= 9:
+		_initial_min = minf(_initial_min, rms)
+		_initial_max = maxf(_initial_max, rms)
+		if _utterance_frames == 9 and _initial_max < 0.018 and _initial_max < _initial_min * 1.24:
+			_ambient_floor = (_initial_max + _initial_min) * 0.5
+			_ambient.clear()
+			_utterance = -1
+			_onset_frames = 0
+			_utterance_pcm.clear()
+			return
 	if rms >= quiet_gate:
 		_voiced_frames += 1
 		_quiet_frames = 0
@@ -611,7 +632,6 @@ func _dispatch(serial: int) -> void:
 			_pending.erase(serial)
 			_report("Trame audio perdue")
 			return
-	_pending[serial].erase("pcm")
 	var ending := PackedByteArray([69,0,0,0,0])
 	ending.encode_u32(1,serial)
 	_worker.put_packet(ending)
@@ -731,13 +751,58 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	var serial := int(message.get("utterance", -1))
 	if message.get("kind") != "transcript" or not _pending.has(serial):
 		return
-	var expiry: int = _pending[serial].expires
+	var attempt: Dictionary = _pending[serial]
 	_pending.erase(serial)
+	var expiry: int = attempt.expires
 	if now >= expiry:
 		return
-	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
 	var raw := str(message.get("text", "")).strip_edges()
-	_identify(raw,now)
+	var first_pass := not attempt.has("first_transcript")
+	var confirming := first_pass and attempt.has("pcm") and BARRAGE in _kit and Incantations.identify(raw) == BARRAGE
+	if first_pass and _retry_recognition(attempt, raw, now, confirming):
+		return
+	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
+	if not first_pass:
+		var spell := Incantations.identify(raw)
+		if spell < 0 or (attempt.expected_spell >= 0 and spell != attempt.expected_spell):
+			if attempt.confirming:
+				_report("Barrage incertain" if raw.is_empty() else "Entendu « %s »" % raw.left(74))
+				return
+			raw = attempt.first_transcript
+	elif confirming:
+		_report("Barrage incertain")
+		return
+	_identify(raw, now)
+
+func _retry_recognition(attempt: Dictionary, raw: String, now: int, confirming: bool) -> bool:
+	if _worker_port == 0 or not attempt.has("pcm") or now + RETRY_MIN_REMAINING_MS >= attempt.expires:
+		return false
+	var pcm: PackedByteArray = attempt.pcm
+	if pcm.size() > RETRY_MAX_PCM_BYTES or _kit.is_empty():
+		return false
+	var expected_spell := BARRAGE if confirming else Incantations.retry_spell(raw)
+	if not raw.is_empty() and (expected_spell < 0 or expected_spell not in _kit):
+		return false
+	# Une légère accélération peut séparer des phonèmes confondus par tinyASR,
+	# dont ceux de « Barrage » et « parage ».
+	var rate := 1.21 if raw.is_empty() else 1.14
+	if confirming:
+		rate = 1.05
+	var source_count := pcm.size() >> 1
+	var sample_count := floori((source_count - 1) / rate) + 1
+	var samples := PackedByteArray()
+	samples.resize(2 * sample_count)
+	for i in sample_count:
+		var position := i * rate
+		var index := floori(position)
+		var first := pcm.decode_s16(2 * index)
+		var next := pcm.decode_s16(2 * mini(index + 1, source_count - 1))
+		samples.encode_s16(2 * i, roundi(lerpf(first, next, position - index)))
+	_serial = (_serial + 1) & 0x7fffffff
+	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
+		"expected_spell": expected_spell, "confirming": confirming}
+	_dispatch(_serial)
+	return true
 
 func _identify(raw: String, now: int) -> void:
 	var spell := Incantations.identify(raw)

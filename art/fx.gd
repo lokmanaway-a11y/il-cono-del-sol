@@ -338,6 +338,8 @@ func effect(e):
 				# Le son accompagne le centre du champ. La fin de l’aspiration
 				# coïncide avec l’expulsion à 1,22 s, sans variation de hauteur.
 				emit_at(p,preload("res://art/audio/sphere_infini.ogg"),0.,1.,0.,14.)
+				infinite_space(p,S.ULT_RADIUS[1])
+				return
 			elif e.kind=="cast":play_at(e.a,id)
 			else:cue(p, "sort_impact", -9.0 if e.target != 0 else -13.0)
 			burst(p,col,22 if id<12 else 50,1.15 if id<12 else 4.2,id in [0,4,11,13])
@@ -360,7 +362,6 @@ func effect(e):
 				2:
 					for i in 5:ring(e.a.lerp(p,(i+1)*.2),1.2+i*.68,col,axis,.26,0,i*.04)
 				10:ring(p+Vector3.UP,.94,col,axis,.4)
-				13:infinite_space(p,S.ULT_RADIUS[1])
 				11,12,14:
 					var r=S.ULT_RADIUS[id-12] if id>=12 else 5.
 					var period=[.38,.33,1.23,1.12][id-11]
@@ -370,45 +371,10 @@ func effect(e):
 							if id==14:direction=Vector3.UP
 							ring(p+Vector3.UP*((j-2.5)*.49 if id==14 else 0.),r,col,direction,period,1,i*period+j*.025)
 
-# L’aspiration dure 1,22 s côté serveur. Les débris suivent des spirales
-# inclinées dans l’espace et l’anneau s’ouvre au moment de l’expulsion.
+const Sphere=preload("res://art/infinite.gd")
+var distortion:=1.
+
 func infinite_space(center:Vector3, radius:float):
-	var disk=MeshInstance3D.new()
-	var quad=QuadMesh.new()
-	quad.size=Vector2.ONE*radius*2.1
-	disk.mesh=quad
-	disk.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var material=ShaderMaterial.new()
-	material.shader=preload("res://art/infinite.gdshader")
-	disk.material_override=material
-	add_child(disk)
-	disk.position=center
-	var sequence=disk.create_tween()
-	sequence.tween_method(func(t): material.set_shader_parameter("age",t),0.,1.54,1.54)
-	sequence.tween_callback(disk.queue_free)
-	var streaks=MultiMeshInstance3D.new()
-	var batch=MultiMesh.new()
-	batch.transform_format=MultiMesh.TRANSFORM_3D
-	var shard=BoxMesh.new()
-	var glow=StandardMaterial3D.new()
-	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color=Color("d4edff")
-	shard.material=glow
-	batch.mesh=shard
-	batch.instance_count=76
-	streaks.multimesh=batch
-	streaks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(streaks)
-	streaks.position=center
-	var spin=streaks.create_tween()
-	spin.tween_method(func(t:float):
-		for i in batch.instance_count:
-			var a=i*2.39+t*(3.+i%4)
-			var r=radius*(.21+.91*fposmod(i*.347-t*1.1,1.))
-			var tilt=Basis(Vector3.RIGHT,1.47+.63*sin(i*1.52))
-			var turn=tilt*Basis(Vector3.UP,a)
-			var scale3=Vector3(.022,.02,.08+.14*(i%3))*sin(PI*t*.81)
-			batch.set_instance_transform(i,Transform3D(turn.scaled_local(scale3),turn.x*r)),0.,1.22,1.22)
-	spin.tween_callback(streaks.queue_free)
-	for i in 3:
-		ring(center,radius,Color("d4f4ff"),Vector3.UP.rotated(Vector3.RIGHT,i*1.02),.3,0,1.21)
+	var effect=Sphere.new()
+	add_child(effect)
+	effect.open(center,radius,distortion)

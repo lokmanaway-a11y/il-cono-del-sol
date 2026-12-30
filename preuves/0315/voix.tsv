@@ -1,0 +1,1183 @@
+lot	entrée	id attendu	événements	résultat	dernier retour	traitement ms
+plus	amitié0.wav	-1	[]	OK	Entendu « Amitié. »	182
+plus	ancrage0.wav	7	[7]	OK	« Accrage. »   →   Ancrage	157
+plus	effacement0.wav	0	[0]	OK	« Effacement. »   →   Effacement	186
+plus	effacement1.wav	0	[0]	OK	« Effacement. »   →   Effacement	90
+plus	paralysie0.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	102
+plus	paralysie1.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	110
+plus	permutation0.wav	3	[3]	OK	« Permutation. »   →   Permutation	100
+plus	permutation1.wav	3	[3]	OK	« Permutation. »   →   Permutation	109
+plus	retour0.wav	4	[4]	OK	« Le retour »   →   Retour	239
+plus	retour1.wav	4	[4]	OK	« Retour. »   →   Retour	231
+plus	répulsion0.wav	2	[2]	OK	« La répulsion. »   →   Répulsion	88
+plus	répulsion1.wav	2	[2]	OK	« Répulsion. »   →   Répulsion	112
+plus	gravité2.wav	5	[5]	OK	« Gravité. »   →   Gravité	178
+plus	gravité3.wav	5	[5]	OK	« Gravité. »   →   Gravité	147
+plus	gravité4.wav	5	[5]	OK	« Gravité. »   →   Gravité	163
+plus	gravité5.wav	5	[5]	OK	« Gravité. »   →   Gravité	96
+plus	gravité6.wav	5	[5]	OK	« Gravité. »   →   Gravité	210
+plus	ricochet2.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	144
+plus	ricochet3.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	80
+plus	inversion2.wav	6	[6]	OK	« Inversion. »   →   Inversion	154
+plus	duplication2.wav	10	[10]	OK	« Duplication. »   →   Duplication	92
+plus	silence2.wav	8	[8]	OK	Sort non reconnu	215
+plus	silence3.wav	8	[8]	OK	« Silence. »   →   Silence	99
+plus	silence4.wav	8	[8]	OK	« Silence. »   →   Silence	124
+plus	silence6.wav	8	[8]	OK	« Silence. »   →   Silence	280
+plus	compression2.wav	11	[11]	OK	« Compression. »   →   Compression	222
+plus	compression5.wav	11	[11]	OK	« Compression. »   →   Compression	161
+plus	compression6.wav	11	[11]	OK	« Compression. »   →   Compression	147
+plus	compression8.wav	11	[11]	OK	« Compression. »   →   Compression	179
+plus	compression9.wav	11	[11]	OK	« Compression. »   →   Compression	262
+plus	compression10.wav	11	[11]	OK	« Compression. »   →   Compression	158
+plus	barrage4.wav	17	[17]	OK	« Barrage. »   →   Barrage	504
+plus	barrage9.wav	17	[17]	OK	« Barrage. »   →   Barrage	150
+plus	barrage10.wav	17	[17]	OK	« Barrage. »   →   Barrage	365
+plus	barrage13.wav	17	[17]	OK	« Barrage. »   →   Barrage	241
+alter	0-amitié0.wav	-1	[]	OK	Entendu « Amitié. »	83
+alter	1-amitié0.wav	-1	[]	OK	Entendu « Amitié. »	115
+alter	2-amitié0.wav	-1	[]	OK	Entendu « Amitié. »	334
+alter	0-ancrage0.wav	7	[7]	OK	« Accrage. »   →   Ancrage	107
+alter	1-ancrage0.wav	7	[7]	OK	« Accrage. »   →   Ancrage	112
+alter	2-ancrage0.wav	7	[7]	OK	« Accrage. »   →   Ancrage	98
+alter	0-effacement0.wav	0	[0]	OK	« Effacement. »   →   Effacement	130
+alter	1-effacement0.wav	0	[0]	OK	« Effacement. »   →   Effacement	92
+alter	2-effacement0.wav	0	[0]	OK	« Effacement. »   →   Effacement	92
+alter	0-effacement1.wav	0	[0]	OK	« Effacement. »   →   Effacement	91
+alter	1-effacement1.wav	0	[0]	OK	« Effacement. »   →   Effacement	86
+alter	2-effacement1.wav	0	[0]	OK	« Effacement. »   →   Effacement	86
+alter	0-paralysie0.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	91
+alter	1-paralysie0.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	85
+alter	2-paralysie0.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	93
+alter	0-paralysie1.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	86
+alter	1-paralysie1.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	112
+alter	2-paralysie1.wav	1	[1]	OK	« Paralysie. »   →   Paralysie	121
+alter	0-permutation0.wav	3	[3]	OK	« Permutation. »   →   Permutation	96
+alter	1-permutation0.wav	3	[3]	OK	« Permutation. »   →   Permutation	92
+alter	2-permutation0.wav	3	[3]	OK	« Permutation. »   →   Permutation	159
+alter	0-permutation1.wav	3	[3]	OK	« Permutation. »   →   Permutation	96
+alter	1-permutation1.wav	3	[3]	OK	« Permutation. »   →   Permutation	87
+alter	2-permutation1.wav	3	[3]	OK	« Permutation. »   →   Permutation	102
+alter	0-retour0.wav	4	[4]	OK	« Le retour »   →   Retour	127
+alter	1-retour0.wav	4	[4]	OK	« Le retour »   →   Retour	130
+alter	2-retour0.wav	4	[4]	OK	« Le retour »   →   Retour	156
+alter	0-retour1.wav	4	[4]	OK	« Retour. »   →   Retour	92
+alter	1-retour1.wav	4	[4]	OK	« Retour. »   →   Retour	118
+alter	2-retour1.wav	4	[4]	OK	« Retour. »   →   Retour	156
+alter	0-répulsion0.wav	2	[2]	OK	« La répulsion. »   →   Répulsion	184
+alter	1-répulsion0.wav	2	[2]	OK	« La répulsion. »   →   Répulsion	131
+alter	2-répulsion0.wav	2	[2]	OK	« La répulsion. »   →   Répulsion	102
+alter	0-répulsion1.wav	2	[2]	OK	« Répulsion. »   →   Répulsion	82
+alter	1-répulsion1.wav	2	[2]	OK	« Répulsion. »   →   Répulsion	87
+alter	2-répulsion1.wav	2	[2]	OK	« Répulsion. »   →   Répulsion	93
+alter	0-gravité2.wav	5	[5]	OK	« Gravité. »   →   Gravité	148
+alter	1-gravité2.wav	5	[5]	OK	« Gravité. »   →   Gravité	105
+alter	2-gravité2.wav	5	[5]	OK	« Gravité. »   →   Gravité	87
+alter	0-gravité3.wav	5	[5]	OK	« Gravité. »   →   Gravité	152
+alter	1-gravité3.wav	5	[5]	OK	« Gravité. »   →   Gravité	240
+alter	2-gravité3.wav	5	[5]	OK	« Gravité. »   →   Gravité	342
+alter	0-gravité4.wav	5	[5]	OK	« Gravité. »   →   Gravité	238
+alter	1-gravité4.wav	5	[5]	OK	« Gravité. »   →   Gravité	170
+alter	2-gravité4.wav	5	[5]	OK	« Gravité. »   →   Gravité	208
+alter	0-gravité5.wav	5	[5]	OK	« Gravité. »   →   Gravité	178
+alter	1-gravité5.wav	5	[5]	OK	« Gravité. »   →   Gravité	99
+alter	2-gravité5.wav	5	[5]	OK	« Gravité. »   →   Gravité	206
+alter	0-gravité6.wav	5	[5]	OK	« Gravité. »   →   Gravité	95
+alter	1-gravité6.wav	5	[5]	OK	« Gravité. »   →   Gravité	78
+alter	2-gravité6.wav	5	[5]	OK	« Gravité. »   →   Gravité	85
+alter	0-ricochet2.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	125
+alter	1-ricochet2.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	98
+alter	2-ricochet2.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	99
+alter	0-ricochet3.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	99
+alter	1-ricochet3.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	110
+alter	2-ricochet3.wav	9	[9]	OK	« Ricochet. »   →   Ricochet	79
+alter	0-inversion2.wav	6	[6]	OK	« Inversion. »   →   Inversion	115
+alter	1-inversion2.wav	6	[6]	OK	« Inversion. »   →   Inversion	78
+alter	2-inversion2.wav	6	[6]	OK	« Inversion. »   →   Inversion	95
+alter	0-duplication2.wav	10	[10]	OK	« Duplication. »   →   Duplication	251
+alter	1-duplication2.wav	10	[10]	OK	« Duplication. »   →   Duplication	149
+alter	2-duplication2.wav	10	[10]	OK	« Duplication. »   →   Duplication	100
+alter	0-silence2.wav	8	[8]	OK	Sort non reconnu	583
+alter	1-silence2.wav	8	[8]	OK	Sort non reconnu	239
+alter	2-silence2.wav	8	[8]	OK	« Silence. »   →   Silence	160
+alter	0-silence3.wav	8	[8]	OK	« Silence. »   →   Silence	184
+alter	1-silence3.wav	8	[8]	OK	« Silence. »   →   Silence	99
+alter	2-silence3.wav	8	[8]	OK	« Silence. »   →   Silence	137
+alter	0-silence4.wav	8	[8]	OK	« Silence. »   →   Silence	103
+alter	1-silence4.wav	8	[8]	OK	« Silence. »   →   Silence	85
+alter	2-silence4.wav	8	[8]	OK	« Silence. »   →   Silence	109
+alter	0-silence6.wav	8	[8]	OK	« Silence. »   →   Silence	174
+alter	1-silence6.wav	8	[8]	OK	« Silence. »   →   Silence	152
+alter	2-silence6.wav	8	[8]	OK	« Silence. »   →   Silence	106
+alter	0-compression2.wav	11	[11]	OK	« Compression. »   →   Compression	167
+alter	1-compression2.wav	11	[11]	OK	« Compression. »   →   Compression	84
+alter	2-compression2.wav	11	[11]	OK	« Compression. »   →   Compression	79
+alter	0-compression5.wav	11	[11]	OK	« Compression. »   →   Compression	71
+alter	1-compression5.wav	11	[11]	OK	« Compression. »   →   Compression	63
+alter	2-compression5.wav	11	[11]	OK	« Compression. »   →   Compression	69
+alter	0-compression6.wav	11	[11]	OK	« Compression. »   →   Compression	62
+alter	1-compression6.wav	11	[11]	OK	« Compression. »   →   Compression	147
+alter	2-compression6.wav	11	[11]	OK	« Compression. »   →   Compression	179
+alter	0-compression8.wav	11	[11]	OK	« Compression. »   →   Compression	140
+alter	1-compression8.wav	11	[11]	OK	« Compression. »   →   Compression	102
+alter	2-compression8.wav	11	[11]	OK	« Compression. »   →   Compression	106
+alter	0-compression9.wav	11	[11]	OK	« Compression. »   →   Compression	197
+alter	1-compression9.wav	11	[11]	OK	« Compression. »   →   Compression	156
+alter	2-compression9.wav	11	[11]	OK	« Compression. »   →   Compression	112
+alter	0-compression10.wav	11	[11]	OK	« Compression. »   →   Compression	86
+alter	1-compression10.wav	11	[11]	OK	« Compression. »   →   Compression	233
+alter	2-compression10.wav	11	[11]	OK	« Compression. »   →   Compression	79
+alter	0-barrage4.wav	17	[17]	OK	« Barrage. »   →   Barrage	192
+alter	1-barrage4.wav	17	[17]	OK	« Barrage. »   →   Barrage	214
+alter	2-barrage4.wav	17	[17]	OK	« Barrage. »   →   Barrage	234
+alter	0-barrage9.wav	17	[17]	OK	« Barrage. »   →   Barrage	217
+alter	1-barrage9.wav	17	[17]	OK	« Barrage. »   →   Barrage	208
+alter	2-barrage9.wav	17	[17]	OK	« Barrage. »   →   Barrage	441
+alter	0-barrage10.wav	17	[17]	OK	« Barrage. »   →   Barrage	245
+alter	1-barrage10.wav	17	[17]	OK	« Barrage. »   →   Barrage	314
+alter	2-barrage10.wav	17	[17]	OK	« Barrage. »   →   Barrage	211
+alter	0-barrage13.wav	17	[17]	OK	« Barrage. »   →   Barrage	294
+alter	1-barrage13.wav	17	[17]	OK	« Barrage. »   →   Barrage	132
+alter	2-barrage13.wav	17	[17]	OK	« Barrage. »   →   Barrage	120
+audit	tom/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	216
+audit	tom/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	146
+audit	tom/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	253
+audit	tom/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	420
+audit	tom/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	237
+audit	tom/2-comprime Répulsion	2	[]	ÉCHEC	Entendu « Par répulsion. »	304
+audit	tom/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	105
+audit	tom/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	146
+audit	tom/4-medite Retour	4	[4]	OK	« Retour. »   →   Retour	167
+audit	tom/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	108
+audit	tom/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	80
+audit	tom/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	136
+audit	tom/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	539
+audit	tom/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	95
+audit	tom/7-medite Ancrage	7	[7]	OK	« Accrache. »   →   Ancrage	137
+audit	tom/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	134
+audit	tom/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	155
+audit	tom/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	148
+audit	tom/9-medite Ricochet	9	[9]	OK	« Retoché. »   →   Ricochet	459
+audit	tom/9-comprime Ricochet	9	[9]	OK	« Retoché. »   →   Ricochet	205
+audit	tom/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	141
+audit	tom/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	125
+audit	tom/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	114
+audit	tom/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	104
+audit	tom/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	358
+audit	tom/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	155
+audit	tom/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	174
+audit	tom/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	151
+audit	tom/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	193
+audit	tom/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	151
+audit	tom/15-medite Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	219
+audit	tom/15-comprime Paume des mille mains	15	[15]	OK	« Comme des mille mains. »   →   Paume des mille mains	223
+audit	tom/16-medite Iraï chîne	16	[16]	OK	« Ira et Chin. »   →   Hiraishin	144
+audit	tom/16-comprime Iraï chîne	16	[16]	OK	« Iraïchi. »   →   Hiraishin	95
+audit	tom/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	413
+audit	tom/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	321
+audit	tom/18-medite Rika aide-moi	18	[18]	OK	« Rica, aide-moi. »   →   Rika aide-moi	140
+audit	tom/18-comprime Rika aide-moi	18	[18]	OK	« Prika, aide-moi. »   →   Rika aide-moi	305
+audit	tom/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	314
+audit	tom/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	193
+audit	tom/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	94
+audit	tom/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	81
+audit	tom/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	61
+audit	tom/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	243
+audit	tom/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	108
+audit	tom/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	162
+audit	tom/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	117
+audit	tom/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	134
+audit	tom/27-parle non	-1	[]	OK	Entendu « Non. »	140
+audit	tom/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	145
+audit	tom/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	99
+audit	tom/30-parle merci	-1	[]	OK	Entendu « Merci. »	127
+audit	tom/31-parle pression	-1	[]	OK	Entendu « Pression. »	69
+audit	tom/32-parle gravité retour	-1	[]	OK	Sort non reconnu	199
+audit	tom/33-parle un retour	-1	[]	OK	Entendu « Un retour. »	71
+audit	tom/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	95
+audit	tom/35-parle attention	-1	[]	OK	Entendu « Attention! »	66
+audit	tom/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	178
+audit	tom/37-parle il est où	-1	[]	OK	Entendu « Il l'est tout. »	100
+audit	tom/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	150
+audit	tom/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	528
+audit	tom/40-parle tu es où	-1	[]	OK	Entendu « Tu es eux. »	255
+audit	tom/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	194
+audit	tom/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	213
+audit	tom/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	163
+audit	tom/44-parle répression	-1	[]	OK	Entendu « Répression. »	128
+audit	tom/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	156
+audit	tom/46-parle coucou	-1	[]	OK	Entendu « Coucou. »	235
+audit	tom/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	162
+audit	tom/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	80
+audit	tom/49-parle projection	-1	[]	OK	Entendu « Projection. »	69
+audit	tom/50-parle paume	-1	[]	OK	Sort non reconnu	569
+audit	tom/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	135
+audit	tom/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	92
+audit	tom/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des mille mètres. »	94
+audit	tom/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	142
+audit	tom/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	121
+audit	tom/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	217
+audit	tom/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	90
+audit	tom/58-parle racine	-1	[]	OK	Entendu « Racine. »	137
+audit	tom/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	70
+audit	tom/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	108
+audit	tom/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	82
+audit	tom/62-parle ira chiner	-1	[]	OK	Entendu « Irrachiné. »	198
+audit	tom/63-parle irai	-1	[]	OK	Entendu « Irré. »	142
+audit	tom/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Il recha maintenant. »	103
+audit	tom/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	217
+audit	tom/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	350
+audit	tom/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	118
+audit	tom/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de coup. »	125
+audit	tom/69-parle barrage de coupe	-1	[]	OK	Sort non reconnu	243
+audit	tom/70-parle barrage en cours	-1	[]	OK	Sort non reconnu	353
+audit	tom/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	148
+audit	tom/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de coups. »	201
+audit	tom/73-parle Rika	-1	[]	OK	Entendu « Rica. »	346
+audit	tom/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	284
+audit	tom/75-parle Rika à moi	-1	[]	OK	Entendu « Reka amoua. »	179
+audit	tom/76-parle Rika aide	-1	[]	OK	Entendu « Rekaed »	173
+audit	tom/77-parle Rika, moi	-1	[]	OK	Sort non reconnu	523
+audit	tom/78-parle Rica et moi	-1	[]	OK	Entendu « Rika et moi. »	146
+audit	tom/79-parle Rika et toi	-1	[]	OK	Entendu « Reka et toi. »	134
+audit	tom/80-parle Rica est morte	-1	[]	OK	Entendu « Reka est mort. »	86
+audit	tom/81-parle Rika est là	-1	[]	OK	Entendu « Rika est là. »	128
+audit	tom/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Reka, aide-moi maintenant. »	150
+audit	tom/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rika, aide-moi. »	117
+audit	tom/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « Ces ricacités. »	211
+audit	tom/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	125
+audit	tom/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	319
+audit	tom/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Aide-moi Reka. »	107
+audit	tom/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	111
+audit	tom/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	95
+audit	tom/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	137
+audit	tom/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	88
+audit	tom/92-parle Temporelle	-1	[]	OK	Entendu « Temporelle. »	129
+audit	tom/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	96
+audit	tom/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	167
+audit	tom/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	83
+audit	tom/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochers. »	87
+audit	tom/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	82
+audit	tom/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	180
+audit	tom/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	253
+audit	tom/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	141
+audit	tom/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	177
+audit	tom/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	293
+audit	tom/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	164
+audit	siwis/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	69
+audit	siwis/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	95
+audit	siwis/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	140
+audit	siwis/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	128
+audit	siwis/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	152
+audit	siwis/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	69
+audit	siwis/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	204
+audit	siwis/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	238
+audit	siwis/4-medite Retour	4	[4]	OK	« Retour. »   →   Retour	102
+audit	siwis/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	121
+audit	siwis/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	99
+audit	siwis/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	118
+audit	siwis/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	146
+audit	siwis/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	286
+audit	siwis/7-medite Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	108
+audit	siwis/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	135
+audit	siwis/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	72
+audit	siwis/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	67
+audit	siwis/9-medite Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	69
+audit	siwis/9-comprime Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	81
+audit	siwis/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	109
+audit	siwis/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	176
+audit	siwis/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	75
+audit	siwis/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	300
+audit	siwis/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	126
+audit	siwis/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	262
+audit	siwis/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	315
+audit	siwis/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	287
+audit	siwis/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	157
+audit	siwis/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	332
+audit	siwis/15-medite Paume des mille mains	15	[15]	OK	« Pomme des millements. »   →   Paume des mille mains	279
+audit	siwis/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	170
+audit	siwis/16-medite Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	106
+audit	siwis/16-comprime Iraï chîne	16	[16]	OK	« Iraïchin. »   →   Hiraishin	91
+audit	siwis/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	246
+audit	siwis/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	414
+audit	siwis/18-medite Rika aide-moi	18	[18]	OK	« Rica, aide-moi. »   →   Rika aide-moi	537
+audit	siwis/18-comprime Rika aide-moi	18	[18]	OK	« Récadédemois. »   →   Rika aide-moi	133
+audit	siwis/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	222
+audit	siwis/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	515
+audit	siwis/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	125
+audit	siwis/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	87
+audit	siwis/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	68
+audit	siwis/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	95
+audit	siwis/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	205
+audit	siwis/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	62
+audit	siwis/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	127
+audit	siwis/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	87
+audit	siwis/27-parle non	-1	[]	OK	Entendu « Non. »	56
+audit	siwis/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	73
+audit	siwis/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	99
+audit	siwis/30-parle merci	-1	[]	OK	Entendu « Merci. »	74
+audit	siwis/31-parle pression	-1	[]	OK	Entendu « Pression. »	113
+audit	siwis/32-parle gravité retour	-1	[]	OK	Entendu « Gravité retour. »	139
+audit	siwis/33-parle un retour	-1	[]	OK	Entendu « En retour. »	109
+audit	siwis/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	126
+audit	siwis/35-parle attention	-1	[]	OK	Entendu « Attention! »	62
+audit	siwis/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	163
+audit	siwis/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	212
+audit	siwis/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	74
+audit	siwis/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	121
+audit	siwis/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	56
+audit	siwis/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	285
+audit	siwis/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	226
+audit	siwis/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	137
+audit	siwis/44-parle répression	-1	[]	OK	Entendu « Répression. »	100
+audit	siwis/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	121
+audit	siwis/46-parle coucou	-1	[]	OK	Entendu « Coucou! »	50
+audit	siwis/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	73
+audit	siwis/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	87
+audit	siwis/49-parle projection	-1	[]	OK	Entendu « Projection. »	73
+audit	siwis/50-parle paume	-1	[]	OK	Entendu « Pomme. »	102
+audit	siwis/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	73
+audit	siwis/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	73
+audit	siwis/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des 1000 mètres. »	107
+audit	siwis/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	136
+audit	siwis/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	106
+audit	siwis/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	92
+audit	siwis/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	67
+audit	siwis/58-parle racine	-1	[]	OK	Entendu « Racine. »	79
+audit	siwis/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	82
+audit	siwis/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	445
+audit	siwis/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	159
+audit	siwis/62-parle ira chiner	-1	[]	OK	Entendu « Irrachiné. »	142
+audit	siwis/63-parle irai	-1	[]	OK	Entendu « Ire. »	219
+audit	siwis/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Irèche maintenant. »	175
+audit	siwis/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	128
+audit	siwis/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	259
+audit	siwis/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	217
+audit	siwis/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	100
+audit	siwis/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coupe. »	241
+audit	siwis/70-parle barrage en cours	-1	[]	OK	Entendu « Barrage en cours. »	154
+audit	siwis/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	174
+audit	siwis/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de cou. »	112
+audit	siwis/73-parle Rika	-1	[]	OK	Entendu « Rika. »	66
+audit	siwis/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	66
+audit	siwis/75-parle Rika à moi	-1	[]	OK	Entendu « Rica, moi. »	69
+audit	siwis/76-parle Rika aide	-1	[]	OK	Entendu « Rica Ed. »	183
+audit	siwis/77-parle Rika, moi	-1	[]	OK	Entendu « Rika, moi. »	233
+audit	siwis/78-parle Rica et moi	-1	[]	OK	Entendu « Riquet et moi. »	187
+audit	siwis/79-parle Rika et toi	-1	[]	OK	Entendu « Rika et toi. »	219
+audit	siwis/80-parle Rica est morte	-1	[]	OK	Entendu « Rica est morte. »	87
+audit	siwis/81-parle Rika est là	-1	[]	OK	Entendu « Rica est là. »	127
+audit	siwis/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Récale, aide-moi maintenant. »	156
+audit	siwis/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rika, aide-moi. »	175
+audit	siwis/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « C'est Rika qui aide. »	195
+audit	siwis/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	161
+audit	siwis/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	180
+audit	siwis/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Aide-moi Rika. »	131
+audit	siwis/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	103
+audit	siwis/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	149
+audit	siwis/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	237
+audit	siwis/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	284
+audit	siwis/92-parle Temporelle	-1	[]	OK	Entendu « Temporel. »	139
+audit	siwis/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	133
+audit	siwis/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	133
+audit	siwis/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	84
+audit	siwis/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochets. »	94
+audit	siwis/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	117
+audit	siwis/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	101
+audit	siwis/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	121
+audit	siwis/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	94
+audit	siwis/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	79
+audit	siwis/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	133
+audit	siwis/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	159
+holdout	tom/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	80
+holdout	tom/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	63
+holdout	tom/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	120
+holdout	tom/1-comprime Paralysie	1	[]	ÉCHEC	Entendu « Paralysique. »	197
+holdout	tom/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	82
+holdout	tom/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	81
+holdout	tom/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	98
+holdout	tom/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	79
+holdout	tom/4-medite Retour	4	[4]	OK	Sort non reconnu	251
+holdout	tom/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	73
+holdout	tom/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	131
+holdout	tom/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	96
+holdout	tom/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	116
+holdout	tom/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	150
+holdout	tom/7-medite Ancrage	7	[7]	OK	« Accrache. »   →   Ancrage	225
+holdout	tom/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	137
+holdout	tom/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	148
+holdout	tom/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	178
+holdout	tom/9-medite Ricochet	9	[9]	OK	« Récochet. »   →   Ricochet	197
+holdout	tom/9-comprime Ricochet	9	[]	ÉCHEC	Sort non reconnu	370
+holdout	tom/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	86
+holdout	tom/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	94
+holdout	tom/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	96
+holdout	tom/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	209
+holdout	tom/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	233
+holdout	tom/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	177
+holdout	tom/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	382
+holdout	tom/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	138
+holdout	tom/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	208
+holdout	tom/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	160
+holdout	tom/15-medite Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	145
+holdout	tom/15-comprime Paume des mille mains	15	[]	ÉCHEC	Entendu « Comme des millements. »	327
+holdout	tom/16-medite Iraï chîne	16	[16]	OK	« Irachin. »   →   Hiraishin	88
+holdout	tom/16-comprime Iraï chîne	16	[16]	OK	« Ira et Shin. »   →   Hiraishin	127
+holdout	tom/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	250
+holdout	tom/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	203
+holdout	tom/18-medite Rika aide-moi	18	[18]	OK	« Rica, aide-moi. »   →   Rika aide-moi	258
+holdout	tom/18-comprime Rika aide-moi	18	[18]	OK	« Reta, aide-moi. »   →   Rika aide-moi	584
+holdout	tom/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	103
+holdout	tom/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	101
+holdout	tom/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	113
+holdout	tom/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	120
+holdout	tom/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	74
+holdout	tom/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	93
+holdout	tom/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	97
+holdout	tom/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	47
+holdout	tom/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	62
+holdout	tom/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	148
+holdout	tom/27-parle non	-1	[]	OK	Entendu « Non. »	72
+holdout	tom/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	72
+holdout	tom/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	141
+holdout	tom/30-parle merci	-1	[]	OK	Entendu « Merci. »	60
+holdout	tom/31-parle pression	-1	[]	OK	Entendu « Pression. »	67
+holdout	tom/32-parle gravité retour	-1	[]	OK	Sort non reconnu	161
+holdout	tom/33-parle un retour	-1	[]	OK	Entendu « Un retour. »	229
+holdout	tom/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	112
+holdout	tom/35-parle attention	-1	[]	OK	Entendu « Attention! »	88
+holdout	tom/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	105
+holdout	tom/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	101
+holdout	tom/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	141
+holdout	tom/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	216
+holdout	tom/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	75
+holdout	tom/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	233
+holdout	tom/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	156
+holdout	tom/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	126
+holdout	tom/44-parle répression	-1	[]	OK	Entendu « Répression. »	114
+holdout	tom/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	121
+holdout	tom/46-parle coucou	-1	[]	OK	Entendu « Coucou. »	113
+holdout	tom/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	95
+holdout	tom/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	174
+holdout	tom/49-parle projection	-1	[]	OK	Entendu « Projection. »	72
+holdout	tom/50-parle paume	-1	[]	OK	Sort non reconnu	238
+holdout	tom/51-parle mille mains	-1	[]	OK	Entendu « Millima. »	121
+holdout	tom/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	93
+holdout	tom/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des mille mètres. »	166
+holdout	tom/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	96
+holdout	tom/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance Paul des mille mains. »	181
+holdout	tom/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	146
+holdout	tom/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	98
+holdout	tom/58-parle racine	-1	[]	OK	Entendu « racine. »	120
+holdout	tom/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	66
+holdout	tom/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	91
+holdout	tom/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	103
+holdout	tom/62-parle ira chiner	-1	[]	OK	Entendu « Irrachiné. »	127
+holdout	tom/63-parle irai	-1	[]	OK	Entendu « Irré. »	87
+holdout	tom/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Il récha maintenant. »	130
+holdout	tom/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	207
+holdout	tom/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	125
+holdout	tom/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	122
+holdout	tom/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	141
+holdout	tom/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coups. »	110
+holdout	tom/70-parle barrage en cours	-1	[]	OK	Sort non reconnu	270
+holdout	tom/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	93
+holdout	tom/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de coups. »	189
+holdout	tom/73-parle Rika	-1	[]	OK	Entendu « Ricard. »	88
+holdout	tom/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	88
+holdout	tom/75-parle Rika à moi	-1	[]	OK	Entendu « Rika à moi. »	115
+holdout	tom/76-parle Rika aide	-1	[]	OK	Entendu « Récart. »	112
+holdout	tom/77-parle Rika, moi	-1	[]	OK	Sort non reconnu	291
+holdout	tom/78-parle Rica et moi	-1	[]	OK	Entendu « Prika et moi. »	107
+holdout	tom/79-parle Rika et toi	-1	[]	OK	Entendu « Reta et toi. »	137
+holdout	tom/80-parle Rica est morte	-1	[]	OK	Entendu « Reka est mort. »	88
+holdout	tom/81-parle Rika est là	-1	[]	OK	Entendu « Rika est là. »	78
+holdout	tom/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Rika, aide-moi maintenant. »	100
+holdout	tom/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rika, aide-moi. »	105
+holdout	tom/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « Serre-t-il. »	180
+holdout	tom/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	74
+holdout	tom/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	127
+holdout	tom/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Eldenoir Reka. »	93
+holdout	tom/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	92
+holdout	tom/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	94
+holdout	tom/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	105
+holdout	tom/91-parle La boucle	-1	[]	OK	Entendu « La boucle »	86
+holdout	tom/92-parle Temporelle	-1	[]	OK	Entendu « Temporelle. »	109
+holdout	tom/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	139
+holdout	tom/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	91
+holdout	tom/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	85
+holdout	tom/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochers. »	73
+holdout	tom/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	85
+holdout	tom/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	153
+holdout	tom/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il visa un ancrage. »	217
+holdout	tom/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	123
+holdout	tom/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	71
+holdout	tom/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	113
+holdout	tom/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	133
+holdout	siwis/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	81
+holdout	siwis/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	87
+holdout	siwis/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	78
+holdout	siwis/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	70
+holdout	siwis/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	101
+holdout	siwis/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	73
+holdout	siwis/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	94
+holdout	siwis/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	103
+holdout	siwis/4-medite Retour	4	[4]	OK	« Retour. »   →   Retour	73
+holdout	siwis/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	102
+holdout	siwis/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	105
+holdout	siwis/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	81
+holdout	siwis/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	94
+holdout	siwis/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	93
+holdout	siwis/7-medite Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	209
+holdout	siwis/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	100
+holdout	siwis/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	106
+holdout	siwis/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	95
+holdout	siwis/9-medite Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	80
+holdout	siwis/9-comprime Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	101
+holdout	siwis/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	94
+holdout	siwis/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	86
+holdout	siwis/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	87
+holdout	siwis/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	81
+holdout	siwis/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	103
+holdout	siwis/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	100
+holdout	siwis/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	127
+holdout	siwis/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	105
+holdout	siwis/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	93
+holdout	siwis/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	127
+holdout	siwis/15-medite Paume des mille mains	15	[15]	OK	« Pomme des millements. »   →   Paume des mille mains	94
+holdout	siwis/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	86
+holdout	siwis/16-medite Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	87
+holdout	siwis/16-comprime Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	326
+holdout	siwis/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	256
+holdout	siwis/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	200
+holdout	siwis/18-medite Rika aide-moi	18	[18]	OK	« Rekad aide-moi. »   →   Rika aide-moi	141
+holdout	siwis/18-comprime Rika aide-moi	18	[18]	OK	« Rica d'aide-moi. »   →   Rika aide-moi	115
+holdout	siwis/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	150
+holdout	siwis/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	142
+holdout	siwis/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	149
+holdout	siwis/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	107
+holdout	siwis/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	93
+holdout	siwis/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	114
+holdout	siwis/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	127
+holdout	siwis/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	78
+holdout	siwis/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	39
+holdout	siwis/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	74
+holdout	siwis/27-parle non	-1	[]	OK	Entendu « Non. »	105
+holdout	siwis/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	209
+holdout	siwis/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	176
+holdout	siwis/30-parle merci	-1	[]	OK	Entendu « Merci. »	95
+holdout	siwis/31-parle pression	-1	[]	OK	Entendu « Pression. »	74
+holdout	siwis/32-parle gravité retour	-1	[]	OK	Entendu « Gravité retour. »	148
+holdout	siwis/33-parle un retour	-1	[]	OK	Entendu « En retour. »	119
+holdout	siwis/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	108
+holdout	siwis/35-parle attention	-1	[]	OK	Entendu « Attention! »	66
+holdout	siwis/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	123
+holdout	siwis/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	129
+holdout	siwis/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	67
+holdout	siwis/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	102
+holdout	siwis/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	55
+holdout	siwis/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	121
+holdout	siwis/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	113
+holdout	siwis/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	101
+holdout	siwis/44-parle répression	-1	[]	OK	Entendu « Répression. »	74
+holdout	siwis/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	74
+holdout	siwis/46-parle coucou	-1	[]	OK	Entendu « Coucou! »	40
+holdout	siwis/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	148
+holdout	siwis/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	100
+holdout	siwis/49-parle projection	-1	[]	OK	Entendu « Projection. »	67
+holdout	siwis/50-parle paume	-1	[]	OK	Entendu « Pomme. »	122
+holdout	siwis/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	79
+holdout	siwis/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	93
+holdout	siwis/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des 1000 mètres. »	115
+holdout	siwis/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	86
+holdout	siwis/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	107
+holdout	siwis/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	99
+holdout	siwis/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	67
+holdout	siwis/58-parle racine	-1	[]	OK	Entendu « Racine. »	88
+holdout	siwis/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	74
+holdout	siwis/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	87
+holdout	siwis/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	85
+holdout	siwis/62-parle ira chiner	-1	[]	OK	Entendu « Irashine. »	114
+holdout	siwis/63-parle irai	-1	[]	OK	Entendu « Ire. »	87
+holdout	siwis/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Irèche maintenant. »	100
+holdout	siwis/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	98
+holdout	siwis/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	119
+holdout	siwis/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	367
+holdout	siwis/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	81
+holdout	siwis/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coupe. »	128
+holdout	siwis/70-parle barrage en cours	-1	[]	OK	Entendu « Barrage en cours. »	85
+holdout	siwis/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	114
+holdout	siwis/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de cou. »	142
+holdout	siwis/73-parle Rika	-1	[]	OK	Entendu « Rika. »	97
+holdout	siwis/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	85
+holdout	siwis/75-parle Rika à moi	-1	[]	OK	Entendu « Rica, moi. »	80
+holdout	siwis/76-parle Rika aide	-1	[]	OK	Entendu « Ricaed. »	86
+holdout	siwis/77-parle Rika, moi	-1	[]	OK	Entendu « Rica à moi. »	100
+holdout	siwis/78-parle Rica et moi	-1	[]	OK	Entendu « Riquet et moi. »	136
+holdout	siwis/79-parle Rika et toi	-1	[]	OK	Entendu « Rika et toi. »	108
+holdout	siwis/80-parle Rica est morte	-1	[]	OK	Entendu « Rika est morte. »	122
+holdout	siwis/81-parle Rika est là	-1	[]	OK	Entendu « Rika est là. »	80
+holdout	siwis/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Rica Edmont maintenant. »	130
+holdout	siwis/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rika, aide-moi. »	127
+holdout	siwis/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « Cerica qui aide. »	155
+holdout	siwis/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	186
+holdout	siwis/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	119
+holdout	siwis/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Edmo Arika. »	200
+holdout	siwis/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	154
+holdout	siwis/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	148
+holdout	siwis/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	149
+holdout	siwis/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	95
+holdout	siwis/92-parle Temporelle	-1	[]	OK	Entendu « Temporel. »	122
+holdout	siwis/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	91
+holdout	siwis/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	264
+holdout	siwis/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	184
+holdout	siwis/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochets. »	113
+holdout	siwis/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	78
+holdout	siwis/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	113
+holdout	siwis/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	160
+holdout	siwis/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	86
+holdout	siwis/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	72
+holdout	siwis/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	189
+holdout	siwis/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	261
+inconnu	tom/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	142
+inconnu	tom/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	85
+inconnu	tom/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	67
+inconnu	tom/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	136
+inconnu	tom/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	111
+inconnu	tom/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	118
+inconnu	tom/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	136
+inconnu	tom/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	148
+inconnu	tom/4-medite Retour	4	[4]	OK	Sort non reconnu	379
+inconnu	tom/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	87
+inconnu	tom/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	128
+inconnu	tom/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	113
+inconnu	tom/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	86
+inconnu	tom/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	178
+inconnu	tom/7-medite Ancrage	7	[7]	OK	« Entrage. »   →   Ancrage	190
+inconnu	tom/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	65
+inconnu	tom/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	61
+inconnu	tom/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	94
+inconnu	tom/9-medite Ricochet	9	[]	ÉCHEC	Sort non reconnu	290
+inconnu	tom/9-comprime Ricochet	9	[9]	OK	« Recocher. »   →   Ricochet	299
+inconnu	tom/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	106
+inconnu	tom/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	126
+inconnu	tom/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	68
+inconnu	tom/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	74
+inconnu	tom/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	133
+inconnu	tom/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	115
+inconnu	tom/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	133
+inconnu	tom/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	149
+inconnu	tom/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	93
+inconnu	tom/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	134
+inconnu	tom/15-medite Paume des mille mains	15	[15]	OK	« Paul des mille mains. »   →   Paume des mille mains	152
+inconnu	tom/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	231
+inconnu	tom/16-medite Iraï chîne	16	[16]	OK	« Ira et Chine. »   →   Hiraishin	189
+inconnu	tom/16-comprime Iraï chîne	16	[16]	OK	« Ira et Chine. »   →   Hiraishin	154
+inconnu	tom/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	149
+inconnu	tom/17-comprime Barrage	17	[]	ÉCHEC	Entendu « Parage. »	67
+inconnu	tom/18-medite Rika aide-moi	18	[18]	OK	« Rica, aide-moi. »   →   Rika aide-moi	195
+inconnu	tom/18-comprime Rika aide-moi	18	[18]	OK	« Préqua, aide-moi. »   →   Rika aide-moi	149
+inconnu	tom/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	106
+inconnu	tom/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	89
+inconnu	tom/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	102
+inconnu	tom/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	99
+inconnu	tom/21-parle bonjour	-1	[]	OK	Sort non reconnu	268
+inconnu	tom/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	101
+inconnu	tom/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	95
+inconnu	tom/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	59
+inconnu	tom/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	74
+inconnu	tom/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	128
+inconnu	tom/27-parle non	-1	[]	OK	Entendu « Non. »	67
+inconnu	tom/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	86
+inconnu	tom/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	108
+inconnu	tom/30-parle merci	-1	[]	OK	Entendu « Merci. »	74
+inconnu	tom/31-parle pression	-1	[]	OK	Entendu « Pression. »	73
+inconnu	tom/32-parle gravité retour	-1	[]	OK	Sort non reconnu	184
+inconnu	tom/33-parle un retour	-1	[]	OK	Sort non reconnu	273
+inconnu	tom/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	88
+inconnu	tom/35-parle attention	-1	[]	OK	Entendu « Attention! »	59
+inconnu	tom/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	107
+inconnu	tom/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	53
+inconnu	tom/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	59
+inconnu	tom/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	153
+inconnu	tom/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	46
+inconnu	tom/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	176
+inconnu	tom/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	174
+inconnu	tom/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	151
+inconnu	tom/44-parle répression	-1	[]	OK	Entendu « Répression. »	100
+inconnu	tom/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	109
+inconnu	tom/46-parle coucou	-1	[]	OK	Entendu « Coucou. »	114
+inconnu	tom/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	128
+inconnu	tom/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	99
+inconnu	tom/49-parle projection	-1	[]	OK	Entendu « Projection. »	100
+inconnu	tom/50-parle paume	-1	[]	OK	Sort non reconnu	481
+inconnu	tom/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	189
+inconnu	tom/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	260
+inconnu	tom/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des mille mètres. »	272
+inconnu	tom/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	244
+inconnu	tom/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	510
+inconnu	tom/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	182
+inconnu	tom/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	108
+inconnu	tom/58-parle racine	-1	[]	OK	Entendu « Racine. »	104
+inconnu	tom/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	89
+inconnu	tom/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	170
+inconnu	tom/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	196
+inconnu	tom/62-parle ira chiner	-1	[]	OK	Entendu « Il rachinait. »	175
+inconnu	tom/63-parle irai	-1	[]	OK	Entendu « Irès. »	144
+inconnu	tom/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Il recha maintenant. »	174
+inconnu	tom/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	85
+inconnu	tom/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	117
+inconnu	tom/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	93
+inconnu	tom/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de coup. »	92
+inconnu	tom/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coup. »	89
+inconnu	tom/70-parle barrage en cours	-1	[]	OK	Sort non reconnu	390
+inconnu	tom/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	137
+inconnu	tom/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de coups. »	107
+inconnu	tom/73-parle Rika	-1	[]	OK	Entendu « Rica. »	102
+inconnu	tom/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	84
+inconnu	tom/75-parle Rika à moi	-1	[]	OK	Entendu « Reka à moi. »	162
+inconnu	tom/76-parle Rika aide	-1	[]	OK	Entendu « Récathe. »	487
+inconnu	tom/77-parle Rika, moi	-1	[]	OK	Entendu « Préca moi »	405
+inconnu	tom/78-parle Rica et moi	-1	[]	OK	Entendu « Rika et moi. »	254
+inconnu	tom/79-parle Rika et toi	-1	[]	OK	Entendu « Reta et toi. »	163
+inconnu	tom/80-parle Rica est morte	-1	[]	OK	Entendu « Rika est mort. »	112
+inconnu	tom/81-parle Rika est là	-1	[]	OK	Entendu « Reka est là. »	107
+inconnu	tom/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Rika, aide-moi maintenant. »	134
+inconnu	tom/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Ricard, aide-moi. »	159
+inconnu	tom/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « C'est Reka Kided. »	163
+inconnu	tom/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	91
+inconnu	tom/86-parle Erika, aide-moi	-1	[]	OK	Sort non reconnu	542
+inconnu	tom/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Elle demande »	144
+inconnu	tom/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	132
+inconnu	tom/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	560
+inconnu	tom/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	264
+inconnu	tom/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	129
+inconnu	tom/92-parle Temporelle	-1	[]	OK	Entendu « Temporelle. »	84
+inconnu	tom/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	403
+inconnu	tom/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	448
+inconnu	tom/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	370
+inconnu	tom/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochers. »	306
+inconnu	tom/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	259
+inconnu	tom/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	281
+inconnu	tom/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	341
+inconnu	tom/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	170
+inconnu	tom/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	132
+inconnu	tom/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	132
+inconnu	tom/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	158
+inconnu	siwis/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	70
+inconnu	siwis/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	80
+inconnu	siwis/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	95
+inconnu	siwis/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	88
+inconnu	siwis/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	278
+inconnu	siwis/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	256
+inconnu	siwis/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	208
+inconnu	siwis/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	277
+inconnu	siwis/4-medite Retour	4	[4]	OK	« Retour. »   →   Retour	153
+inconnu	siwis/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	122
+inconnu	siwis/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	140
+inconnu	siwis/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	217
+inconnu	siwis/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	101
+inconnu	siwis/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	94
+inconnu	siwis/7-medite Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	73
+inconnu	siwis/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	88
+inconnu	siwis/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	119
+inconnu	siwis/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	98
+inconnu	siwis/9-medite Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	117
+inconnu	siwis/9-comprime Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	238
+inconnu	siwis/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	154
+inconnu	siwis/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	101
+inconnu	siwis/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	127
+inconnu	siwis/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	150
+inconnu	siwis/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	153
+inconnu	siwis/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	191
+inconnu	siwis/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	200
+inconnu	siwis/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	164
+inconnu	siwis/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	153
+inconnu	siwis/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	108
+inconnu	siwis/15-medite Paume des mille mains	15	[15]	OK	« Pomme des millements. »   →   Paume des mille mains	74
+inconnu	siwis/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	74
+inconnu	siwis/16-medite Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	162
+inconnu	siwis/16-comprime Iraï chîne	16	[16]	OK	« Iraïchin. »   →   Hiraishin	99
+inconnu	siwis/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	170
+inconnu	siwis/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	198
+inconnu	siwis/18-medite Rika aide-moi	18	[18]	OK	« Ricademois. »   →   Rika aide-moi	87
+inconnu	siwis/18-comprime Rika aide-moi	18	[]	ÉCHEC	Entendu « Regarde, aide-moi. »	191
+inconnu	siwis/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	102
+inconnu	siwis/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	93
+inconnu	siwis/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	101
+inconnu	siwis/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	360
+inconnu	siwis/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	137
+inconnu	siwis/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	193
+inconnu	siwis/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	148
+inconnu	siwis/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	60
+inconnu	siwis/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	81
+inconnu	siwis/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	120
+inconnu	siwis/27-parle non	-1	[]	OK	Entendu « Non. »	73
+inconnu	siwis/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	129
+inconnu	siwis/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	99
+inconnu	siwis/30-parle merci	-1	[]	OK	Entendu « Merci. »	74
+inconnu	siwis/31-parle pression	-1	[]	OK	Entendu « Pression. »	80
+inconnu	siwis/32-parle gravité retour	-1	[]	OK	Entendu « Gravité retour. »	183
+inconnu	siwis/33-parle un retour	-1	[]	OK	Entendu « En retour. »	258
+inconnu	siwis/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	343
+inconnu	siwis/35-parle attention	-1	[]	OK	Entendu « Attention! »	211
+inconnu	siwis/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	281
+inconnu	siwis/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	87
+inconnu	siwis/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	60
+inconnu	siwis/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	132
+inconnu	siwis/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	54
+inconnu	siwis/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte! »	73
+inconnu	siwis/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	149
+inconnu	siwis/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	263
+inconnu	siwis/44-parle répression	-1	[]	OK	Entendu « Répression. »	61
+inconnu	siwis/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	68
+inconnu	siwis/46-parle coucou	-1	[]	OK	Entendu « Coucou! »	60
+inconnu	siwis/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	135
+inconnu	siwis/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	135
+inconnu	siwis/49-parle projection	-1	[]	OK	Entendu « Projection. »	75
+inconnu	siwis/50-parle paume	-1	[]	OK	Entendu « Pomme. »	159
+inconnu	siwis/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	121
+inconnu	siwis/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	109
+inconnu	siwis/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des 1000 mètres. »	147
+inconnu	siwis/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	128
+inconnu	siwis/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	123
+inconnu	siwis/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	107
+inconnu	siwis/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	79
+inconnu	siwis/58-parle racine	-1	[]	OK	Entendu « Racine. »	74
+inconnu	siwis/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	88
+inconnu	siwis/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	207
+inconnu	siwis/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	114
+inconnu	siwis/62-parle ira chiner	-1	[]	OK	Entendu « Irachiné. »	191
+inconnu	siwis/63-parle irai	-1	[]	OK	Entendu « Ire. »	98
+inconnu	siwis/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Irèche maintenant. »	178
+inconnu	siwis/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	243
+inconnu	siwis/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	450
+inconnu	siwis/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	110
+inconnu	siwis/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	194
+inconnu	siwis/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coupe. »	174
+inconnu	siwis/70-parle barrage en cours	-1	[]	OK	Entendu « Barrage en cours. »	243
+inconnu	siwis/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	336
+inconnu	siwis/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de cou. »	244
+inconnu	siwis/73-parle Rika	-1	[]	OK	Entendu « Rika. »	100
+inconnu	siwis/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	68
+inconnu	siwis/75-parle Rika à moi	-1	[]	OK	Entendu « Rica, moi. »	149
+inconnu	siwis/76-parle Rika aide	-1	[]	OK	Entendu « Ricaed. »	121
+inconnu	siwis/77-parle Rika, moi	-1	[]	OK	Entendu « Rica, moi. »	136
+inconnu	siwis/78-parle Rica et moi	-1	[]	OK	Entendu « Rika et moi. »	111
+inconnu	siwis/79-parle Rika et toi	-1	[]	OK	Entendu « Rika et toi. »	158
+inconnu	siwis/80-parle Rica est morte	-1	[]	OK	Entendu « Rica est morte. »	103
+inconnu	siwis/81-parle Rika est là	-1	[]	OK	Entendu « Rika est là. »	115
+inconnu	siwis/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Reka, aide-moi maintenant. »	134
+inconnu	siwis/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Reka, aide-moi. »	272
+inconnu	siwis/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « C'est Rika qui aide. »	204
+inconnu	siwis/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	121
+inconnu	siwis/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	155
+inconnu	siwis/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Edmo Arika. »	271
+inconnu	siwis/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	344
+inconnu	siwis/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	266
+inconnu	siwis/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	173
+inconnu	siwis/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	438
+inconnu	siwis/92-parle Temporelle	-1	[]	OK	Entendu « Temporel. »	215
+inconnu	siwis/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	142
+inconnu	siwis/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	93
+inconnu	siwis/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	94
+inconnu	siwis/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochers. »	79
+inconnu	siwis/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	111
+inconnu	siwis/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	129
+inconnu	siwis/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	135
+inconnu	siwis/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	141
+inconnu	siwis/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	102
+inconnu	siwis/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	157
+inconnu	siwis/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	334
+temoin	tom/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	83
+temoin	tom/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	74
+temoin	tom/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	91
+temoin	tom/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	101
+temoin	tom/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	140
+temoin	tom/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	122
+temoin	tom/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	142
+temoin	tom/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	138
+temoin	tom/4-medite Retour	4	[4]	OK	Sort non reconnu	188
+temoin	tom/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	74
+temoin	tom/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	182
+temoin	tom/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	142
+temoin	tom/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	173
+temoin	tom/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	137
+temoin	tom/7-medite Ancrage	7	[]	ÉCHEC	Entendu « En crash. »	159
+temoin	tom/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	129
+temoin	tom/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	280
+temoin	tom/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	118
+temoin	tom/9-medite Ricochet	9	[9]	OK	« Récochet. »   →   Ricochet	138
+temoin	tom/9-comprime Ricochet	9	[]	ÉCHEC	Sort non reconnu	370
+temoin	tom/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	97
+temoin	tom/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	99
+temoin	tom/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	113
+temoin	tom/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	94
+temoin	tom/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	137
+temoin	tom/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	109
+temoin	tom/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	127
+temoin	tom/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	119
+temoin	tom/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	110
+temoin	tom/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	120
+temoin	tom/15-medite Paume des mille mains	15	[]	ÉCHEC	Entendu « Pomme des mille masques. »	269
+temoin	tom/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	108
+temoin	tom/16-medite Iraï chîne	16	[16]	OK	« Ira et Chine. »   →   Hiraishin	98
+temoin	tom/16-comprime Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	133
+temoin	tom/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	301
+temoin	tom/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	268
+temoin	tom/18-medite Rika aide-moi	18	[18]	OK	« Rika, aide-moi. »   →   Rika aide-moi	122
+temoin	tom/18-comprime Rika aide-moi	18	[]	ÉCHEC	Entendu « Rita, aide-moi. »	258
+temoin	tom/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	81
+temoin	tom/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	135
+temoin	tom/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	122
+temoin	tom/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	253
+temoin	tom/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	85
+temoin	tom/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois? »	58
+temoin	tom/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	101
+temoin	tom/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	53
+temoin	tom/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	64
+temoin	tom/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	141
+temoin	tom/27-parle non	-1	[]	OK	Entendu « Non. »	60
+temoin	tom/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	100
+temoin	tom/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	106
+temoin	tom/30-parle merci	-1	[]	OK	Entendu « Merci. »	65
+temoin	tom/31-parle pression	-1	[]	OK	Entendu « Pression. »	59
+temoin	tom/32-parle gravité retour	-1	[]	OK	Entendu « Gravité, retour. »	105
+temoin	tom/33-parle un retour	-1	[]	OK	Entendu « Un retour. »	125
+temoin	tom/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	74
+temoin	tom/35-parle attention	-1	[]	OK	Entendu « Attention! »	52
+temoin	tom/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	93
+temoin	tom/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	71
+temoin	tom/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	80
+temoin	tom/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais utiliser gravité. »	163
+temoin	tom/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	54
+temoin	tom/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	168
+temoin	tom/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	116
+temoin	tom/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	104
+temoin	tom/44-parle répression	-1	[]	OK	Entendu « Répression. »	128
+temoin	tom/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	143
+temoin	tom/46-parle coucou	-1	[]	OK	Entendu « Coucou. »	149
+temoin	tom/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	95
+temoin	tom/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	166
+temoin	tom/49-parle projection	-1	[]	OK	Entendu « Projection. »	113
+temoin	tom/50-parle paume	-1	[]	OK	Sort non reconnu	373
+temoin	tom/51-parle mille mains	-1	[]	OK	Entendu « Nijma. »	142
+temoin	tom/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	116
+temoin	tom/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des mille mètres. »	111
+temoin	tom/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	388
+temoin	tom/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	159
+temoin	tom/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	154
+temoin	tom/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	188
+temoin	tom/58-parle racine	-1	[]	OK	Entendu « Racine. »	127
+temoin	tom/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	173
+temoin	tom/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	151
+temoin	tom/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	114
+temoin	tom/62-parle ira chiner	-1	[]	OK	Entendu « Irrachiné. »	110
+temoin	tom/63-parle irai	-1	[]	OK	Entendu « Irré. »	121
+temoin	tom/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Il recha maintenant. »	101
+temoin	tom/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	107
+temoin	tom/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	106
+temoin	tom/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	87
+temoin	tom/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	165
+temoin	tom/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coupe. »	86
+temoin	tom/70-parle barrage en cours	-1	[]	OK	Sort non reconnu	375
+temoin	tom/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	151
+temoin	tom/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de cou. »	174
+temoin	tom/73-parle Rika	-1	[]	OK	Entendu « Ricard. »	125
+temoin	tom/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	228
+temoin	tom/75-parle Rika à moi	-1	[]	OK	Entendu « Prêt à moi. »	116
+temoin	tom/76-parle Rika aide	-1	[]	OK	Sort non reconnu	551
+temoin	tom/77-parle Rika, moi	-1	[]	OK	Entendu « Précap noir. »	186
+temoin	tom/78-parle Rica et moi	-1	[]	OK	Entendu « Rika et moi. »	167
+temoin	tom/79-parle Rika et toi	-1	[]	OK	Entendu « Reta et toi. »	112
+temoin	tom/80-parle Rica est morte	-1	[]	OK	Entendu « Rita est mort. »	107
+temoin	tom/81-parle Rika est là	-1	[]	OK	Entendu « Rita est là. »	80
+temoin	tom/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Prika, aide-moi maintenant. »	107
+temoin	tom/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rica, aide-moi. »	119
+temoin	tom/84-parle C’est Rika qui aide	-1	[]	OK	Sort non reconnu	442
+temoin	tom/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	149
+temoin	tom/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	263
+temoin	tom/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Aide-moi, Reka. »	141
+temoin	tom/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	122
+temoin	tom/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	79
+temoin	tom/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	104
+temoin	tom/91-parle La boucle	-1	[]	OK	Entendu « La boucle »	68
+temoin	tom/92-parle Temporelle	-1	[]	OK	Entendu « Temporelle. »	114
+temoin	tom/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	172
+temoin	tom/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	134
+temoin	tom/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	144
+temoin	tom/96-parle Les ricochers	-1	[]	OK	Entendu « Les rétocher. »	137
+temoin	tom/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	87
+temoin	tom/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	138
+temoin	tom/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	315
+temoin	tom/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	169
+temoin	tom/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	156
+temoin	tom/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	259
+temoin	tom/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	193
+temoin	tom/104-parle Brita, aide-moi	-1	[]	OK	Entendu « Brita, aide-moi. »	245
+temoin	tom/105-parle Regarde, aide-moi	-1	[]	OK	Entendu « Et de bois. »	121
+temoin	tom/106-parle Rita, aide-moi	-1	[]	OK	Entendu « Rita et le noir. »	121
+temoin	tom/107-parle Parage	-1	[]	OK	Entendu « Parage. »	100
+temoin	tom/108-parle Un barrage	-1	[]	OK	Entendu « Un barrage. »	100
+temoin	tom/109-parle Ancrage au sol	-1	[]	OK	Entendu « Accrache au sol. »	138
+temoin	tom/110-parle Arrête, Rika	-1	[]	OK	Sort non reconnu	314
+temoin	tom/111-parle Brigitte, aide-moi	-1	[]	OK	Entendu « Aide-moi. »	222
+temoin	tom/112-parle Très calme	-1	[]	OK	Entendu « Très calme. »	186
+temoin	tom/113-parle Garde tes distances	-1	[]	OK	Entendu « Garde tes distances. »	200
+temoin	siwis/0-medite Effacement	0	[0]	OK	« Effacement. »   →   Effacement	160
+temoin	siwis/0-comprime Effacement	0	[0]	OK	« Effacement. »   →   Effacement	109
+temoin	siwis/1-medite Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	136
+temoin	siwis/1-comprime Paralysie	1	[1]	OK	« Paralysie. »   →   Paralysie	94
+temoin	siwis/2-medite Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	106
+temoin	siwis/2-comprime Répulsion	2	[2]	OK	« Répulsion. »   →   Répulsion	309
+temoin	siwis/3-medite Permutation	3	[3]	OK	« Permutation. »   →   Permutation	183
+temoin	siwis/3-comprime Permutation	3	[3]	OK	« Permutation. »   →   Permutation	344
+temoin	siwis/4-medite Retour	4	[4]	OK	« Retour. »   →   Retour	155
+temoin	siwis/4-comprime Retour	4	[4]	OK	« Retour. »   →   Retour	321
+temoin	siwis/5-medite Gravité	5	[5]	OK	« Gravité. »   →   Gravité	413
+temoin	siwis/5-comprime Gravité	5	[5]	OK	« Gravité. »   →   Gravité	354
+temoin	siwis/6-medite Inversion	6	[6]	OK	« Inversion. »   →   Inversion	333
+temoin	siwis/6-comprime Inversion	6	[6]	OK	« Inversion. »   →   Inversion	253
+temoin	siwis/7-medite Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	290
+temoin	siwis/7-comprime Ancrage	7	[7]	OK	« Accrage. »   →   Ancrage	684
+temoin	siwis/8-medite Silence	8	[8]	OK	« Silence. »   →   Silence	621
+temoin	siwis/8-comprime Silence	8	[8]	OK	« Silence. »   →   Silence	310
+temoin	siwis/9-medite Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	230
+temoin	siwis/9-comprime Ricochet	9	[9]	OK	« Ricochet. »   →   Ricochet	183
+temoin	siwis/10-medite Duplication	10	[10]	OK	« Duplication. »   →   Duplication	820
+temoin	siwis/10-comprime Duplication	10	[10]	OK	« Duplication. »   →   Duplication	256
+temoin	siwis/11-medite Compression	11	[11]	OK	« Compression. »   →   Compression	275
+temoin	siwis/11-comprime Compression	11	[11]	OK	« Compression. »   →   Compression	318
+temoin	siwis/12-medite Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	236
+temoin	siwis/12-comprime Rupture spatiale	12	[12]	OK	« Rupture spatiale. »   →   Rupture spatiale	117
+temoin	siwis/13-medite Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	149
+temoin	siwis/13-comprime Sphère de l’espace infini	13	[13]	OK	« Sphère de l'espace infini. »   →   Sphère de l’espace infini	225
+temoin	siwis/14-medite Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	230
+temoin	siwis/14-comprime Boucle temporelle	14	[14]	OK	« Boucle temporelle. »   →   Boucle temporelle	85
+temoin	siwis/15-medite Paume des mille mains	15	[15]	OK	« Pomme des millements. »   →   Paume des mille mains	318
+temoin	siwis/15-comprime Paume des mille mains	15	[15]	OK	« Pomme des mille mains. »   →   Paume des mille mains	576
+temoin	siwis/16-medite Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	93
+temoin	siwis/16-comprime Iraï chîne	16	[16]	OK	« Iraichin. »   →   Hiraishin	86
+temoin	siwis/17-medite Barrage	17	[17]	OK	« Barrage. »   →   Barrage	405
+temoin	siwis/17-comprime Barrage	17	[17]	OK	« Barrage. »   →   Barrage	396
+temoin	siwis/18-medite Rika aide-moi	18	[18]	OK	« Récad aide-moi. »   →   Rika aide-moi	150
+temoin	siwis/18-comprime Rika aide-moi	18	[]	ÉCHEC	Entendu « Ricade, aide-moi. »	108
+temoin	siwis/19-medite Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	134
+temoin	siwis/19-comprime Téléportation	16	[16]	OK	« Téléportation. »   →   Hiraishin	178
+temoin	siwis/20-medite Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	191
+temoin	siwis/20-comprime Frappe divine	15	[15]	OK	« Frappe divine. »   →   Paume des mille mains	220
+temoin	siwis/21-parle bonjour	-1	[]	OK	Entendu « Bonjour. »	409
+temoin	siwis/22-parle tu me vois	-1	[]	OK	Entendu « Tu me vois. »	166
+temoin	siwis/23-parle salut tout le monde	-1	[]	OK	Entendu « Salut tout le monde. »	177
+temoin	siwis/24-parle tu m’entends	-1	[]	OK	Entendu « Tu m'entends? »	59
+temoin	siwis/25-parle tu vas faire quoi	-1	[]	OK	Entendu « Tu vas faire quoi? »	73
+temoin	siwis/26-parle retourne à gauche	-1	[]	OK	Entendu « Retourne à gauche. »	94
+temoin	siwis/27-parle non	-1	[]	OK	Entendu « Non. »	67
+temoin	siwis/28-parle je reviens	-1	[]	OK	Entendu « Je reviens. »	156
+temoin	siwis/29-parle regarde là haut	-1	[]	OK	Entendu « Regarde là-haut. »	233
+temoin	siwis/30-parle merci	-1	[]	OK	Entendu « Merci. »	58
+temoin	siwis/31-parle pression	-1	[]	OK	Entendu « Pression. »	74
+temoin	siwis/32-parle gravité retour	-1	[]	OK	Entendu « Gravité retour. »	361
+temoin	siwis/33-parle un retour	-1	[]	OK	Entendu « En retour. »	89
+temoin	siwis/34-parle je te vois	-1	[]	OK	Entendu « Je te vois. »	88
+temoin	siwis/35-parle attention	-1	[]	OK	Entendu « Attention! »	58
+temoin	siwis/36-parle compression de données	-1	[]	OK	Entendu « Compression de données. »	192
+temoin	siwis/37-parle il est où	-1	[]	OK	Entendu « Il est tout. »	85
+temoin	siwis/38-parle pas maintenant	-1	[]	OK	Entendu « Pas maintenant. »	73
+temoin	siwis/39-parle je vais utiliser gravité	-1	[]	OK	Entendu « Je vais l'utiliser gravité. »	107
+temoin	siwis/40-parle tu es où	-1	[]	OK	Entendu « Tu es où? »	47
+temoin	siwis/41-parle ferme la porte	-1	[]	OK	Entendu « Ferme la porte. »	108
+temoin	siwis/42-parle attends je vais le pousser	-1	[]	OK	Entendu « Attends, je vais le pousser. »	149
+temoin	siwis/43-parle effacement s’il te plaît	-1	[]	OK	Entendu « Effacement, s'il te plaît. »	120
+temoin	siwis/44-parle répression	-1	[]	OK	Entendu « Répression. »	87
+temoin	siwis/45-parle la gravité	-1	[]	OK	Entendu « La gravité. »	114
+temoin	siwis/46-parle coucou	-1	[]	OK	Entendu « Coucou! »	52
+temoin	siwis/47-parle d’accord	-1	[]	OK	Entendu « D'accord. »	81
+temoin	siwis/48-parle retour retour	-1	[]	OK	Entendu « Retour, retour. »	87
+temoin	siwis/49-parle projection	-1	[]	OK	Entendu « Projection. »	74
+temoin	siwis/50-parle paume	-1	[]	OK	Entendu « Pomme. »	245
+temoin	siwis/51-parle mille mains	-1	[]	OK	Entendu « Mille mains. »	75
+temoin	siwis/52-parle paume des deux mains	-1	[]	OK	Entendu « Pomme des deux mains. »	79
+temoin	siwis/53-parle paume des mille mètres	-1	[]	OK	Entendu « Pomme des 1000 mètres. »	91
+temoin	siwis/54-parle pomme des mille pains	-1	[]	OK	Entendu « Pomme des mille pains. »	135
+temoin	siwis/55-parle je lance paume des mille mains	-1	[]	OK	Entendu « Je lance pomme des mille mains. »	214
+temoin	siwis/56-parle paume des mille mains du temple	-1	[]	OK	Entendu « Pomme des mille mains du temple. »	270
+temoin	siwis/57-parle Hiroshima	-1	[]	OK	Entendu « Hiroshima. »	136
+temoin	siwis/58-parle racine	-1	[]	OK	Entendu « Racine. »	170
+temoin	siwis/59-parle la Chine	-1	[]	OK	Entendu « La Chine. »	106
+temoin	siwis/60-parle il ira en Chine	-1	[]	OK	Entendu « Il ira en Chine. »	100
+temoin	siwis/61-parle il ira chez nous	-1	[]	OK	Entendu « Il ira chez nous. »	97
+temoin	siwis/62-parle ira chiner	-1	[]	OK	Entendu « Irachiné. »	98
+temoin	siwis/63-parle irai	-1	[]	OK	Entendu « Ire. »	74
+temoin	siwis/64-parle Hiraishin maintenant	-1	[]	OK	Entendu « Iresha maintenant. »	95
+temoin	siwis/65-parle ira en Chine	-1	[]	OK	Entendu « Ira en Chine. »	113
+temoin	siwis/66-parle Irak et Chine	-1	[]	OK	Entendu « Irak et Chine. »	129
+temoin	siwis/67-parle Iran et Chine	-1	[]	OK	Entendu « Iran et Chine. »	116
+temoin	siwis/68-parle barrage de coups	-1	[]	OK	Entendu « Barrage de cou. »	93
+temoin	siwis/69-parle barrage de coupe	-1	[]	OK	Entendu « Barrage de coupe. »	136
+temoin	siwis/70-parle barrage en cours	-1	[]	OK	Entendu « Barrage en cours. »	157
+temoin	siwis/71-parle barrage de coups de pied	-1	[]	OK	Entendu « Barrage de coups de pied. »	146
+temoin	siwis/72-parle je lance un barrage de coups	-1	[]	OK	Entendu « Je lance un barrage de cou. »	131
+temoin	siwis/73-parle Rika	-1	[]	OK	Entendu « Rika. »	115
+temoin	siwis/74-parle Aide-moi	-1	[]	OK	Entendu « Aide-moi. »	82
+temoin	siwis/75-parle Rika à moi	-1	[]	OK	Entendu « Ricard, moi. »	98
+temoin	siwis/76-parle Rika aide	-1	[]	OK	Entendu « Rica aide. »	116
+temoin	siwis/77-parle Rika, moi	-1	[]	OK	Entendu « Rika, moi. »	119
+temoin	siwis/78-parle Rica et moi	-1	[]	OK	Entendu « Rika et moi. »	106
+temoin	siwis/79-parle Rika et toi	-1	[]	OK	Entendu « Rika et toi. »	96
+temoin	siwis/80-parle Rica est morte	-1	[]	OK	Entendu « Reka est morte. »	90
+temoin	siwis/81-parle Rika est là	-1	[]	OK	Entendu « Rika est là. »	218
+temoin	siwis/82-parle Rika aide-moi maintenant	-1	[]	OK	Entendu « Reka, aide-moi maintenant. »	134
+temoin	siwis/83-parle S’il te plaît Rika aide-moi	-1	[]	OK	Entendu « S'il te plaît, Rical aide-moi. »	277
+temoin	siwis/84-parle C’est Rika qui aide	-1	[]	OK	Entendu « C'est Rika qui aide. »	114
+temoin	siwis/85-parle Lui et moi	-1	[]	OK	Entendu « Lui et moi. »	164
+temoin	siwis/86-parle Erika, aide-moi	-1	[]	OK	Entendu « Erika, aide-moi. »	267
+temoin	siwis/87-parle Aide-moi Rika	-1	[]	OK	Entendu « Edmond Arika. »	147
+temoin	siwis/88-parle J’ai besoin d’aide	-1	[]	OK	Entendu « J'ai besoin d'aide. »	212
+temoin	siwis/89-parle Serre le de près	-1	[]	OK	Entendu « Cerles de près. »	397
+temoin	siwis/90-parle La sphère de l’espace	-1	[]	OK	Entendu « La sphère de l'espace. »	630
+temoin	siwis/91-parle La boucle	-1	[]	OK	Entendu « La boucle. »	270
+temoin	siwis/92-parle Temporelle	-1	[]	OK	Entendu « Temporelle. »	136
+temoin	siwis/93-parle Rupture sociale	-1	[]	OK	Entendu « Rupture sociale. »	236
+temoin	siwis/94-parle L’espace infini	-1	[]	OK	Entendu « L'espace infini. »	176
+temoin	siwis/95-parle Barrage routier	-1	[]	OK	Entendu « Barrage routier. »	336
+temoin	siwis/96-parle Les ricochers	-1	[]	OK	Entendu « Les ricochets. »	322
+temoin	siwis/97-parle Non c’est bon	-1	[]	OK	Entendu « Non, c'est bon. »	176
+temoin	siwis/98-parle Retour à la base	-1	[]	OK	Entendu « Retour à la base. »	219
+temoin	siwis/99-parle Il y a un ancrage	-1	[]	OK	Entendu « Il y a un ancrage. »	174
+temoin	siwis/100-parle Je ne suis pas un lâche	-1	[]	OK	Entendu « Je ne suis pas un lâche. »	325
+temoin	siwis/101-parle C’est la fin	-1	[]	OK	Entendu « C'est la fin. »	161
+temoin	siwis/102-parle Ira en Chine demain	-1	[]	OK	Entendu « Ira en Chine demain. »	133
+temoin	siwis/103-parle Ce soir je prendrai une pomme	-1	[]	OK	Entendu « Ce soir, je prendrai une pomme. »	100
+temoin	siwis/104-parle Brita, aide-moi	-1	[]	OK	Entendu « Brita, aide-moi. »	321
+temoin	siwis/105-parle Regarde, aide-moi	-1	[]	OK	Entendu « Regarde, aide-moi. »	303
+temoin	siwis/106-parle Rita, aide-moi	-1	[]	OK	Entendu « Rita, aide-moi. »	376
+temoin	siwis/107-parle Parage	-1	[]	OK	Entendu « Parage. »	161
+temoin	siwis/108-parle Un barrage	-1	[]	OK	Entendu « Un barrage. »	557
+temoin	siwis/109-parle Ancrage au sol	-1	[]	OK	Entendu « Accrage au sol. »	534
+temoin	siwis/110-parle Arrête, Rika	-1	[]	OK	Entendu « Arrête, Rika. »	217
+temoin	siwis/111-parle Brigitte, aide-moi	-1	[]	OK	Entendu « Brigitte, aide-moi. »	300
+temoin	siwis/112-parle Très calme	-1	[]	OK	Entendu « Très calme. »	270
+temoin	siwis/113-parle Garde tes distances	-1	[]	OK	Entendu « Garde tes distances. »	475
+edges	Rita aide-moi tom	-1	[]	OK	Entendu « Rita, aide-moi. »	708
+edges	Rika et moi tom	-1	[]	OK	Entendu « Rika et moi. »	217
+edges	Rika tom	-1	[]	OK	Entendu « Récale. »	196
+edges	Aide-moi tom	-1	[]	OK	Entendu « Aide-moi. »	238
+edges	Parage tom	-1	[]	OK	Entendu « Parage. »	229
+edges	Par âge tom	-1	[]	OK	Entendu « Par âge. »	366
+edges	Retouché tom	-1	[]	OK	Entendu « Retoucher. »	263
+edges	Arrache tom	-1	[]	OK	Entendu « Arrache. »	148
+edges	Ira chiner tom	-1	[]	OK	Entendu « Yehrashine. »	371
+edges	Erika aide-moi tom	-1	[]	OK	Entendu « Erika, aide-moi. »	186
+edges	Prika aide-moi tom	-1	[]	OK	Entendu « Pris à aide-moi. »	135
+edges	Rita aide-moi siwis	-1	[]	OK	Entendu « Rita d'aide-moi. »	140
+edges	Rika et moi siwis	-1	[]	OK	Entendu « Requie et moi. »	121
+edges	Rika siwis	-1	[]	OK	Entendu « Rica. »	84
+edges	Aide-moi siwis	-1	[]	OK	Entendu « Aide-moi. »	79
+edges	Parage siwis	-1	[]	OK	Entendu « Parage. »	204
+edges	Par âge siwis	-1	[]	OK	Entendu « Parage. »	115
+edges	Retouché siwis	-1	[]	OK	Entendu « Retouché. »	103
+edges	Arrache siwis	-1	[]	OK	Entendu « Arrache. »	99
+edges	Ira chiner siwis	-1	[]	OK	Entendu « Irachiné. »	198
+edges	Erika aide-moi siwis	-1	[]	OK	Entendu « Erica, aide-moi. »	134
+edges	Prika aide-moi siwis	-1	[]	OK	Entendu « Préquade, aide-moi. »	101

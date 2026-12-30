@@ -1,6 +1,6 @@
-# Il Cono del Sol · Interfaces de l’aperçu 0.3.14
+# Il Cono del Sol · Interfaces de l’aperçu 0.3.15
 
-Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local, l’orientation du regard, les menus et le cycle de vie d’une partie. `ui/interface.gd` lit le contrôleur pour dessiner les menus et les retours du combat. Les réglages du profil résident dans `user://apercu_parkour.cfg`.
+Le projet Godot 4.7.2 charge `main.tscn` depuis `ui/amorce.tscn`. `main.gd` gère le profil local, l’orientation du regard, les menus et le cycle de vie d’une partie. `ui/interface.gd` lit le contrôleur pour dessiner les menus et les retours du combat. Les réglages du profil résident dans `user://apercu_parkour.cfg`.
 
 ## Commandes et autorité
 
@@ -8,7 +8,7 @@ Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local
 
 L’hôte et le mode solo instancient `sim/sim.gd`. La méthode `start` prend le registre des joueurs, les sélections privées, les points de départ, les cubes, le mode entraînement et les pactes. La simulation avance à 60 Hz par `step(dt, commands)`. Les identifiants positifs désignent les joueurs, 1 l’hôte, −1 le mannequin, −2 et −3 les bots, 0 une absence de cible. Le décor, les personnages et les cubes occupent les couches de collision 1, 2 et 4. La visée suit l’axe −Z de la caméra à rotation nulle.
 
-`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et choisis entre 0 et 11 ou aux indices 16 et 17. Le dernier prend une valeur de 12 à 15 ou 18 (Rika à moi). Voir [le catalogue](sim/README.md).
+`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et choisis entre 0 et 11 ou aux indices 16 et 17. Le dernier prend une valeur de 12 à 15 ou 18 (Rika aide-moi). Voir [le catalogue](sim/README.md).
 
 La validation du choix reste locale. Le bouton de disponibilité dans le salon transmet la sélection privée à l’hôte. Pour chaque tenue, le rang de l’identifiant parmi ses doublons définit la teinte. Le jeu fige ce rang au départ. Le protocole ne transporte ni couleur ni animation.
 
@@ -16,7 +16,7 @@ La commande 19 est une action physique de lancer, accessible avec Hiraishin en c
 
 ## Réplication et rendu
 
-`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v10 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 60 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges, le stock de kunais, la présence de la marque et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
+`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v11 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 60 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges, le stock de kunais, la présence de la marque et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
 
 `sim.fx` émet les événements de combat ordonnés. `kind` identifie la nature, `id` l’auteur, `target` la victime, `spell` la technique, `a` et `b` les points du monde, `value` la valeur selon le type et `msg` la cause ou le motif. Les refus `deny` sont privés. `cast` déclenche les effets instantanés ou de zone. `shot` démarre un projectile à une vitesse en m/s, `impact` et `miss` terminent son rendu. Le serveur teste les déplacements relatifs des corps et du projectile à chaque pas. `punch` anime les poings. Seul `hit` avec une valeur positive alimente les dégâts affichés. `kill` déclenche la chute du personnage et la notification.
 
@@ -47,3 +47,9 @@ Les changements de géométrie appartiennent à world/shutters.gd. Le combat sur
 ## Apparences 0.3.13
 
 Les identifiants 0, 1, 2 et 3 désignent Rei, Sora, Kai et Mika. 4 est le mannequin. Le réseau transmet l’identifiant public. Les squelettes ne transitent pas. `art/rig56.gd` conserve le GLB actif, applique les douze cibles de `art/motion.gd` et les poses des doigts. Les échos et la chute ont leurs propres instances. `art/traces.gd` groupe les appuis sur une surface locale. `ui/entree.gd` réagit au changement de page sans prendre la main sur les événements.
+
+## Modes et rendu
+
+`net/session.gd` conserve les règles du salon, les camps et les scores. L’hôte copie les camps dans `sim/sim.gd` au lancement. `sim/survie.gd` suit les survivants, les transitions et la frontière commune. `art/eclipse.gd` affiche cette frontière, `ui/equipes.gd` et `ui/survie.gd` affichent les compteurs.
+
+`world/preparation.gd` prépare une seule arène par partie. Les maillages sont partagés entre les corps dynamiques via `world/mobiles.res`. Un rendu hors écran prépare les effets du portail et de la Sphère sans lancer de sort. `art/infinite.gd` partage le centre et la taille du noyau avec la simulation.

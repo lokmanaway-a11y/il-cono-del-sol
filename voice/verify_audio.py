@@ -9,12 +9,16 @@ import onnxruntime
 import scipy.signal
 from piper import PiperVoice, SynthesisConfig
 # « Iraï chîne » donne à Piper la prononciation française de Hiraishin.
-words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage','Rika à moi']
+words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage','Rika aide-moi']
 neg=['bonjour','tu me vois','salut tout le monde','tu m’entends','tu vas faire quoi','retourne à gauche','non','je reviens','regarde là haut','merci','pression','gravité retour','un retour','je te vois','attention','compression de données','il est où','pas maintenant','je vais utiliser gravité','tu es où','ferme la porte','attends je vais le pousser','effacement s’il te plaît','répression','la gravité','coucou','d’accord','retour retour','projection',
      'paume','mille mains','paume des deux mains','paume des mille mètres','pomme des mille pains','je lance paume des mille mains','paume des mille mains du temple',
      'Hiroshima','racine','la Chine','il ira en Chine','il ira chez nous','ira chiner','irai','Hiraishin maintenant',
      'ira en Chine','Irak et Chine','Iran et Chine',
      'barrage de coups','barrage de coupe','barrage en cours','barrage de coups de pied','je lance un barrage de coups']
+rika_witnesses = [
+    'Rika', 'Aide-moi', 'Rika à moi', 'Rika et moi', 'Rika est là', 'Rita aide-moi',
+    'Rika aide-moi maintenant', 'S’il te plaît Rika aide-moi',
+]
 
 def speech(model, phrase, config=None):
     chunks = list(model.synthesize(phrase + '.', config))
@@ -44,7 +48,7 @@ def generate_reference():
         print(name)
 
 
-def generate_alias_cases():
+def generate_alias_cases(all_commands=False):
     onnxruntime.set_seed(313)
     commands = [
         ('iraye-chine', 'Iraye chine', 16),
@@ -52,6 +56,7 @@ def generate_alias_cases():
         ('paume', 'Paume des mille mains', 15),
         ('teleportation', 'Téléportation', 16),
         ('frappe-divine', 'Frappe divine', 15),
+        ('rika', 'Rika aide-moi', 18),
     ]
     witnesses = [
         'Il ira en Chine', 'J’irai en Chine', 'Irak et Chine', 'Iran et Chine',
@@ -61,7 +66,14 @@ def generate_alias_cases():
         'Il fait une frappe divine', 'Frappe divine maintenant', 'Frappe la vigne',
         'La téléportation fonctionne', 'Téléportation maintenant',
     ]
+    witnesses += rika_witnesses
     corpus = Path('aliases')
+    if all_commands:
+        commands = [(f'sort-{index:02}', phrase, index) for index, phrase in enumerate(words)] + [
+            command for command in commands if command[0] in ('teleportation', 'frappe-divine')
+        ]
+        witnesses = list(dict.fromkeys(neg + witnesses + ['Retouché', 'Arrache', 'Par âge', 'Parage']))
+        corpus = Path('stress')
     cases = []
     for name in ('tom', 'siwis'):
         model = PiperVoice.load(name + '.onnx')
@@ -87,8 +99,11 @@ def generate_alias_cases():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--aliases', action='store_true', help='génère le lot ciblé Hiraishin et Paume')
-    if parser.parse_args().aliases:
-        generate_alias_cases()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--aliases', action='store_true', help='génère le lot ciblé Hiraishin, Paume et Rika')
+    mode.add_argument('--stress', action='store_true', help='teste tous les sorts à plusieurs débits et niveaux')
+    args = parser.parse_args()
+    if args.aliases or args.stress:
+        generate_alias_cases(args.stress)
     else:
         generate_reference()

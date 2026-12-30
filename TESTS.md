@@ -1,3 +1,12 @@
+# Vérifications de la préversion 0.3.15
+
+[Vidéo, conditions et mesures](preuves/0315/README.md) · [Essais par mot](preuves/0315/Voix.md) · [61 contrôles et reprises](preuves/0315/verification.txt) · [Trois séquences réseau](preuves/0315/Quatre.txt)
+
+- Godot 4.7.2. Simulation, équipes, manches, Éclipse, spectateur, tirs alliés, portails, sorts, animations, retour au salon, WebRTC, WebSocket et coupures. Le test à quatre a dépassé son délai une fois. Le banc attend désormais l’affichage des quatre combattants avant les K.-O. forcés. Trois essais successifs réussis. Réseau local uniquement pour les nouveaux modes.
+- Sur les données Windows exportées, contrôles sous Linux du lancement OpenGL, des 18 coups de Rika, de Barrage, des trois trajectoires de Paume, de WebRTC entre deux pairs et d’une voix SIWIS sur 21 formules et trois témoins. Le microphone matériel Windows reste à tester.
+- Rapport vocal séparé sur 1 182 passages de fichiers audio, dont 34 prises humaines positives d’origine. Test de l’invocation au micro virtuel réussi deux fois sur quatre. Les sorties brutes sont dans preuves/0315.
+- 45 essais de démarrage répartis sur cinq étapes. La transition est plus courte. Le premier lancement complet et les images sous 33 ms restent des points ouverts.
+
 # Vérifications de la préversion 0.3.14
 
 [Mesures, conditions et captures](preuves/0314/README.md) · [Résultats de 59 contrôles](preuves/0314/verification.txt) · [Duel Internet sur deux machines Linux](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52679544109)

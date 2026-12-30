@@ -28,12 +28,17 @@ func _ready():
 	if DisplayServer.get_name()=="headless":
 		set_process(false)
 		return
-	make_viaduct()
 	consist = Node3D.new()
 	consist.name = "Rame"
 	consist.position = Vector3(0., TRACK_Y, TRACK_Z)
 	add_child(consist)
-	make_train()
+	var rail=load("res://world/mobiles.res").rail
+	for index in rail.size():
+		var part=MeshInstance3D.new()
+		part.mesh=rail[index]
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if index==0:add_child(part)
+		else:consist.add_child(part)
 	rolling = AudioStreamPlayer3D.new()
 	rolling.stream = preload("res://art/reserve.res").voices[20]
 	rolling.unit_size = 12.

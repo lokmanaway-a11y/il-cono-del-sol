@@ -14,6 +14,8 @@ const RESPAWN_TIME := 2.45
 const FALL_LIMIT := -10.0
 
 var players: Dictionary = {}
+var teams: Dictionary = {}
+var team_scores: Array[int] = [0, 0]
 var props: Array[Prop] = []
 var spawns: Array = []
 var spawn_slots: Dictionary = {}
@@ -21,6 +23,9 @@ var clones: Array[Dictionary] = []
 var combat := Combat.new()
 var clock := 0.0
 var training := false
+var one_life := false
+var safe_center := Vector2.ZERO
+var safe_radius := INF
 var bots_active := true
 var shutters: Shutters
 
@@ -28,19 +33,9 @@ func _init() -> void:
 	combat.sim = self
 
 func start(roster: Dictionary, kits: Dictionary, start_points: Array, prop_points: Array, practice: bool, pacts: Dictionary = {}) -> void:
-	for body in players.values() + props:
-		remove_child(body)
-		body.queue_free()
-	players.clear()
-	props.clear()
-	spawn_slots.clear()
-	clones.clear()
-	combat.clear()
-	clock = 0.0
 	training = practice
-	spawns = start_points.duplicate()
-	if spawns.is_empty():
-		spawns = [Vector3(0, 0.02, 0), Vector3(0, 0.02, -7), Vector3(7, 0.02, 0), Vector3(-7, 0.02, 0)]
+	team_scores = [0, 0]
+	_reset_round(start_points)
 	var ids := roster.keys()
 	ids.sort()
 	for id in ids:
@@ -52,12 +47,36 @@ func start(roster: Dictionary, kits: Dictionary, start_points: Array, prop_point
 		_add_player(-2, [0, 1, 2, 7, 13], 2)
 		_add_player(-3, [0, 2, 4, 8, 12], 3)
 	for point in prop_points:
-		var cube := Prop.new()
-		if point is Dictionary: cube.initialize(point.at,point.kind)
-		else: cube.initialize(point)
-		add_child(cube)
-		cube.force_update_transform()
-		props.append(cube)
+		if point is Dictionary:
+			_add_prop(point.at, point.kind)
+		else:
+			_add_prop(point)
+
+func next_round(points: Array) -> void:
+	var fighters := players.values()
+	var objects := props.duplicate()
+	_reset_round(points if not points.is_empty() else spawns)
+	for previous: Fighter in fighters:
+		_add_player(previous.id, previous.kit, players.size(), previous.pact)
+		var player: Fighter = players[previous.id]
+		player.kills = previous.kills
+		player.deaths = previous.deaths
+	for cube: Prop in objects:
+		_add_prop(cube.home, cube.kind)
+
+func _reset_round(points: Array) -> void:
+	for body in players.values() + props:
+		remove_child(body)
+		body.queue_free()
+	players.clear()
+	props.clear()
+	spawn_slots.clear()
+	clones.clear()
+	combat.clear()
+	clock = 0.0
+	spawns = points.duplicate()
+	if spawns.is_empty():
+		spawns = [Vector3(0, 0.02, 0), Vector3(0, 0.02, -7), Vector3(7, 0.02, 0), Vector3(-7, 0.02, 0)]
 
 func step(dt: float, inputs: Dictionary) -> void:
 	clock += dt
@@ -66,9 +85,10 @@ func step(dt: float, inputs: Dictionary) -> void:
 		var player: Fighter = players[id]
 		player.update_timers(dt)
 		if player.respawn > 0.0:
-			player.respawn -= dt
-			if player.respawn <= 0.0:
-				_respawn(player)
+			if not one_life:
+				player.respawn -= dt
+				if player.respawn <= 0.0:
+					_respawn(player)
 			continue
 		var input: Dictionary = {}
 		if id != -1:
@@ -156,8 +176,14 @@ func emit_effect(kind: String, id: int, target: int, spell: int, a: Vector3, b: 
 func alive(body: Fighter) -> bool:
 	return is_instance_valid(body) and body.hp > 0.0 and body.respawn <= 0.0
 
+func allies(a: int, b: int) -> bool:
+	if a == b or teams.is_empty():
+		return false
+	var team: int = teams.get(a, 0)
+	return team != 0 and team == teams.get(b, 0)
+
 func damage(target: Fighter, amount: float, source: int, spell: int, msg: String = "") -> bool:
-	if not alive(target) or target.spawn_guard > 0.0 or amount <= 0.0:
+	if not alive(target) or target.spawn_guard > 0.0 or amount <= 0.0 or allies(source, target.id):
 		return false
 	var credit: Fighter = players.get(source)
 	if credit != null and credit != target:
@@ -182,10 +208,12 @@ func damage(target: Fighter, amount: float, source: int, spell: int, msg: String
 func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	if target.respawn > 0.0:
 		return
+	if allies(source, target.id):
+		source = 0
 	var credit: Fighter = players.get(source)
 	target.hp = 0.0
 	target.deaths += 1
-	target.respawn = 1.55 if target.id == -1 else RESPAWN_TIME
+	target.respawn = 5.0 if one_life else (1.55 if target.id == -1 else RESPAWN_TIME)
 	target.velocity = Vector3.ZERO
 	target.collision_layer = 0
 	target.collision_mask = 0
@@ -202,6 +230,9 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1
+			var team: int = teams.get(source, 0)
+			if team in [1, 2] and teams.get(target.id, 0) == 3 - team:
+				team_scores[team - 1] += 1
 		credit.ult = minf(100.0, credit.ult + (6.0 if target.id == -1 else 17.0))
 	emit_effect("kill", source, target.id, spell, credit.center() if alive(credit) else target.center(), target.position, 0.0, msg)
 
@@ -212,7 +243,7 @@ func control(target: Fighter, duration: float) -> float:
 
 func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bool = true) -> bool:
 	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0 \
-		or target.gravity_pending or target.pin > 0.0:
+		or target.gravity_pending or target.pin > 0.0 or allies(source, target.id):
 		return false
 	if hard:
 		target.cancel_traversal()
@@ -309,6 +340,13 @@ func _add_player(id: int, kit: Array, slot: int, pact: int = 0) -> void:
 		player.cd[Spells.HIRAISHIN] = Spells.CD[Spells.HIRAISHIN]
 	if id == -1: player.yaw = PI
 
+func _add_prop(at: Vector3, kind: Prop.Kind = Prop.Kind.CRATE) -> void:
+	var cube := Prop.new()
+	cube.initialize(at, kind)
+	add_child(cube)
+	cube.force_update_transform()
+	props.append(cube)
+
 func _respawn(player: Fighter) -> void:
 	var slot: int = spawn_slots.get(player.id, 0)
 	var point: Vector3 = spawns[slot]
@@ -319,7 +357,7 @@ func _respawn(player: Fighter) -> void:
 				continue
 			var nearest := INF
 			for enemy: Fighter in players.values():
-				if enemy != player and alive(enemy):
+				if enemy != player and alive(enemy) and not allies(player.id, enemy.id):
 					nearest = minf(nearest, candidate.distance_squared_to(enemy.position))
 			if nearest > greatest_distance:
 				greatest_distance = nearest
@@ -418,10 +456,17 @@ func _bot_inputs(bot: Fighter, dt: float) -> Dictionary:
 	if bot.bot_think > 0.0:
 		return input
 	bot.bot_think = 0.11
+	if one_life:
+		var toward_safety := safe_center - Vector2(bot.position.x, bot.position.z)
+		if toward_safety.length() > maxf(0.1, safe_radius - 2.0):
+			bot.bot_charge = 0.0
+			bot.bot_input = {"yaw": atan2(-toward_safety.x, -toward_safety.y), "pitch": 0.0,
+				"move": Vector2(0, -1), "run": true}
+			return bot.bot_input.duplicate()
 	var target: Fighter
 	var nearest := INF
 	for candidate: Fighter in players.values():
-		if candidate == bot or candidate.id == -1 or not alive(candidate):
+		if candidate == bot or candidate.id == -1 or not alive(candidate) or allies(bot.id, candidate.id):
 			continue
 		var distance := bot.position.distance_squared_to(candidate.position)
 		if candidate.id < 0:

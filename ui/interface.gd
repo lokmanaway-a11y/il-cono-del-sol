@@ -55,7 +55,9 @@ func _ready():
 	music.stream=preload("res://art/audio/kasumi.ogg")
 	music.stream.loop=true
 	music.volume_db=-17.
-	if DisplayServer.get_name()!="headless":music.play()
+	if DisplayServer.get_name()!="headless":
+		music.play()
+		music.stream_paused=not game.cfg.music
 	sound=AudioStreamPlayer.new()
 	add_child(sound)
 	sound.volume_db=-17
@@ -162,6 +164,9 @@ func connect_room():
 	elif game.net.host(game.cfg.nick,game.cfg.skin,cloud,!cloud):game.save()
 
 func _process(dt):
+	if game.opening:
+		queue_redraw()
+		return
 	clock+=dt
 	if game.screen=="title":
 		title_age+=dt
@@ -192,6 +197,7 @@ func play_click():
 	sound.play()
 
 func _input(e):
+	if game.opening:return
 	if game.screen=="game":return
 	if game.screen=="title" and e is InputEventKey and e.pressed and e.keycode==KEY_F3:
 		open_gallery()
@@ -242,6 +248,9 @@ func toggle(t):return "OUI" if t else "NON"
 
 func _draw():
 	areas.clear()
+	if game.opening:
+		Meter.opening(self,"PRÉPARATION DE KASUMI",.55+.45*game.preparation.fraction())
+		return
 	var page=game.screen
 	if page=="game":hud()
 	else:
@@ -262,7 +271,7 @@ func _draw():
 				"settings":settings()
 				"pause":pause()
 				"results":ranking(game.scores,false)
-	if not game.preparation.pending.is_empty() and !game.playing:
+	if !game.playing and page!="results" and game.preparation.fraction()<1.:
 		Meter.draw(self,"PRÉPARATION DE KASUMI",Vector2(957,788),405,game.preparation.fraction())
 	elif page in ["settings","lobby","loadout"] and game.cfg.voice>0 and game.voice.status.begins_with("Chargement"):
 		Meter.draw(self,"VOIX FRANÇAISE",Vector2(957,788),405)
@@ -446,10 +455,13 @@ func connection():
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
+const Survival=preload("res://ui/survie.gd")
+const Teams=preload("res://ui/equipes.gd")
+
 func lobby():
 	var net=game.net
 	if !net.roster.has(net.mine):return
-	header("SALON PRIVÉ","KASUMI    /    6 MIN    /    %d SUR 8"%net.roster.size())
+	header("SALON PRIVÉ")
 	text("LIAISON DIRECTE" if net.using_direct(1) else ("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL"),88,189,23,GOLD,I)
 	if net.hosting and net.cloud_room:
 		var tunnel=net.tunnel
@@ -469,20 +481,22 @@ func lobby():
 	var skin=game.cfg.skin
 	var own=game.lobby_dye(net.mine,skin)
 	var color=Actor.accent(skin,own)
-	if !net.hosting and net.ping_ms>=0:right("%d ms"%net.ping_ms,778,189,17,FADE)
-	var y=205
-	for id in net.roster:
-		var d=net.roster[id]
-		var model=skin if id==net.mine else d.skin
-		var tone=Actor.accent(model,game.lobby_dye(id,model))
-		rect(88,y,690,47,PANEL if id!=net.mine else Color("313047"))
-		slash(96,y+7,7,33,tone,7.)
-		text(d.nick+("  ·  HÔTE" if id==1 else ""),130,y+30,19,W,B,305)
-		text(Actor.Rig56.NAMES[model].to_upper(),464,y+30,17,tone,I)
-		if net.hosting and net.using_direct(id):right("DIRECT",628,y+29,13,Color("79f6ca"))
-		if d.ready:check_mark(665,y+23,Color("79f6ca"))
-		right("PRÊT" if d.ready else "EN ATTENTE",757,y+30,17,Color("79f6ca") if d.ready else FADE)
-		y+=53
+	if !net.hosting and net.ping_ms>=0:right("%d ms"%net.ping_ms,331,187,14,FADE,B,82)
+	if net.team_mode:Teams.team_list(self,net)
+	else:
+		var y=205
+		for id in net.roster:
+			var d=net.roster[id]
+			var model=skin if id==net.mine else d.skin
+			var tone=Actor.accent(model,game.lobby_dye(id,model))
+			rect(88,y,690,47,PANEL if id!=net.mine else Color("313047"))
+			slash(96,y+7,7,33,tone,7.)
+			text(d.nick+("  ·  HÔTE" if id==1 else ""),130,y+30,19,W,B,305)
+			text(Actor.Rig56.NAMES[model].to_upper(),464,y+30,17,tone,I)
+			if net.hosting and net.using_direct(id):right("DIRECT",628,y+29,13,Color("79f6ca"))
+			if d.ready:check_mark(665,y+23,Color("79f6ca"))
+			right("PRÊT" if d.ready else "EN ATTENTE",757,y+30,17,Color("79f6ca") if d.ready else FADE)
+			y+=53
 	slash(843,151,477,4,color,1.)
 	slash(843,161,478,259,Color("191b2aaf"),20.)
 	if preview:
@@ -506,10 +520,12 @@ func lobby():
 	btn("MODIFIER MES CHOIX",845,509,478,edit_kit)
 	if net.hosting:
 		btn("LANCER LA PARTIE",845,577,278,net.launch,ready)
-		btn("RETIRER IA" if net.bots else "+ 2 IA",1147,577,176,func():net.bots=!net.bots,net.bots)
+		btn("RETIRER IA" if net.bots else "+ 2 IA",1147,577,176,func():net.set_bots(!net.bots),net.bots)
 	elif ready:text("En attente du lancement par l’hôte.",860,611,18,GOLD)
 	btn("RÉGLAGES",845,673,177,options)
 	btn("QUITTER LE SALON",1047,673,276,game.leave)
+	Teams.mode(self,net)
+	Survival.option(self,net)
 
 func check_mark(x,y,color):
 	draw_polyline(PackedVector2Array([Vector2(x-8,y),Vector2(x-2,y+6),Vector2(x+9,y-6)]),color,3.,true)
@@ -575,7 +591,7 @@ func loadout():
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
 			icon(i,x+23,y+37,18,c)
-			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains","Rika à moi"][n-14]
+			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains",P.NAMES[S.RIKA].replace("Rika ","Rika\n")][n-14]
 			draw_multiline_string(I,Vector2(x+45,y+(21 if "\n" in title else 36)),title,HORIZONTAL_ALIGNMENT_LEFT,111,14,2,W)
 			mid(P.DAMAGE[i],x+w*.5,y+70,13,c,B,w-5)
 		else:
@@ -712,22 +728,31 @@ func pause():
 
 func ranking(data,live):
 	if live:draw_rect(SCREEN,Color("090c17e8"))
-	header("CLASSEMENT" if live else "FIN DE PARTIE","KASUMI    /    TOUS CONTRE TOUS")
 	var ids=data.keys()
 	ids.erase(-1)
 	ids.sort_custom(func(a,b):
+		if game.last_standing() and not game.team_play():
+			var wins=game.net.round_wins
+			if wins.get(a,0)!=wins.get(b,0):return wins.get(a,0)>wins.get(b,0)
 		return data[a].kills>data[b].kills if data[a].kills!=data[b].kills else data[a].deaths<data[b].deaths)
-	text("JOUEUR",281,182,17,FADE)
-	right("ÉLIMINATIONS",992,182,17,FADE)
-	right("MORTS",1190,182,17,FADE)
-	for i in ids.size():
-		var id=ids[i]
-		var y=201+(46 if ids.size()>8 else 56)*i
-		slash(168,y,1068,43 if ids.size()>8 else 49,RED if i==0 else PANEL)
-		text("%02d"%(i+1),195,y+34,23,W,I)
-		text(data[id].get("nick",game.nick(id)),281,y+34,22)
-		right(data[id].kills,992,y+34,23,W,I)
-		right(data[id].deaths,1190,y+34,22)
+	if game.team_play():Teams.board(self,ids,data,live)
+	else:
+		if game.last_standing():
+			header("CLASSEMENT" if live else Survival.verdict(game,ids),"KASUMI    /    DERNIER SURVIVANT")
+			right("MANCHES",765,182,17,GOLD)
+		else:header("CLASSEMENT" if live else "FIN DE PARTIE","KASUMI    /    TOUS CONTRE TOUS")
+		text("JOUEUR",281,182,17,FADE)
+		right("ÉLIMINATIONS",992,182,17,FADE)
+		right("MORTS",1190,182,17,FADE)
+		for i in ids.size():
+			var id=ids[i]
+			var y=201+(46 if ids.size()>8 else 56)*i
+			slash(168,y,1068,43 if ids.size()>8 else 49,RED if i==0 else PANEL)
+			text("%02d"%(i+1),195,y+34,23,W,I)
+			text(data[id].get("nick",game.nick(id)),281,y+34,22)
+			if game.last_standing():right(game.net.round_wins.get(id,0),765,y+34,23,W,I)
+			right(data[id].kills,992,y+34,23,W,I)
+			right(data[id].deaths,1190,y+34,22)
 	if !live:
 		if game.solo:btn("REJOUER",175,688,320,func():game.go("loadout"),true)
 		elif game.net.hosting:btn("ROUVRIR LE SALON",175,688,320,game.net.rematch,true)
@@ -745,8 +770,8 @@ func hud():
 	if game.flash>0:
 		for i in 10:draw_rect(SCREEN.grow(-i*7),Color(1,.08,.04,game.flash*(.52-.052*i)),false,7.)
 	slash(652,18,123,46,SHADE)
-	var sec=ceili(minf(game.remaining,game.MATCH_SECONDS))
-	var countdown=game.remaining-game.MATCH_SECONDS
+	var sec=ceili(minf(game.remaining,game.duration()))
+	var countdown=game.remaining-game.duration()
 	if !game.solo and countdown>-.64:
 		var start=countdown<=0.
 		var age=-countdown if start else ceilf(countdown)-countdown
@@ -761,7 +786,11 @@ func hud():
 		mid(label,720,234,size_px,c,I)
 	mid("%02d:%02d"%[sec/60,sec%60],720,52,29,W if sec>30 else HOT,I)
 	slash(30,27,269,36,SHADE)
-	text("KASUMI    /    "+("ENTRAÎNEMENT" if game.solo else "MÊLÉE"),55,51,15,W)
+	if game.team_play():
+		var side=game.net.teams.get(game.mine,1)-1
+		Teams.hud(self,game.net)
+		text("KASUMI    /    ÉQUIPE "+Teams.NAMES[side],51,51,15,Teams.COLORS[side])
+	else:text("KASUMI    /    "+("ENTRAÎNEMENT" if game.solo else "MÊLÉE"),55,51,15,W)
 	if !game.solo and !game.net.hosting and game.net.ping_ms>=0:
 		var ms=game.net.ping_ms
 		var transport="DIRECT" if game.net.using_direct(1) else ("CLOUDFLARE" if game.net.cloud_room else "LOCAL")
@@ -772,8 +801,13 @@ func hud():
 			slash(1004,26+j*36,390,32,SHADE)
 			right(line[0],1389,48+j*36,16,W,B,370)
 
+	if game.last_standing() and Survival.hud(self,players,player):
+		if Input.is_key_pressed(KEY_TAB):ranking(players,true)
+		return
 	if player.respawn<=0:
+		if game.last_standing():draw_set_transform(Vector2(0,20))
 		combat_feedback(now,players)
+		if game.last_standing():draw_set_transform(Vector2.ZERO)
 	var center=game.arena.crosshair
 	var gap=6+player.charge*10
 	for i in 4:

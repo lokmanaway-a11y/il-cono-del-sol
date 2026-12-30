@@ -21,8 +21,24 @@ Le chat encode des paquets ADPCM indépendants du décodeur. L’hôte relaie le
 
 Voir [TESTS.md](../TESTS.md). Le script `verify_audio.py` est un générateur de données pour les tests. Il utilise piper-tts, NumPy et SciPy sur deux modèles français déjà présents, nommés `siwis.onnx` et `tom.onnx` avec leurs `.onnx.json`. Exécuter le script depuis un dossier de travail externe au jeu. Les résultats sont dans `fixtures/siwis` et `fixtures/tom`. Le test du mixeur prend `france` comme nom du dossier de la voix SIWIS.
 
-Régénérer les données de synthèse pour les dix-huit pouvoirs. `15.wav` contient « Paume des mille mains », `16.wav` contient la prononciation française de « Hiraishin » et `17.wav` contient « Barrage ». Les témoins commencent à `18.wav`. Le test `godot --headless -s res://tests/voice_transcripts.gd` vérifie les variantes, les phrases rejetées et la segmentation sans modèle ni microphone.
+Régénérer les données de synthèse pour les dix-neuf pouvoirs. `15.wav` contient « Paume des mille mains », `16.wav` contient la prononciation française de « Hiraishin » et `17.wav` contient « Barrage ». `18.wav` contient « Rika aide-moi ». Les témoins commencent à `19.wav`. Le test `godot --headless -s res://tests/voice_transcripts.gd` vérifie les variantes, les phrases rejetées et la segmentation sans modèle ni microphone.
 
 `verify_audio.py --aliases` génère un lot distinct dans `aliases/`. Il inclut deux prononciations de Hiraishin, la formule longue de Paume, les deux formules courtes, des variations de débit et de niveau, et des phrases voisines. Définir `ICS_FIXTURES` sur le dossier qui contient `aliases/`, puis lancer `godot --headless -s res://tests/voice_alias_audio.gd` depuis le jeu avec `DICTUM_VOICE_DIR` configuré. Le test fait passer les WAV par la segmentation Godot et le décodeur tinyASR. Il vérifie le déclenchement unique des commandes et le rejet des témoins.
 
 Sur Linux, `tests/test_hiraishin_voice.gd` lance un kunai avec X puis rejoue `france/16.wav` dans le micro virtuel PulseAudio. Utiliser les mêmes variables `DICTUM_VOICE_TEST_WAVS` et `VOICE_TEST_PAPLAY` que pour `tests/incantations.gd`.
+
+### Version 0.3.15
+
+« Rika aide-moi » exige le nom et la demande entière. L’ancien appel, le nom seul et « aide-moi » seul sont rejetés. Une série initiale de neuf trames de faible intensité très stable sert à estimer un souffle présent avant le premier mot. Sur certains résultats incertains, le jeu soumet une seule relecture du même extrait à vitesse modifiée, dans le délai d’origine. Pour Barrage, deux lectures concordantes réduisent les confusions avec « parage ». Le délai de 650 ms entre deux lancements identiques reste commun aux variantes.
+
+`python3 verify_audio.py --stress` prépare des cas couvrant les 19 pouvoirs, ensuite `godot --headless -s res://tests/voice_alias_audio.gd -- stress` les relit. [Rapport par incantation](../preuves/0315/Voix.md). Les échantillons de voix publiques servent uniquement aux essais.
+
+### Rejouer un corpus audio existant
+
+Définir `ICS_VOICE_CASES` sur le chemin absolu d’un manifeste JSON, puis lancer `godot --headless --script tests/voix_banc.gd`. Chaque entrée contient le chemin du WAV 16 kHz mono PCM 16 bits, le numéro du sort attendu (ou −1 pour une phrase témoin) et un libellé. Les chemins relatifs partent du dossier du manifeste. Exemple de manifeste pour deux fichiers locaux
+
+```json
+[["effacement0.wav", 0, "Effacement"], ["amitié0.wav", -1, "Amitié"]]
+```
+
+Le test ouvre le moteur local, soumet des trames de 40 ms et compte les signaux du jeu. Il renvoie 0 si tous les essais réussissent, 1 si un résultat diffère et 2 en cas de problème de configuration.

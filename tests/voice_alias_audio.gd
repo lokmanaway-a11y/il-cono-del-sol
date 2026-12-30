@@ -10,10 +10,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var fixtures := OS.get_environment("ICS_FIXTURES").path_join("aliases")
+	var corpus := "stress" if "stress" in OS.get_cmdline_user_args() else "aliases"
+	var fixtures := OS.get_environment("ICS_FIXTURES").path_join(corpus)
 	var cases: Variant = JSON.parse_string(FileAccess.get_file_as_string(fixtures.path_join("cases.json")))
 	if not cases is Array or cases.is_empty():
-		printerr("Définir ICS_FIXTURES sur le dossier produit par verify_audio.py --aliases.")
+		printerr("Définir ICS_FIXTURES sur le dossier produit par verify_audio.py --", corpus, ".")
 		quit(2)
 		return
 	_voice = Voice.new()

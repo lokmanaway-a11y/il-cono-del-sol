@@ -22,3 +22,9 @@ static func draw(panel:Control,label:String,pos:Vector2,w:float,p:float=-1.):
 	if p>0.:
 		band(panel,pos,w*p,6,RED)
 		band(panel,pos+Vector2(w*p-4,0),4,6,LIGHT)
+
+static func opening(panel:Control,label:String,p:float):
+	panel.draw_rect(Rect2(0,0,1440,810),Color("0c0f1c"))
+	band(panel,Vector2(0,386),1440,3,RED)
+	panel.draw_string(preload("res://art/OpenSans-ExtraBoldItalic.ttf"),Vector2(406,371),"IL CONO DEL SOL",HORIZONTAL_ALIGNMENT_CENTER,628,70,LIGHT)
+	draw(panel,label,Vector2(444,473),552,p)

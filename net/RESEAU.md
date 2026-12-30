@@ -1,4 +1,4 @@
-# Transport natif v10
+# Transport natif v11
 
 Le PC hôte réserve 127.0.0.1:7777 avant d’exécuter cloudflared. L’option Wi-Fi, choisie explicitement, bascule vers une écoute sur toutes les interfaces et coupe le tunnel. En mode Internet le tunnel public transfère directement les requêtes WebSocket vers Godot. Le client transforme l’invitation en WSS sans port ni chemin particulier. Le portail HTTP et ENet ne participent plus aux parties.
 
@@ -16,11 +16,11 @@ Aux essais pairs, `cloud_route.gd` demande une adresse A du nom exact à cloudfl
 
 ## Salon
 
-L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 10, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
+L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 11, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
 
 ## Simulation
 
-L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue le mode FFA et la graine du mélange des points de départ. Le tracé de Kasumi est fixe. Le client prédit son déplacement et transmet les changements de commande dès le pas courant. Les commandes stables sont répétées à 30 Hz. Un paquet d’entrée occupe 33 octets et porte les commandes et leurs numéros de pas. Godot lit le réseau avant le pas physique en plus du scrutage par image. L’accusé sert à comparer la position prédite du pas reçu à la simulation. Le rendu local conserve sa position prédite entre deux pas, et le corps corrige les écarts au fil des pas suivants. La téléportation, la réapparition et les immobilisations suivent l’hôte, qui décide des collisions, impacts et dégâts.
+L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue les règles choisies et la graine du mélange des points de départ. Le tracé de Kasumi est fixe. Le client prédit son déplacement et transmet les changements de commande dès le pas courant. Les commandes stables sont répétées à 30 Hz. Un paquet d’entrée occupe 33 octets et porte les commandes et leurs numéros de pas. Godot lit le réseau avant le pas physique en plus du scrutage par image. L’accusé sert à comparer la position prédite du pas reçu à la simulation. Le rendu local conserve sa position prédite entre deux pas, et le corps corrige les écarts au fil des pas suivants. La téléportation, la réapparition et les immobilisations suivent l’hôte, qui décide des collisions, impacts et dégâts.
 
 Les joueurs sont groupés à 60 Hz. Les objets immobiles sont omis entre les états complets envoyés au plus tard tous les 12 pas. Le flux répète les changements récents et compresse le paquet par FastLZ si son volume diminue. Le décodeur borne les tailles. Les deux IA optionnelles partagent une trame binaire à 15 Hz. Le rendu adapte son délai de 12 à 80 ms. L’extrapolation est limitée à 60 ms et à 42 cm avec contrôle des obstacles. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Il n’y a pas de migration automatique d’hôte.
 
@@ -46,3 +46,12 @@ Utiliser Godot 4.7.2 sur le PATH et libérer le port TCP 7777. Les scripts se la
 - `godot --headless --script tests/wss_probe.gd` crée un certificat éphémère pour un test WSS en boucle locale, sans contacter Cloudflare.
 - `godot --headless --script tests/invite.gd` ne contacte aucun serveur.
 - `ICS_CLOUDFLARED=/chemin/absolu/cloudflared bash tests/quick_tunnel.sh` crée un lien public temporaire pour le test sur Linux avec l’éditeur Godot. Fermer tout autre salon au préalable. Ce test n’est pas une preuve sur deux réseaux indépendants.
+
+## Règles des salons depuis la 0.3.15
+
+Le salon et le départ partagent le même format public. Le serveur fixe le mode, la règle de réapparition, les IA et les deux camps éventuels. Un invité peut demander un changement de camp pour son propre compte avant le départ. On vérifie les effectifs au lancement et on conserve les camps pendant la partie, même après un départ. Les modifications du score d’équipe et le verdict des manches passent par le canal fiable. Seul l’hôte envoie ces valeurs.
+
+En Vie unique, le centre dépend de la graine et du numéro de manche. Le rayon se calcule à partir du temps de l’hôte. Le serveur applique les dégâts toutes les 0,5 s et décide du dernier joueur ou camp en vie. Les positions et effets temporaires sont remis à zéro à la manche suivante. Les choix et les compteurs d’éliminations restent les mêmes. Une revanche ouvre à nouveau le choix des pouvoirs.
+
+- `bash tests/equipes.sh` lance quatre processus sur la boucle locale et alterne trois règles de jeu.
+- `godot --headless --max-fps 120 --script tests/teams_network.gd` vérifie les échanges de contrôle, le secret et les départs sur le port local 17777.

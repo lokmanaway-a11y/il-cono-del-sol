@@ -1,0 +1,26 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+DÉLAI prêts lobby  1 {  }
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+DÉLAI réception des quatre combattants lobby  1 {  }
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+DÉLAI réception des quatre combattants lobby  1 {  }
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+ÉCHEC nouvelle partie
+DÉLAI réinitialisation lobby  1 {  }

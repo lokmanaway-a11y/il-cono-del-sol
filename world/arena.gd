@@ -31,6 +31,7 @@ var elapsed=0.
 var fold
 var foley={}
 var first=true
+var first_props=true
 var up=1.62
 var displayed=Vector3.ZERO
 var box_mesh
@@ -40,7 +41,14 @@ var boom=4.2
 var bank=0.0
 var crosshair=Vector2(720,405)
 
-func setup(controller):
+var spare_actors: Array = []
+var staging:SubViewport
+var preview_gate:Node3D
+var preview_sphere:Node3D
+
+# Le menu et la partie partagent les mêmes instances. Une seule image
+# hors écran résout les matériaux du monde avant de capturer la souris.
+func prepare(controller,background:bool):
 	game=controller
 	cam_probe.shape=SphereShape3D.new()
 	cam_probe.shape.radius=.24
@@ -52,13 +60,22 @@ func setup(controller):
 	city.shutters.shatter.connect(func(point):
 		FX.Efx.scatter(fx,point,1.3)
 		fx.play_at(point,17,-6))
-	add_child(camera)
+	if background:
+		staging=SubViewport.new()
+		staging.size=Vector2i(128,72)
+		staging.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		staging.msaa_3d=Viewport.MSAA_2X if game.cfg.shadow else Viewport.MSAA_DISABLED
+		add_child(staging)
+		staging.add_child(camera)
+		city.sun.shadow_enabled=game.cfg.shadow
+		camera.position=Vector3(0,1.63,10)
+	else:
+		add_child(camera)
 	camera.near=.04
 	camera.far=170.
 	camera.fov=78
 	camera.current=true
 	Rika.prewarm(self)
-	if FX.S.RIKA in game.kit:_build_rika_hands()
 	for i in [-1,1]:
 		var hand=Actor.hand(camera,i,game.cfg.skin)
 		hands.append(hand)
@@ -77,6 +94,103 @@ func setup(controller):
 	fold.material.shader=preload("res://art/fold.gdshader")
 	layer.add_child(fold)
 	fold.visible=false
+	var bank=load("res://world/mobiles.res")
+	for surface in bank.props:
+		var model=MeshInstance3D.new()
+		model.mesh=surface
+		model.hide()
+		add_child(model)
+		models.append(model)
+	box_mesh=models[0]
+
+	for i in City.PROPS.size():
+		var at=City.PROPS[i]
+		_add_box(i,at.at if at is Dictionary else at)
+
+func _add_box(i:int,point:Vector3):
+	var box=models[i-13 if City.prop_kind(i)==City.Prop.Kind.CAR else City.prop_kind(i)].duplicate()
+	add_child(box)
+	box.position=point
+	box.visible=true
+	boxes.append(box)
+
+func reserve_actor(skin:int):
+	var a=Actor.new()
+	add_child(a)
+	a.build(skin)
+	a.position=Vector3((skin-2)*1.24,.025,5.5)
+	spare_actors.append(a)
+
+func warm_draw():
+	if DisplayServer.get_name()=="headless" or not RenderingServer.render_loop_enabled:return
+	preview_gate=Portal.new()
+	add_child(preview_gate)
+	preview_gate.open(Vector3(0,0,6.2),spare_actors[0])
+	preview_gate.ink.set_shader_parameter("age",.48)
+	# Compiler la lecture du décor et de la profondeur hors combat, sans
+	# appeler le chemin des événements (aucun son ou dégât dans le menu).
+	preview_sphere=FX.Sphere.new()
+	add_child(preview_sphere)
+	preview_sphere.open(Vector3(0,2.4,1.),6.5,1.)
+	preview_sphere.pose(.42)
+	staging.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+var eclipse
+func reset_round():
+	city.shutters.apply_masks([0,0,0,0])
+	for group in [portals,barrages,rikas]:
+		for node in group.values():
+			if is_instance_valid(node):node.queue_free()
+		group.clear()
+	for id in rika_gestures.keys():_clear_rika_gesture(id)
+	for a in actors.values():
+		a.punch_time=0.
+		a.ultimate_time=-1.
+	first_props=true
+	last_beat=4
+	foley.clear()
+	local_casts.clear()
+	fx.queue_free()
+	fx=FX.new()
+	add_child(fx)
+	kick=0.
+	warp=0.
+	up=1.62
+	boom=4.2
+
+func activate():
+	if staging:
+		staging.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		camera.reparent(self,false)
+		camera.position=Vector3.ZERO
+		camera.make_current()
+		staging.queue_free()
+		staging=null
+		if preview_gate:preview_gate.free()
+		if preview_sphere:preview_sphere.free()
+		for a in spare_actors:a.hide()
+		# La tenue a pu changer après la préparation.
+		for i in hands.size():
+			hands[i].mesh=load(Actor.ACCESSORIES).meshes[12+game.cfg.skin*2+i]
+		process_mode=Node.PROCESS_MODE_INHERIT
+	if game.last_standing():
+		eclipse=preload("res://art/eclipse.gd").new()
+		add_child(eclipse)
+	if FX.S.RIKA in game.kit:_build_rika_hands()
+	quality(game.cfg.shadow)
+
+func _borrow_actor(skin:int):
+	for a in spare_actors:
+		if a.skin==skin:
+			spare_actors.erase(a)
+			return a
+	var a=Actor.new()
+	add_child(a)
+	a.build(skin)
+	return a
+
+# Génération hors partie par tools/bake_mobiles.gd.
+func sculpt_models():
 	var g=G.new()
 	g.box(Vector3.ZERO,Vector3.ONE*.746,"995538")
 	for j in 3:
@@ -281,6 +395,7 @@ func effect(e):
 			barrages[e.id].age=1.44
 			barrages[e.id].out=true
 		return
+	if e.spell==13:fx.distortion=clampf(game.cfg.shake/.68,0.,1.)
 	if not (anticipated and e.kind=="shot"):fx.effect(e)
 	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15]:city.wind.disturb(e.b,2.7)
 	if e.kind=="punch" and e.value>.6:city.wind.disturb(e.b,.85)
@@ -321,9 +436,7 @@ func effect(e):
 
 func avatar(key,id,p,dt):
 	if !actors.has(key):
-		var a=Actor.new()
-		add_child(a)
-		a.build(game.skin_of(id))
+		var a=_borrow_actor(game.skin_of(id))
 		a.recolor(game.match_dyes.get(id,0))
 		a.position=p.pos
 		a.rotation.y=p.yaw
@@ -338,7 +451,7 @@ func avatar(key,id,p,dt):
 	actor.rotation.z=lerp_angle(actor.rotation.z,PI if p.get("inv",0)>0 else 0.,factor)
 	if p.has("hp"):
 		actor.next_fist=punch_arms.get(id,1)
-		if game.remaining<=game.MATCH_SECONDS:
+		if game.remaining<=game.duration():
 			actor.pose(p,dt)
 			movement_audio(key,p,dt)
 			if foley.has(key):traces.fist(actor,foley[key])
@@ -347,7 +460,7 @@ func avatar(key,id,p,dt):
 		actor.pose({"vel":Vector3.RIGHT*5,"stun":0.,"crouch":false,"pitch":0.,"charge":0.,"anchor":0.,"shield":0.,"reflect":0.,"silence":0.},dt)
 
 func entrances(state,dt):
-	var left=game.remaining-game.MATCH_SECONDS
+	var left=game.remaining-game.duration()
 	var beat=maxi(0,ceili(left))
 	if beat!=last_beat and (beat or last_beat==1):
 		fx.cue(camera.position,"confirmation_002" if beat==0 else "metal_click",-9.,1.36-beat*.13)
@@ -370,6 +483,7 @@ func entrances(state,dt):
 
 func render(state,dt):
 	if !state.players.has(game.mine):return
+	if eclipse:eclipse.display(game.survival,game.remaining)
 	traces.advance(dt)
 	var existing={}
 	for id in state.players:
@@ -396,15 +510,12 @@ func render(state,dt):
 	for i in state.props.size():
 		var data=state.props[i]
 		if i>=boxes.size():
-			var box=models[i-13 if City.prop_kind(i)==City.Prop.Kind.CAR else City.prop_kind(i)].duplicate()
-			box.visible=true
-			add_child(box)
-			box.position=data.pos
-			boxes.append(box)
+			_add_box(i,data.pos)
 		var b=boxes[i]
-		var f=1.-exp(-24*dt) if b.position.distance_squared_to(data.pos)<12 else 1.
+		var f=1.-exp(-24*dt) if not first_props and b.position.distance_squared_to(data.pos)<12 else 1.
 		b.position=b.position.lerp(data.pos,f)
 		b.quaternion=b.quaternion.slerp(Quaternion.from_euler(data.rot),f)
+	first_props=false
 	var p=state.players[game.mine]
 	var speed=Vector2(p.vel.x,p.vel.z).length()
 	var run=clampf(speed*.12,0.,1.) if abs(p.vel.y)<.2 else 0.
@@ -429,13 +540,13 @@ func render(state,dt):
 	camera.position=displayed+Vector3.UP*(up+.031*sin(wave*2.)*run*impact)
 	camera.rotation=Vector3(aim.y+shake*.036*cos(elapsed*58.),aim.x,shake*.041*sin(elapsed*51.)+run*.009*sin(wave)*impact)
 	crosshair=Vector2(720,405)
-	var third=game.cfg.third or p.get("rewind",0.)>0 or game.remaining>game.MATCH_SECONDS
+	var third=game.cfg.third or p.get("rewind",0.)>0 or game.remaining>game.duration()
 	if third:chase(dt,displayed+Vector3.UP*up,state,p)
 	else:actors[game.mine].visible=false
 	if !game.solo:
 		entrances(state,dt)
-		if game.remaining>game.MATCH_SECONDS:
-			var intro=smoothstep(.08,.92,game.remaining-game.MATCH_SECONDS)
+		if game.remaining>game.duration():
+			var intro=smoothstep(.08,.92,game.remaining-game.duration())
 			camera.rotation.x-=.31*intro*game.cfg.shake
 
 	# Une impulsion optique sans modifier la direction du tir ni la visée précise.
@@ -449,9 +560,22 @@ func render(state,dt):
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
 	var me=actors[game.mine]
 	var ring_pose=rika_gestures.has(game.mine) and rika_gestures[game.mine].age<RikaPose.END
-	var blade=me.punch_time<=0. and me.ultimate_time<0. and not ring_pose and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.MATCH_SECONDS
+	var blade=me.punch_time<=0. and me.ultimate_time<0. and not ring_pose and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.duration()
 	actors[game.mine].show_kunai(blade and third)
 	Actor.show_kunai_fps(hands[1],blade and not third)
+	if eclipse and p.respawn>0. and actors.has(game.survival.watching):
+		spectate(actors[game.survival.watching])
+
+func spectate(subject):
+	# Suivi d'un survivant. La caméra s'arrête sur le premier mur.
+	var pivot=subject.position+Vector3.UP*1.50
+	var offset=Basis.from_euler(Vector3(clampf(game.aim.y,-1.16,.5),game.aim.x,0.))*Vector3(0.,.66,4.05)
+	cam_probe.transform=Transform3D(Basis.IDENTITY,pivot)
+	cam_probe.motion=offset
+	var fractions=get_world_3d().direct_space_state.cast_motion(cam_probe)
+	camera.position=pivot+offset*maxf(.015,fractions[0]-.02)
+	camera.look_at(pivot)
+	camera.fov=67.
 
 func _build_rika_hands():
 	rika_hands=RikaPose.new()
@@ -508,6 +632,7 @@ func line_of_sight(from,dir,state):
 	if !hit.is_empty():end=hit.position
 	for id in state.players:
 		if id==game.mine:continue
+		if game.team_play() and game.net.teams.get(id)==game.net.teams.get(game.mine):continue
 		var other=state.players[id]
 		if other.respawn>0:continue
 		var vertical=Vector3.UP*(-1. if other.inv>0 else 1.)

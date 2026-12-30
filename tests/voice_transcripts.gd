@@ -16,26 +16,34 @@ func _initialize() -> void:
 	_check(Incantations.identify("Sert de l’espace infini") == 13, "variante de Sphère de l’espace infini")
 	_check(Incantations.identify("La répulsion") == 2, "article retranscrit avant Répulsion")
 	_check(Incantations.identify("Accrage.") == 7, "variante de transcription tinyASR pour Ancrage")
+	_check(Incantations.identify("Accrache.") == 7, "variante de transcription faible pour Ancrage")
 	_check(Incantations.identify("Récochet.") == 9, "variante de transcription tinyASR pour Ricochet")
+	_check(Incantations.identify("Retoché.") == 9, "variante de transcription rapide pour Ricochet")
 	for raw: String in ["Paume des 1000 mains", "« La PAUME des 1 000 mains ! »",
 			"Paume des 1 000 mains", "Paumes des mille mains", "Pomme des mille mains.",
 			"Paume des mille main", "Paume\tdes mille mains", "Paume des milles mains",
-			"Pomme des millements", "La pomme des mille mentents", "« Frappe\tdivine ! »"]:
+			"Pomme des millements", "La pomme des mille mentents", "Paul des mille mains", "« Frappe\tdivine ! »"]:
 		_check(Incantations.identify(raw) == PALM, raw)
 	for raw: String in ["Hiraishin", "« Hiraïshin ! »", "Iraï-chine", "Irishin.", "Irachim.", "Ira et Chine.",
-			"Iray Chine.", "Iraïchin.", "Iraye chine", "Ireishin", "Ireshin", "Irashine", "Irachin",
+			"Iray Chine.", "Iraïchin.", "Iraye chine", "Ireishin", "Ireshin", "Irachin",
 			"Et Raichin", "Irishine", "Ira et Chin", "Ira et Shin", "Téléportation", "« TÉLÉPORTATION ! »"]:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
 	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage."]:
 		_check(Incantations.identify(raw) == BARRAGE, raw)
-	for raw: String in ["Rika, à moi !", "Rica à moi", "Rika a moi", "Ri-ka, à moi","Rika amoua","Préqua à moi","Reka, moi","Ricard, moi"]:
+	for raw: String in ["Rika, aide-moi !", "Rica aide moi", "Rika aide‑moi", "Reta, aide-moi",
+			"Préqua, aide-moi", "Ricademois", "Rica d’aide-moi", "Récadaide-moi", "Rekad, aide-moi", "Prika aide-moi"]:
 		_check(Incantations.identify(raw) == 18, raw)
-	for raw: String in ["Rika", "à moi", "Rika à moi maintenant", "paume", "mille mains", "paume des mille", "paume de la main",
+	_check(Incantations.retry_spell("Rita, aide-moi.") == 18, "seconde lecture possible pour un nom incertain")
+	_check(Incantations.retry_spell("Rita, aide-moi maintenant.") < 0, "phrase entière exigée avant la seconde lecture")
+	for raw: String in ["Rika", "à moi", "Rika à moi", "Rica à moi", "Rika et moi", "Rika aide", "aide-moi",
+			"Rika aide-moi maintenant", "est-ce que Rika aide-moi", "Rika aide-moi Rika aide-moi", "Erika aide-moi",
+			"Rita aide-moi", "Brita, aide-moi", "Regarde, aide-moi", "Requête aide-moi", "Rika et moi", "Rika a des amis", "Rica Edma", "Prica et debois", "Récatte-moi",
+			"Retouché", "retouche cette photo", "Arrache", "paume", "mille mains", "paume des mille", "paume de la main",
 			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
 			"je prépare Paume des mille mains", "Paume des mille mains du temple",
 			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",
 			"il sert de l’espace infini", "La gravité", "Hiroshima", "racine", "la Chine",
-			"il ira en Chine", "ira en Chine", "Irak et Chine", "Iran et Chine", "j’irai en Chine", "ira chiner", "irai", "irech",
+			"il ira en Chine", "ira en Chine", "Irak et Chine", "Iran et Chine", "j’irai en Chine", "ira chiner", "Irashine", "irai", "irech",
 			"Il est riche", "Irène chine", "Iris chiné", "Pomme des mille mentons", "Pomme des mille moments",
 			"frappe la vigne", "la frappe divine", "frappe divine maintenant", "frappe divine frappe divine",
 			"téléportations", "la téléportation fonctionne", "la téléportation", "téléportation, téléportation",
@@ -88,6 +96,11 @@ func _check_recognized_signal() -> void:
 	_transcript(voice, 15, "Barrage", 3020)
 	_transcript(voice, 16, "BARRAGE !", 3030)
 	_check(events == [[BARRAGE, "Barrage"]], "un seul signal pour deux détections rapprochées de Barrage")
+	events.clear()
+	voice._pending[17] = {"expires": 6550, "first_transcript": "Barrage",
+		"expected_spell": BARRAGE, "confirming": true}
+	voice._handle_recognition({"kind": "transcript", "utterance": 17, "text": "Parage"}, 4100)
+	_check(events.is_empty(), "rejet de Barrage si le second décodage donne Parage")
 	voice.free()
 
 func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:

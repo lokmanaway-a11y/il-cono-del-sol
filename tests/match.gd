@@ -11,6 +11,8 @@ var blades=OS.has_environment("ICS_HIRAISHIN")
 var rika=OS.has_environment("ICS_RIKA")
 var priorities=[]
 var recipients=[]
+var rika_hits=[]
+var rika_ko_at=0
 var barrage=OS.has_environment("ICS_BARRAGE")
 var full=OS.has_environment("ICS_FULL_MATCH")
 var folder=OS.get_environment("ICS_CAPTURES")
@@ -83,7 +85,9 @@ func go():
 		game.net.effect.connect(func(e):
 			if e.spell!=18:return
 			if e.kind=="focus":priorities.append(e.target)
-			if e.kind=="impact":recipients.append(e.target))
+			if e.kind=="impact":recipients.append(e.target)
+			if e.kind=="hit":rika_hits.append(e.value)
+			if e.kind=="kill" and e.target==1:rika_ko_at=recipients.size())
 	if host:
 		await wait_for(func():return game.net.kits.size()==2,"sélection")
 		game.net.bots=with_bots
@@ -206,7 +210,6 @@ func go():
 		if with_bots:
 			print("RIKA priorités ",priorities," / frappes ",recipients)
 			check(priorities.slice(0,3)==[1,-2,1] and recipients==[1,-2,1],"les deux postes suivent le changement en pleine rafale")
-		print("RIKA présence, trois frappes et dégâts synchronisés")
 	if barrage:
 		await wait_for(func():return game.state.players[1].barrage_locked,"prise du Barrage")
 		check(game.arena.barrages.size()==1,"une seule invocation")
@@ -217,6 +220,10 @@ func go():
 			print("BARRAGE en cours ",echo.age," s, cri ",echo.cri.playing,", échelle ",echo.actor.scale)
 			check(echo.cri.playing and echo.actor.scale.is_equal_approx(Vector3.ONE*1.4),"cri et double agrandi sur les deux postes")
 	await wait_for(func():return "kill" in seen,"élimination")
+	if rika:
+		# Sacrifice porte les dégâts à 6 PV. Le dernier coup retire les PV restants.
+		check(rika_ko_at==3 and rika_hits.slice(0,3)==[6.,6.,3. if with_bots else 1.],"dégâts transmis et KO à la troisième frappe")
+		print("RIKA dégâts ",rika_hits.slice(0,3)," / KO à la frappe ",rika_ko_at)
 	if barrage:
 		await wait_for(func():return seen.count("impact")==13,"treizième impact")
 	if blades:

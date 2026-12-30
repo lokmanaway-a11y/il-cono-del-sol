@@ -9,6 +9,7 @@ signal dropped(id: int)
 signal frame(state: Dictionary, personal: Dictionary)
 signal effect(event: Dictionary)
 signal speech(id: int, bytes: PackedByteArray)
+signal round_changed()
 
 const Wire := preload("res://net/wire.gd")
 const Spells := preload("res://sim/spells.gd")
@@ -47,6 +48,15 @@ var roster := {}
 var kits := {}
 var pacts := {}
 var phase := "idle"
+var team_mode := false
+var teams := {}
+var team_scores := [0, 0]
+var one_life := false
+var round_no := 1
+var round_wins := {}
+var round_winner := 0
+var round_over := false
+var _round_players := {}
 const FastPath := preload("res://net/fast_path.gd")
 var direct_allowed := false
 var _paths := {}
@@ -68,7 +78,10 @@ var _peer: WebSocketMultiplayerPeer
 var _standby: WebSocketMultiplayerPeer
 var cloud_room := false
 var match_seed := 0
-var bots := false
+var _bots := false
+var bots: bool:
+	get: return _bots
+	set(enabled): set_bots(enabled)
 var _heard := {}
 var _heartbeat_at := 0
 var _ping_token := 0
@@ -263,22 +276,89 @@ func unready() -> void:
 	else:
 		_control_to(SERVER, ["unready"])
 
+func set_team_mode(enabled: bool) -> bool:
+	if not hosting or phase != "lobby":
+		return _problem("Seul l’hôte peut choisir le mode dans le salon.")
+	if team_mode != enabled:
+		team_mode = enabled
+		_arrange_teams()
+		_reset_ready()
+		_sync_roster()
+	return true
+
+func set_one_life(enabled: bool) -> bool:
+	if not hosting or phase != "lobby":
+		return _problem("Seul l’hôte peut régler les vies dans le salon.")
+	if one_life != enabled:
+		one_life = enabled
+		_reset_ready()
+		_sync_roster()
+	return true
+
+func set_bots(enabled: bool) -> bool:
+	if not hosting or phase != "lobby":
+		return _problem("Seul l’hôte peut régler les IA dans le salon.")
+	if _bots != enabled:
+		_bots = enabled
+		if team_mode:
+			_update_bot_teams()
+			_reset_ready()
+		_sync_roster()
+	return true
+
+func switch_team() -> bool:
+	if phase != "lobby" or not team_mode or not roster.has(mine):
+		return _problem("Le changement d’équipe est disponible dans le salon par équipes.")
+	if hosting:
+		_switch_team(mine)
+	else:
+		_control_to(SERVER, ["switch_team"])
+	return true
+
 func launch() -> bool:
 	if not hosting or phase != "lobby":
 		return _problem("Seul l’hôte peut lancer la partie depuis le salon.")
 	if roster.size() < 2:
 		return _problem("Deux joueurs sont nécessaires pour lancer la partie.")
+	if team_mode and not _balanced_teams(teams):
+		return _problem("Répartissez les joueurs dans les deux équipes avec au plus un joueur d’écart.")
 	for id: int in roster:
 		if not roster[id].ready or not kits.has(id):
 			return _problem("Tous les joueurs doivent être prêts.")
 	_epoch += 1
 	_clear_match()
+	team_scores = [0, 0]
+	_capture_round_players(roster, bots)
+	var round_reset := _replace_round(1, {}, false, 0)
 	phase = "game"
 	match_seed = randi() & ID_LIMIT
-	_control_all(["start", _epoch, "ffa", match_seed, bots])
+	_control_all(["start", _epoch, match_seed, _room_state()])
 	changed.emit()
+	if round_reset:
+		round_changed.emit()
 	started.emit()
 	return true
+
+func update_team_scores(scores: Array) -> void:
+	if not hosting or phase != "game" or not team_mode or scores == team_scores:
+		return
+	var valid := _read_team_scores(scores)
+	if valid.is_empty():
+		return
+	team_scores = valid
+	_control_all(["team_scores", _epoch, team_scores])
+	changed.emit()
+
+func update_round(number: int, wins: Dictionary, over: bool, winner: int) -> void:
+	if not hosting or phase != "game" or not one_life or (number == round_no and wins == round_wins and over == round_over and winner == round_winner):
+		return
+	var rows := []
+	for id: Variant in wins:
+		rows.append([id, wins[id]])
+	var state := _read_round(number, rows, over, winner)
+	if not state.is_empty() and _replace_round(state.number, state.wins, state.over, state.winner):
+		_control_all(["round", _epoch, state.number, rows, state.over, state.winner])
+		round_changed.emit()
 
 func finish(scores: Dictionary) -> void:
 	if not hosting or phase != "game":
@@ -306,13 +386,16 @@ func rematch() -> bool:
 	if not hosting or phase != "results":
 		return _problem("Seul l’hôte peut rouvrir le salon après la partie.")
 	phase = "lobby"
-	kits.clear()
-	pacts.clear()
-	for id: int in roster:
-		roster[id].ready = false
+	_arrange_teams()
+	_reset_ready()
+	team_scores = [0, 0]
+	_round_players.clear()
+	var round_reset := _replace_round(1, {}, false, 0)
 	_clear_match()
-	_control_all(["return", _epoch, _roster_rows()])
+	_control_all(["return", _epoch, _room_state()])
 	changed.emit()
+	if round_reset:
+		round_changed.emit()
 	returned.emit()
 	return true
 
@@ -541,6 +624,9 @@ func _peer_disconnected(id: int) -> void:
 	kits.erase(id)
 	pacts.erase(id)
 	_inputs.erase(id)
+	if phase == "lobby" and team_mode:
+		_arrange_teams()
+		_reset_ready()
 	dropped.emit(id)
 	_roster_dirty = true
 
@@ -548,7 +634,7 @@ func _reset() -> void:
 	_close_paths()
 	tunnel.stop()
 	cloud_room = false
-	bots = false
+	_bots = false
 	_lost = ""
 	_detach_peer()
 	mine = 0
@@ -557,6 +643,12 @@ func _reset() -> void:
 	roster = {}
 	kits = {}
 	pacts = {}
+	team_mode = false
+	teams = {}
+	team_scores = [0, 0]
+	one_life = false
+	_round_players.clear()
+	_replace_round(1, {}, false, 0)
 	_hello = []
 	_pending.clear()
 	_rejected.clear()
@@ -720,6 +812,9 @@ func _receive_client_control(source: int, values: Array) -> void:
 		"unready":
 			if values.size() == 1:
 				_set_unready(source)
+		"switch_team":
+			if values.size() == 1 and team_mode and roster.has(source):
+				_switch_team(source)
 
 func _register(source: int, values: Array) -> void:
 	if values.size() != 4 or values[0] != "hello":
@@ -741,9 +836,12 @@ func _register(source: int, values: Array) -> void:
 	_pending.erase(source)
 	_heard[source] = Time.get_ticks_msec()
 	roster[source] = {"nick": values[2].strip_edges(), "skin": skin, "ready": false}
-	var rows := _roster_rows()
-	_control_to(source, ["welcome", source, rows])
-	_send_all(Wire.control(["roster", rows]), CHANNEL_CONTROL, source)
+	if team_mode:
+		_arrange_teams()
+		_reset_ready()
+	var room := _room_state()
+	_control_to(source, ["welcome", source, room])
+	_send_all(Wire.control(["roster", room]), CHANNEL_CONTROL, source)
 	changed.emit()
 
 func _reject(source: int, message: String) -> void:
@@ -759,15 +857,15 @@ func _receive_host_control(values: Array) -> void:
 			if phase != "idle" or values.size() != 3:
 				return
 			var id := _integer(values[1], 2, ID_LIMIT)
-			var list := _read_roster(values[2])
-			if id == _peer.get_unique_id() and list.has(id) and list.has(SERVER):
+			var room := _read_room(values[2], id)
+			if id == _peer.get_unique_id() and not room.is_empty():
 				mine = id
 				_heard[SERVER] = Time.get_ticks_msec()
 				_hello = []
 				_join_deadline = 0
 				_join_address = ""
 				phase = "lobby"
-				_replace_roster(list)
+				_replace_room(room)
 				if direct_allowed:
 					_negotiate(SERVER, "request")
 		"reject":
@@ -778,18 +876,42 @@ func _receive_host_control(values: Array) -> void:
 				problem.emit(values[1])
 		"roster":
 			if phase != "idle" and values.size() == 2:
-				var list := _read_roster(values[1])
-				if list.has(mine) and list.has(SERVER):
-					_replace_roster(list)
+				var room := _read_room(values[1], mine, phase != "lobby")
+				if not room.is_empty():
+					_replace_room(room)
 		"start":
-			if phase == "lobby" and values.size() == 5 and _integer(values[1], _epoch + 1, ID_LIMIT) != -1 and values[2] == "ffa" and _integer(values[3], 0, ID_LIMIT) >= 0 and values[4] is bool:
-				match_seed = int(values[3])
-				bots = values[4]
-				_epoch = int(values[1])
-				_clear_match()
-				phase = "game"
-				changed.emit()
-				started.emit()
+			if phase != "lobby" or values.size() != 4 or _integer(values[1], _epoch + 1, ID_LIMIT) == -1 or _integer(values[2], 0, ID_LIMIT) == -1:
+				return
+			var room := _read_room(values[3], mine)
+			if room.is_empty() or room.roster.size() < 2:
+				return
+			if room.team_mode and not _balanced_teams(room.teams):
+				return
+			for player: Dictionary in room.roster.values():
+				if not player.ready:
+					return
+			match_seed = int(values[2])
+			_epoch = int(values[1])
+			_clear_match()
+			team_scores = [0, 0]
+			_capture_round_players(room.roster, room.bots)
+			var round_reset := _replace_round(1, {}, false, 0)
+			phase = "game"
+			_replace_room(room)
+			if round_reset:
+				round_changed.emit()
+			started.emit()
+		"team_scores":
+			if phase == "game" and team_mode and values.size() == 3 and _integer(values[1], _epoch, _epoch) != -1:
+				var scores := _read_team_scores(values[2])
+				if not scores.is_empty() and scores != team_scores:
+					team_scores = scores
+					changed.emit()
+		"round":
+			if phase == "game" and one_life and values.size() == 6 and _integer(values[1], _epoch, _epoch) != -1:
+				var state := _read_round(values[2], values[3], values[4], values[5])
+				if not state.is_empty() and _replace_round(state.number, state.wins, state.over, state.winner):
+					round_changed.emit()
 		"end":
 			if phase == "game" and values.size() == 3 and _integer(values[1], _epoch, _epoch) != -1:
 				var scores := _read_scores(values[2])
@@ -800,10 +922,15 @@ func _receive_host_control(values: Array) -> void:
 					ended.emit(scores)
 		"return":
 			if phase == "results" and values.size() == 3 and _integer(values[1], _epoch, _epoch) != -1:
-				var list := _read_roster(values[2])
-				if list.has(mine) and list.has(SERVER):
+				var room := _read_room(values[2], mine)
+				if not room.is_empty():
 					phase = "lobby"
-					_replace_roster(list)
+					team_scores = [0, 0]
+					_round_players.clear()
+					var round_reset := _replace_round(1, {}, false, 0)
+					_replace_room(room)
+					if round_reset:
+						round_changed.emit()
 					returned.emit()
 
 func _receive_host_game(kind: int, packet: PackedByteArray) -> void:
@@ -998,17 +1125,177 @@ func _set_unready(id: int) -> void:
 	roster[id].ready = false
 	_sync_roster()
 
+func _reset_ready() -> void:
+	kits.clear()
+	pacts.clear()
+	for player: Dictionary in roster.values():
+		player.ready = false
+
+func _switch_team(id: int) -> void:
+	teams[id] = 3 - teams[id]
+	_reset_ready()
+	_sync_roster()
+
+func _human_team_counts(assignments: Dictionary) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for id: int in assignments:
+		if id > 0:
+			counts[int(assignments[id]) - 1] += 1
+	return counts
+
+func _balanced_teams(assignments: Dictionary) -> bool:
+	var counts := _human_team_counts(assignments)
+	return counts.x > 0 and counts.y > 0 and absi(counts.x - counts.y) <= 1
+
+func _arrange_teams() -> void:
+	var previous := teams
+	teams = {}
+	if not team_mode:
+		return
+	for id: int in roster:
+		if previous.has(id):
+			teams[id] = previous[id]
+	var counts := _human_team_counts(teams)
+	for id: int in roster:
+		if not teams.has(id):
+			var side := 0 if counts.x <= counts.y else 1
+			teams[id] = side + 1
+			counts[side] += 1
+	# Rééquilibrer d’abord les derniers arrivés si un départ vide un côté.
+	var ids := roster.keys()
+	ids.reverse()
+	for id: int in ids:
+		if absi(counts.x - counts.y) <= 1:
+			break
+		var larger := 0 if counts.x > counts.y else 1
+		if teams[id] == larger + 1:
+			teams[id] = 2 - larger
+			counts[larger] -= 1
+			counts[1 - larger] += 1
+	_update_bot_teams()
+
+func _update_bot_teams() -> void:
+	if bots:
+		teams[-2] = 1
+		teams[-3] = 2
+	else:
+		teams.erase(-2)
+		teams.erase(-3)
+
 func _sync_roster() -> void:
-	_control_all(["roster", _roster_rows()])
+	_roster_dirty = false
+	_control_all(["roster", _room_state()])
 	changed.emit()
 
-func _replace_roster(next: Dictionary) -> void:
+func _replace_room(room: Dictionary) -> void:
 	var before := roster.keys()
-	roster = next
+	roster = room.roster
+	team_mode = room.team_mode
+	one_life = room.one_life
+	_bots = room.bots
+	teams = room.teams
 	for id: int in before:
 		if not roster.has(id):
 			dropped.emit(id)
 	changed.emit()
+
+func _room_state() -> Array:
+	var assignments := []
+	for id: int in teams:
+		assignments.append([id, teams[id]])
+	return [_roster_rows(), team_mode, one_life, bots, assignments]
+
+func _read_room(value: Variant, expected_id: int, frozen := false) -> Dictionary:
+	if not value is Array or value.size() != 5 or not value[1] is bool or not value[2] is bool or not value[3] is bool or not value[4] is Array:
+		return {}
+	var list := _read_roster(value[0])
+	if not list.has(expected_id) or not list.has(SERVER):
+		return {}
+	var grouped: bool = value[1]
+	var survival: bool = value[2]
+	var with_bots: bool = value[3]
+	var rows: Array = value[4]
+	var assignments := {}
+	if rows.size() > PLAYER_LIMIT + 2 or (not grouped and not rows.is_empty()):
+		return {}
+	for row: Variant in rows:
+		if not row is Array or row.size() != 2:
+			return {}
+		var id := _integer(row[0], -3, ID_LIMIT)
+		var team := _integer(row[1], 1, 2)
+		if id in [-1, 0] or team == -1 or assignments.has(id):
+			return {}
+		if id < 0 and (not with_bots or team != -id - 1):
+			return {}
+		assignments[id] = team
+	if frozen:
+		if grouped != team_mode or survival != one_life or with_bots != bots or assignments != teams:
+			return {}
+		for id: int in list:
+			if not roster.has(id):
+				return {}
+	elif grouped:
+		if assignments.size() != list.size() + (2 if with_bots else 0):
+			return {}
+		if with_bots and (not assignments.has(-2) or not assignments.has(-3)):
+			return {}
+		for id: int in list:
+			if not assignments.has(id):
+				return {}
+	return {"roster": list, "team_mode": grouped, "one_life": survival, "bots": with_bots, "teams": assignments}
+
+func _read_team_scores(value: Variant) -> Array:
+	if not value is Array or value.size() != 2:
+		return []
+	var first := _integer(value[0], 0, Wire.TEAM_SCORE_LIMIT)
+	var second := _integer(value[1], 0, Wire.TEAM_SCORE_LIMIT)
+	return [first, second] if first >= 0 and second >= 0 else []
+
+func _capture_round_players(players: Dictionary, with_bots: bool) -> void:
+	_round_players.clear()
+	for id: int in players:
+		_round_players[id] = true
+	if with_bots:
+		_round_players[-2] = true
+		_round_players[-3] = true
+
+func _valid_round_contender(id: int) -> bool:
+	return id in [1, 2] if team_mode else _round_players.has(id)
+
+func _read_round(number: Variant, rows: Variant, over: Variant, winner: Variant) -> Dictionary:
+	var rounds := 3 if team_mode else 5
+	var wins_needed := 2 if team_mode else 3
+	var index := _integer(number, 1, rounds)
+	var victor := _integer(winner, -3, ID_LIMIT)
+	if index == -1 or victor == -1 or not over is bool or not rows is Array:
+		return {}
+	if victor != 0 and (not over or not _valid_round_contender(victor)):
+		return {}
+	if rows.size() > (2 if team_mode else _round_players.size()):
+		return {}
+	var wins := {}
+	var total := 0
+	for row: Variant in rows:
+		if not row is Array or row.size() != 2:
+			return {}
+		var id := _integer(row[0], -3, ID_LIMIT)
+		var count := _integer(row[1], 0, wins_needed)
+		if not _valid_round_contender(id) or wins.has(id) or count == -1:
+			return {}
+		wins[id] = count
+		total += count
+	if total > index - int(not over) or (victor != 0 and wins.get(victor, 0) == 0):
+		return {}
+	return {"number": index, "wins": wins, "over": over, "winner": victor}
+
+func _replace_round(number: int, wins: Dictionary, over: bool, winner: int) -> bool:
+	if number == round_no and wins == round_wins and over == round_over and winner == round_winner:
+		return false
+	round_no = number
+	round_wins = wins
+	round_over = over
+	round_winner = winner
+	return true
 
 func _roster_rows() -> Array:
 	var rows := []

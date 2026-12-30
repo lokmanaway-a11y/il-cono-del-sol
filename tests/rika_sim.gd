@@ -64,8 +64,8 @@ func _timing() -> void:
 		timing = timing and impact.id == owner.id and impact.target == target.id and impact.value == float(index + 1) \
 			and _on_time(impact.time - shot.time, expected)
 		if index < hits.size():
-			timing = timing and hits[index].value == 4.0 and events.find(impact) < events.find(hits[index])
-	_check(timing and target.hp == 28.0, "Six rafales de trois frappes respectent leur cadence et enlèvent jusqu’à 72 PV.")
+			timing = timing and hits[index].value == 5.0 and events.find(impact) < events.find(hits[index])
+	_check(timing and target.hp == 10.0, "Six rafales de trois frappes respectent leur cadence et enlèvent jusqu’à 90 PV.")
 	var ended := _first("miss")
 	_check(not ended.is_empty() and _on_time(ended.time - shot.time, Spells.RIKA_DURATION) and sim.combat.rika.is_empty()
 		and not target.barrage_locked and target.stun == 0.0 and owner.stun == 0.0,
@@ -130,7 +130,7 @@ func _crossing() -> void:
 	_check(sim.combat.rika[1].focus==2 and _events("focus").size()==3,"Nouvelle priorité en pleine rafale.")
 	await _frames(11)
 	var sequence := _events("impact").map(func(event): return event.target)
-	_check(sequence==[2,3,2] and sim.players[2].hp==92. and sim.players[3].hp==96.,"Trois coups, deux changements, dégâts séparés.")
+	_check(sequence==[2,3,2] and sim.players[2].hp==90. and sim.players[3].hp==95.,"Trois coups, deux changements, dégâts séparés.")
 	print("Rika · cibles ",sequence," · PV ",sim.players[2].hp," / ",sim.players[3].hp)
 
 func _interruptions() -> void:

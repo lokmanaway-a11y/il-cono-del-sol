@@ -470,7 +470,7 @@ func _rika_target(source: Fighter, previous: int) -> Fighter:
 	var nearest: Fighter
 	var best_distance: float = Spells.RANGE[Spells.RIKA] ** 2
 	for candidate: Fighter in sim.players.values():
-		if candidate == source or not sim.alive(candidate) or candidate.spawn_guard > 0.0:
+		if candidate == source or not sim.alive(candidate) or candidate.spawn_guard > 0.0 or sim.allies(source.id, candidate.id):
 			continue
 		var at := candidate.center()
 		var distance := at.distance_squared_to(center)
@@ -528,7 +528,7 @@ func _resolve_target(player: Fighter, spell: int, selected: Dictionary) -> Dicti
 		return {"b": selected.at, "miss": "Obstacle" if selected.has("blocked") else "Tir manqué"}
 	var source := player
 	if target is Fighter:
-		if target.spawn_guard > 0.0:
+		if target.spawn_guard > 0.0 or sim.allies(source.id, target.id):
 			return {"b": selected.at, "miss": "Cible protégée"}
 		var pair := _reflect(source, target, spell)
 		source = pair[0]
@@ -830,6 +830,15 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 		return
 	var point := _field_center(player, Spells.RANGE[spell])
 	var radius: float = Spells.ULT_RADIUS[spell - 12]
+	# Quand on vise le bitume ou un toit, le cœur flotte juste au-dessus.
+	# La poussée et le rendu utilisent tous deux le point choisi par l’hôte.
+	if spell == 13:
+		var clearance := radius * Spells.CORE_RATIO + 0.075
+		var floor_hit: Dictionary = sim.ray(point, point + Vector3.DOWN * clearance)
+		if not floor_hit.is_empty() and floor_hit.normal.y > 0.75:
+			var lifted: Vector3 = floor_hit.position + Vector3.UP * clearance
+			if sim.visible_to(point, lifted) and sim.visible_to(player.eye(), lifted):
+				point = lifted
 	zones.append({"spell": spell, "source": player.id, "point": point, "age": 0.0,
 		"radius": radius, "pulse": 0, "records": {}})
 	sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, radius)
@@ -845,7 +854,7 @@ func _palm_aim(player: Fighter) -> Dictionary:
 	var depth := origin.distance_to(limit)
 	var selected := {"at": limit - direction * minf(depth, 0.04) if aimed.has("blocked") else limit}
 	for target: Fighter in sim.players.values():
-		if target == player or not sim.alive(target):
+		if target == player or not sim.alive(target) or sim.allies(player.id, target.id):
 			continue
 		var center := target.center()
 		var distance := direction.dot(center - origin)
@@ -863,7 +872,7 @@ func _palm_tick(zone: Dictionary) -> bool:
 	var victim: Fighter
 	var closest := Spells.PALM_CLAP_RADIUS * Spells.PALM_CLAP_RADIUS
 	for target: Fighter in sim.players.values():
-		if target.id == zone.source or not sim.alive(target) or target.spawn_guard > 0.0:
+		if target.id == zone.source or not sim.alive(target) or target.spawn_guard > 0.0 or sim.allies(zone.source, target.id):
 			continue
 		if target.id == zone.target and target.deaths != zone.deaths:
 			continue
@@ -957,15 +966,15 @@ func _loop_tick(zone: Dictionary) -> bool:
 
 func _field_center(player: Fighter, reach: float) -> Vector3:
 	var at := player.eye() + player.aim() * reach
-	var hit: Dictionary = sim.ray(player.eye(), at, 1 | 2 | 4, [player.get_rid()])
+	var hit := _attack_ray(player, player.eye(), at)
 	if hit.is_empty():
 		return at
 	return hit.position + hit.normal * 0.28 if hit.collider is StaticBody3D else hit.position
 
-func _around(point: Vector3, radius: float, exclude_id: int) -> Array[Dictionary]:
+func _around(point: Vector3, radius: float, source: int) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	for target: Fighter in sim.players.values():
-		if target.id == exclude_id or not sim.alive(target):
+		if target.id == source or not sim.alive(target) or sim.allies(source, target.id):
 			continue
 		var at := target.center()
 		if at.distance_squared_to(point) <= radius * radius and sim.visible_to(point, at):
@@ -975,9 +984,17 @@ func _around(point: Vector3, radius: float, exclude_id: int) -> Array[Dictionary
 			candidates.append({"body": target, "point": target.position})
 	return candidates
 
+func _attack_ray(player: Fighter, origin: Vector3, end: Vector3, hit_inside := false) -> Dictionary:
+	var excluded: Array[RID] = [player.get_rid()]
+	if not sim.teams.is_empty():
+		for teammate: Fighter in sim.players.values():
+			if sim.allies(player.id, teammate.id):
+				excluded.append(teammate.get_rid())
+	return sim.ray(origin, end, 1 | 2 | 4, excluded, hit_inside)
+
 func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 	var selected := {"at": end}
-	var collision: Dictionary = sim.ray(origin, end, 1 | 2 | 4, [player.get_rid()], true)
+	var collision := _attack_ray(player, origin, end, true)
 	if not collision.is_empty():
 		selected.at = collision.position
 		if collision.collider is Fighter and sim.alive(collision.collider) or collision.collider is Prop:
@@ -987,7 +1004,7 @@ func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 			selected.obstacle = collision.collider
 	var nearest := origin.distance_squared_to(selected.at)
 	for clone: Dictionary in sim.clones:
-		if clone.id == player.id:
+		if clone.id == player.id or sim.allies(player.id, clone.id):
 			continue
 		var center: Vector3 = clone.pos + Vector3.UP * (Fighter.STAND * 0.5)
 		var point := _capsule_intersection(origin, end, center, Fighter.STAND)
@@ -1010,7 +1027,7 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_c
 			selected = {"at": wall.at, "blocked": true}
 	# Le trajet relatif couvre les corps qui traversent la ligne de tir entre deux pas.
 	for body: Fighter in sim.players.values():
-		if body == player or not sim.alive(body):
+		if body == player or not sim.alive(body) or sim.allies(player.id, body.id):
 			continue
 		var center := body.center()
 		var relative_origin: Vector3 = origin + center - previous_bodies.get(body, center)
@@ -1032,7 +1049,7 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_c
 	if not include_clones:
 		return selected
 	for clone: Dictionary in sim.clones:
-		if clone.id == player.id:
+		if clone.id == player.id or sim.allies(player.id, clone.id):
 			continue
 		var center: Vector3 = clone.pos + Vector3.UP * (Fighter.STAND * 0.5)
 		var relative_origin: Vector3 = origin + clone.pos - previous_clones.get(clone.id, clone.pos)
@@ -1092,14 +1109,14 @@ func _punch_target(player: Fighter, selected: Dictionary, reach: float) -> Dicti
 	var forward := player.aim()
 	var closest := minf(reach, player.eye().distance_to(selected.at))
 	for target: Fighter in sim.players.values():
-		if target == player or not sim.alive(target):
+		if target == player or not sim.alive(target) or sim.allies(player.id, target.id):
 			continue
 		var point := target.center() + target.up_direction * 0.23
 		var delta := point - origin
 		var depth := delta.dot(forward)
 		if depth <= 0.0 or depth > closest or delta.slide(forward).length_squared() > 0.62 * 0.62:
 			continue
-		var hit: Dictionary = sim.ray(origin, point, 1 | 2 | 4, [player.get_rid()])
+		var hit := _attack_ray(player, origin, point)
 		if not hit.is_empty() and hit.collider == target:
 			closest = depth
 			selected = {"body": target, "at": hit.position}

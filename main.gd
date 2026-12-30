@@ -11,6 +11,48 @@ const PORT=7777
 var prediction
 var points=[]
 const MATCH_SECONDS=360.
+var survival=preload("res://sim/survie.gd").new()
+
+func last_standing()->bool:return not solo and net.one_life
+func duration()->float:return survival.DURATION if last_standing() else MATCH_SECONDS
+
+func new_round():
+	if not playing or not last_standing() or net.phase!="game":return
+	if net.round_over:
+		arena.fx.cue(arena.camera.position,"bong_001",-6.,.84)
+		return
+	if net.round_no==survival.number:return
+	survival.begin(net.match_seed,net.round_no)
+	remaining=duration()+survival.INTRO
+	tick=0
+	aim=Vector2.ZERO
+	state={}
+	personal={}
+	cast=-1
+	jump=false
+	dash=false
+	fist_held=false
+	fist_tap=false
+	feed.clear()
+	damage_numbers.clear()
+	series.clear()
+	marker=0.
+	flash=0.
+	taken_end=0
+	result_end=0
+	focus_end=0
+	word=""
+	arena.reset_round()
+	if prediction:
+		remove_child(prediction)
+		prediction.queue_free()
+		_setup_prediction()
+
+func _setup_prediction():
+	prediction=preload("res://net/prediction.gd").new()
+	add_child(prediction)
+	prediction.setup(mine,cfg.pact)
+
 var net=Session.new()
 var voice=Voice.new()
 var ui=Interface.new()
@@ -55,6 +97,7 @@ var marker=0.
 var feed=[]
 var selection=0
 
+var opening:=false
 var preparation=preload("res://world/preparation.gd").new()
 func _exit_tree():
 	preparation.close()
@@ -90,6 +133,7 @@ func _ready():
 	net.changed.connect(lobby_change)
 	net.started.connect(func():begin(false))
 	net.ended.connect(results)
+	net.round_changed.connect(new_round)
 	net.returned.connect(func():go("lobby"))
 	net.problem.connect(func(msg):
 		if screen in ["waiting","join"]:
@@ -102,7 +146,10 @@ func _ready():
 		notify(msg))
 	net.dropped.connect(func(id):
 		if sim!=null:sim.remove_player(id)
-		if playing and net.hosting and net.roster.size()<2:finish.call_deferred())
+		if playing and net.hosting:
+			var left=net.roster.keys()
+			if left.size()<2 or (team_play() and left.all(func(pid):return net.teams[pid]==net.teams[1])):
+				finish.call_deferred())
 	net.frame.connect(receive)
 	net.effect.connect(event)
 	net.speech.connect(voice.receive)
@@ -154,7 +201,7 @@ func lobby_change():
 
 func mic():
 	var active=screen in ["game","settings"]
-	# Le banc d’essai comprend les dix-huit noms et ne lance aucun sort.
+	# Le banc d’essai comprend les dix-neuf noms et ne lance aucun sort.
 	var vocabulary=range(Powers.NAMES.size()) if screen=="settings" or solo else kit
 	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and screen=="game" and !solo and cfg.chat,active and cfg.voice>0,cfg.volume,cfg.voice>0 and screen in ["loadout","lobby","pause"])
 	voice.set_transmit(cfg.talk and screen=="game")
@@ -211,6 +258,9 @@ func dispose_match():
 	personal={}
 	voice.clear_peers()
 
+func team_play()->bool:
+	return not solo and net.team_mode
+
 func begin(training):
 	dispose_match()
 	solo=training
@@ -219,12 +269,9 @@ func begin(training):
 	match_dyes.clear()
 	if !solo:
 		for id in net.roster:match_dyes[id]=lobby_dye(id,skin_of(id))
-	preparation.finish_map()
-	arena=Arena.new()
-	add_child(arena)
-	arena.setup(self)
-	arena.quality(cfg.shadow)
-	remaining=MATCH_SECONDS+(0. if solo else 3.)
+	arena=preparation.take(self)
+	remaining=duration()+(0. if solo else 3.)
+	if last_standing():survival.begin(net.match_seed,1)
 	tick=0
 	aim=Vector2.ZERO
 	flash=0
@@ -250,6 +297,8 @@ func begin(training):
 	if solo or net.hosting:
 		sim=Simulation.new()
 		add_child(sim)
+		sim.one_life=last_standing()
+		if team_play():sim.teams=net.teams.duplicate()
 		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.PROPS,solo,{1:cfg.pact} if solo else net.pacts)
 		sim.shutters=arena.city.shutters
 		if solo:
@@ -262,9 +311,7 @@ func begin(training):
 				sim._add_player(-3,[0,2,4,8,12],sim.players.size())
 			sim.fx.connect(net.send_fx)
 	else:
-		prediction=preload("res://net/prediction.gd").new()
-		add_child(prediction)
-		prediction.setup(mine,cfg.pact)
+		_setup_prediction()
 	playing=true
 	for id in muted:voice.mute(id,muted[id])
 	go("game")
@@ -272,7 +319,9 @@ func begin(training):
 func finish():
 	if !playing:return
 	if solo:results(state.players)
-	elif net.hosting:net.finish(sim.snapshot().players)
+	elif net.hosting:
+		if team_play():net.update_team_scores(sim.team_scores)
+		net.finish(sim.snapshot().players)
 
 func results(data):
 	scores={}
@@ -369,6 +418,7 @@ func event(e):
 			if feed.size()>4:feed.pop_back()
 
 func _input(e):
+	if opening:return
 	if e is InputEventKey and e.pressed and !e.echo:
 		if e.keycode==KEY_ESCAPE:
 			back()
@@ -384,6 +434,9 @@ func _input(e):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 			save()
 	if screen!="game":return
+	if last_standing() and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_SPACE and survival.watching!=0:
+		survival.follow(self,state.players,true)
+		return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		fist_held=e.pressed
 		if e.pressed:fist_tap=true
@@ -462,13 +515,16 @@ func controls():
 
 func commands_step(dt,data):
 	var commands={1:data} if solo else net.take_inputs()
-	if remaining<=MATCH_SECONDS:sim.step(dt,commands)
+	if remaining<=duration():sim.step(dt,commands)
 
 func _physics_process(dt):
 	if !playing or (solo and screen!="game"):return
+	if last_standing() and net.round_over:
+		if net.hosting:survival.advance(self,dt)
+		return
 	var data=controls()
 	if !solo and !net.hosting:
-		if remaining<=MATCH_SECONDS and state.has("players") and state.players.has(mine):
+		if remaining<=duration() and state.has("players") and state.players.has(mine):
 			prediction.predict(dt,data,state.players[mine],net.serial+1)
 			if prediction.body.release_charge>=0.:
 				arena.anticipate_punch(prediction.body.release_charge)
@@ -486,6 +542,8 @@ func _physics_process(dt):
 			player.suppress_floor=false
 			player.velocity=Vector3.ZERO
 	commands_step(dt,data)
+	if last_standing():survival.tick(self,dt)
+	if team_play():net.update_team_scores(sim.team_scores)
 	remaining=maxf(0.,remaining-dt)
 	tick+=1
 	var snap=sim.snapshot()
@@ -497,15 +555,20 @@ func _physics_process(dt):
 		var individual={}
 		for id in net.roster:individual[id]=sim.private_state(id)
 		net.broadcast(snap,individual)
-	if remaining<=0:finish()
+	if remaining<=0 and not last_standing():finish()
 
 func _process(dt):
 	if not preparation.pending.is_empty():preparation.advance()
 	voice.hold(screen in ["game","settings"] and Input.is_key_pressed(KEY_V))
-	if !playing:return
+	if !playing:
+		if opening and preparation.fraction()>=1.:opening=false
+		if screen in ["title","loadout","lobby","create","join","waiting"]:preparation.warm(self)
+		return
 	flash=move_toward(flash,0.,dt*1.6)
 	marker=move_toward(marker,0.,dt)
-	if !state.is_empty():arena.render(prediction.interpolate(state,mine) if prediction else state,dt)
+	if !state.is_empty() and state.players.has(mine):
+		if last_standing():survival.follow(self,state.players)
+		arena.render(prediction.interpolate(state,mine) if prediction else state,dt)
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and screen=="game" and playing:

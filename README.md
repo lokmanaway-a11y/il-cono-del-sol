@@ -1,10 +1,28 @@
-# Il Cono del Sol · Aperçu 0.3.14 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.15 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.14](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.14/Il-Cono-del-Sol-0314.zip) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.15](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.15/Il-Cono-del-Sol-0315.zip) · [Vidéo de la mise à jour](preuves/0315/Changements.mp4) · [Rapport par incantation](preuves/0315/Voix.md) · [Performances et tests](preuves/0315/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.15
+
+**Paume des mille mains** fait résonner un gong à la fermeture des mains. [Écouter le résultat dans la vidéo](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/main/preuves/0315/Changements.mp4#t=15).
+
+L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** pour basculer en **Vie unique**. Tous les joueurs doivent utiliser la 0.3.15. Le changement de règles ou de camp annule l’état prêt.
+
+| Salon | Réapparition | Vie unique |
+|---|---|---|
+| Mêlée | Le plus de K.-O. en six minutes | Dernier survivant, trois manches gagnées sur cinq maximum |
+| Match par équipes | Le camp avec le plus de K.-O. en six minutes | Dernier camp en vie, deux manches gagnées sur trois maximum |
+
+**Soleil et Lune** forment les deux équipes. Le bouton **Changer de camp** permet aux amis d’échanger leurs places avant la partie. Chaque équipe doit avoir au moins un humain et les effectifs humains peuvent différer d’une personne. Avec les IA, chaque camp reçoit un combattant de plus. Le symbole au-dessus d’un allié rappelle ton camp. Les attaques, les entraves et les invocations épargnent les coéquipiers.
+
+**Éclipse** se déclenche en Vie unique. Chaque manche dure au plus 1 min 45 s. Suis la flèche vers le centre. La limite lumineuse se resserre après huit secondes et traverse les toits. À l’extérieur, les dégâts augmentent toutes les demi-secondes. Les quatre dernières secondes ne laissent plus d’abri. Une fois éliminé, observe les survivants avec **Espace**, uniquement les alliés si tu joues en équipe. **Tab** affiche le classement. Les K.-O. s’accumulent, seules les manches gagnées décident de la victoire. Des éliminations simultanées peuvent donner une manche nulle. À la limite de manches, le meilleur total gagne. Une égalité reste possible.
+
+**Rika aide-moi** remplace l’ancien appel. Chaque griffe inflige 5 PV, soit 90 PV si les 18 frappes touchent sans pacte. En mode **Clavier seul**, appuie sur **F**. En entraînement, **R** remplit la jauge. La reconnaissance reste sur ton PC et vérifie une seconde fois les appels ambigus. [Voir les mots et les confusions relevées](preuves/0315/Voix.md).
+
+**Sphère de l’espace infini** possède un noyau noir en volume. Le décor se courbe et tremble autour de lui. Si tu vises la chaussée, le noyau flotte au-dessus. Le réglage **Secousses et déformation** à zéro neutralise la réfraction. La ville et les personnages sont préparés dès l’ouverture du jeu pour réduire l’attente après validation.
 
 ## Aperçu 0.3.14
 
-- **Rika à moi** est la cinquième ultime. Équipe-la, remplis la jauge et prononce la formule. En mode **Clavier seul**, appuie sur **F**. En entraînement, **R** remplit la jauge.
 - Le personnage enfile sa bague, coude baissé. Après 0,65 s, Rika apparaît dans son dos et le suit pendant 6 secondes. Elle frappe par rafales de trois, jusqu’à 18 coups. Le troisième a un son plus grave. Ses griffes laissent des traînées violettes.
 - **Rika choisit l’adversaire visible le plus proche du lanceur à 5 m ou moins.** Elle peut changer de cible entre deux griffures, même si l’ancienne cible reste à portée. Pour la contrer, éloigne-toi du lanceur ou passe derrière un mur. Elle disparaît si son maître est éliminé.
 - **Paume des mille mains** soulève le combattant, bras ouverts et paumes vers le ciel. **Sphère de l’espace infini** place deux doigts près du visage et l’autre main sur le col.
@@ -34,12 +52,12 @@
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. La version 10 du protocole exige la 0.3.14 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Tout le monde utilise la même version native. La version 11 du protocole exige la 0.3.15 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
 3. Chaque invité lance son jeu et choisit **Rejoindre un salon → Coller et rejoindre**. Le lien complet, le domaine ou le nom seul avec ses tirets sont acceptés. Aucun compte, code ni numéro de port à saisir. Le lien doit être collé dans le jeu. Il n’ouvre pas de partie dans le navigateur. En cas d’échec avant l’admission, laisse la fenêtre de connexion ouverte. Le jeu réessaie pendant 20 secondes en alternant le DNS du PC et celui de Cloudflare.
-4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Cliquez sur **Valider** puis sur **Je suis prêt** dans le salon. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
+4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Cliquez sur **Valider** puis sur **Je suis prêt** dans le salon. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. En mêlée avec réapparition, le classement départage les égalités aux éliminations par le plus petit nombre de morts.
 5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
 **Liaison directe entre amis.** Avant d’ouvrir ou de rejoindre le salon, l’hôte et chaque invité qui le souhaite choisissent **Liaison directe / Auto**. Ce réglage est désactivé par défaut. Il permet à ces deux PC de connaître leurs adresses IP respectives. Réserve-le à des amis de confiance. Sur Internet, le jeu utilise le service STUN de Cloudflare pour chercher un trajet UDP direct. Si les deux PC peuvent se joindre et que le délai est favorable, le jeu utilise ce trajet pour les commandes, les positions et une copie des événements publics. Le salon, le chat et les événements fiables restent sur le WebSocket. En cas d’échec, la partie continue par le tunnel. Le délai de création du lien ne dépend pas de ce réglage.
@@ -117,7 +135,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
 | Paume des mille mains | Ultime, cible à 23 m, rayon de 2,65 m. Autre formule « Frappe divine » | 46 |
-| Rika à moi | Ultime, 6 s, rayon de 5 m autour du lanceur. Recharge de 29 s | 6 × 3 × 4 |
+| Rika aide-moi | Ultime, 6 s, rayon de 5 m autour du lanceur. Recharge de 29 s | 6 × 3 × 5 |
 
 Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une traite. Les dégâts de zone dépendent du nombre de vagues qui te touchent. La résistance réduit les étourdissements successifs. Les projectiles peuvent être esquivés ou interceptés. Pour les recharges et contres, voir [le guide de combat](sim/README.md).
 
@@ -149,7 +167,7 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0314/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL, dont addons/webrtc_native/lib/libwebrtc_native.windows.template_release.x86_64.dll, le dossier Licences/webrtc_native avec les fichiers LICENSE* de cette extension et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0315/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL, dont addons/webrtc_native/lib/libwebrtc_native.windows.template_release.x86_64.dll, le dossier Licences/webrtc_native avec les fichiers LICENSE* de cette extension et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 [WebRTC Native 1.2.2](https://github.com/godotengine/webrtc-native) fournit la liaison facultative entre deux joueurs. Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
@@ -164,4 +182,4 @@ Consulte [les essais de cette version](TESTS.md), [le suivi](SUIVI.md) et [l’a
 
 ### Régénérer les données
 
-Les ressources binaires précalculées font partie du projet. Après un changement de géométrie statique de Kasumi, lancer `godot --headless --script tools/bake_city.gd`. Pour les poings et le mannequin, utiliser `tools/bake_actor.gd`. Pour les sept parties du gardien, les bouffées de poussière et les sons synthétisés, utiliser `tools/bake_fx.gd`. Redémarrer Godot entre la génération et le contrôle. Les sept clips de boxe sont issus de la bibliothèque CC0 de Quaternius. Pour reproduire la conversion, lance `godot --headless --script tools/boxing.gd -- /chemin/ual1.glb` avec [la version créditée](art/Quaternius.txt).
+Les ressources binaires précalculées font partie du projet. Après un changement des accessoires, du viaduc ou des rames, lancer `godot --headless --script tools/bake_mobiles.gd`. Après un changement de géométrie statique de Kasumi, lancer `godot --headless --script tools/bake_city.gd`. Pour les poings et le mannequin, utiliser `tools/bake_actor.gd`. Pour les sept parties du gardien, les bouffées de poussière et les sons synthétisés, utiliser `tools/bake_fx.gd`. Redémarrer Godot entre la génération et le contrôle. Les sept clips de boxe sont issus de la bibliothèque CC0 de Quaternius. Pour reproduire la conversion, lance `godot --headless --script tools/boxing.gd -- /chemin/ual1.glb` avec [la version créditée](art/Quaternius.txt).

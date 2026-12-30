@@ -4,11 +4,21 @@ extends RefCounted
 var pending: Array[String]=[]
 var retained:Array[Resource]=[]
 var total=0
+var next_arena
+var step:=0
+const STAGES:=7
+const Arena=preload("res://world/arena.gd")
+
+# La demande asynchrone de main.tscn dans amorce.gd englobe les maillages.
+# Ils sont donc déjà en cache avant de créer les nœuds sur le fil principal.
+const GEOMETRY=[
+	preload("res://world/kasumi_static.scn"),preload("res://world/mobiles.res"),
+	preload("res://art/accessoires.res"),preload("res://art/raiden/Rei.glb"),
+	preload("res://art/raiden/Mika.glb"),preload("res://art/raiden/Sora.glb"),
+	preload("res://art/raiden/Kai.glb")]
 
 func start():
-	var paths=["res://world/kasumi_static.scn","res://art/accessoires.res"]
-	for skin in ["Rei","Mika","Sora","Kai"]:
-		paths.append("res://art/raiden/"+skin+".glb")
+	var paths=[]
 	for clip in ["rika_bague","rika_eveil","rika_griffe","rika_impact","poing_charge","sort_impact","parkour_propulsion","footstep_0","footstep_1","footstep_3","footstep_5","footstep_8","cloth_1","cloth_3","chop","book_close","bong_001","knife_slice","zap_1","space_trash_1","low_down","direct_1","direct_2","direct_3","ancrage","apparition","renversement"]:
 		paths.append("res://art/audio/"+clip+".ogg")
 	for path in paths:
@@ -26,17 +36,31 @@ func advance():
 		else:push_warning("Préchargement impossible pour "+path)
 		pending.remove_at(i)
 
-# Une invitation suivie d'un lancement immédiat peut précéder la fin du
-# préchargement. Finir la scène statique avant toute instanciation synchrone.
-func finish_map():
-	var path=preload("res://world/kasumi.gd").DECOR
-	if path in pending:
-		var city=ResourceLoader.load_threaded_get(path)
-		if city!=null:retained.append(city)
-		pending.erase(path)
+func warm(controller):
+	if step>=STAGES:return
+	match step:
+		0:
+			next_arena=Arena.new()
+			next_arena.process_mode=Node.PROCESS_MODE_DISABLED
+			controller.add_child(next_arena)
+			next_arena.prepare(controller,true)
+		1,2,3,4,5:next_arena.reserve_actor(step-1)
+		6:next_arena.warm_draw()
+	step+=1
+
+func take(controller):
+	var prepared=next_arena
+	next_arena=null
+	step=0
+	if not prepared:
+		prepared=Arena.new()
+		controller.add_child(prepared)
+		prepared.prepare(controller,false)
+	prepared.activate()
+	return prepared
 
 func fraction()->float:
-	return 1.-float(pending.size())/maxi(1,total)
+	return float(total-pending.size()+step)/float(total+STAGES)
 
 func close():
 	for path in pending:ResourceLoader.load_threaded_get(path)

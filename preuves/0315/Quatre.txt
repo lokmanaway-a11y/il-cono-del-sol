@@ -1,0 +1,135 @@
+Essai 1 sur 3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 0 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 1 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 2 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 3 · 0 échecs
+Essai 2 sur 3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 0 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 1 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 2 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 3 · 0 échecs
+Essai 3 sur 3
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 0 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 1 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 2 · 0 échecs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 3 · 0 échecs

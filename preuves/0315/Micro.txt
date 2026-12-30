@@ -1,0 +1,15 @@
+micro-siwis-lent-final
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-lent.wav, Entendu « Regardez-moi. », [], apparition false, ÉCHEC
+
+micro-siwis-normal-final
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-normal.wav, « Rica d'aide-moi. »   →   Rika aide-moi, ["cast", "shot"], apparition true, OK
+
+micro-tom-lent-final
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-lent.wav, « Rika, aide-moi. »   →   Rika aide-moi, ["cast", "shot"], apparition true, OK
+
+micro-tom-normal-final
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-normal.wav, Entendu « Rétarde-moi. », [], apparition false, ÉCHEC

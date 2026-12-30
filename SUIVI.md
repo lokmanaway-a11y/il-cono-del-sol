@@ -1,3 +1,11 @@
+# Il Cono del Sol · 0.3.15 · préversion
+
+- [Rapport, vidéo et mesures](preuves/0315/README.md) et [essais par formule](preuves/0315/Voix.md). Protocole 11. Tester ensuite quatre PC sur plusieurs connexions avec les règles Vie unique. Surveiller les premières images, le passage entre manches, le joueur qui quitte et la remise à zéro du salon.
+- La reconnaissance est locale. Recueillir avec accord des prises humaines pour les six noms manquants, notamment « Rika aide-moi ». Refaire les prises rapides au micro sans déclencher sur « Rita, aide-moi ». Maintenir les témoins négatifs.
+- **Bruitages à venir**. Par défaut, rechercher les prises CC0 via l’API Openverse demandée par le joueur. Si elle est inaccessible, utiliser les références des dépôts GitHub pour remonter aux sources libres et vérifier la licence chez l’auteur. Conserver les crédits et ne pas générer les bruitages par défaut. Voir le [gong de Paume](art/audio/CREDITS.md).
+- Conserver la préparation anticipée de Kasumi et régénérer les géométries avec tools/bake_mobiles.gd en cas de modification. Profiler le chargement à froid, les objets audio en fermeture et les pics au-delà de 33 ms sur GPU Windows. Le banc accéléré ne mesure pas la latence Internet.
+- Diffuser une seule archive Windows complète, sans installation ni recompilation. Les modes d’équipes et de survie demeurent facultatifs.
+
 # Il Cono del Sol · 0.3.14 · préversion
 
 - Protocole v10. Conserver la liaison directe sur consentement mutuel. Les deux machines de test Internet ont utilisé WSS. À vérifier entre deux foyers avec Auto et relever la route et le ping chez l’invité.

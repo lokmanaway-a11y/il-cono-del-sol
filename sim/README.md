@@ -38,7 +38,7 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts au combattant visible le plus proche à 2,65 m du point de claquement. Étourdit 0,65 s avant résistance. |
 | 16 | Hiraishin | 6 s par kunai | 48 m | Technique classique. X lance le kunai à 30 m/s sans dégâts. La voix ou la touche du sort échange la place du joueur avec le dernier kunai, même en vol. De 1 à 3 en réserve avant utilisation. |
 | 17 | Barrage | 9 s | 3,8 m | Le double enchaîne 12 frappes de 3 PV puis un direct de 12 PV avec projection. La cible reste immobilisée tant que le lanceur la vise et que rien ne bloque les coups. |
-| 18 | Rika | 29 s | 5 m | Ultime. Après 0,65 s, Rika apparaît derrière le lanceur et le suit pendant 6 s. Elle enchaîne six rafales de trois frappes de 4 PV sur la cible visible la plus proche, sans l’immobiliser. |
+| 18 | Rika aide-moi | 29 s | 5 m | Ultime. Après 0,65 s, Rika apparaît derrière le lanceur et le suit pendant 6 s. Elle enchaîne six rafales de trois frappes de 5 PV sur la cible visible la plus proche, sans l’immobiliser. Les 18 frappes cumulent 90 PV de dégâts de base. |
 
 La propulsion personnelle de Répulsion et le saut spatial d’Effacement arment une protection contre les dégâts de chute pour le premier contact avec un sol praticable. Les coups adverses, Gravité et la limite basse de l’arène conservent leurs effets.
 
