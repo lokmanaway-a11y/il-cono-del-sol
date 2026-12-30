@@ -1,5 +1,6 @@
 # Vérifications de l’aperçu 0.3.10
 
+- [Vérification du ZIP Windows, comptage des triangles et des os, neuf contrôles de l’aspiration](preuves/0310/README.md). [Attraction à Kasumi avec son](preuves/0310/Aspiration.mp4).
 - Les trois nouveaux échantillons proviennent des deux MP3 fournis. Le test Hiraishin vérifie que les deux sources sont aux bonnes positions et jouent une fois à vitesse normale. 45 contrôles, dont trois contacts audibles de la lame. [Journal](preuves/0310/kunai.txt) et [capture avec son du moteur](preuves/0310/Hiraishin.mp4).
 - Le test de Sphère lance l’ultime sur le mannequin, contrôle que la source sonore unique se trouve au centre, que sa durée est de 1,728 s et qu’elle disparaît à la fin de la lecture. Il observe les 36 dégâts directs d’expulsion. [Journal](preuves/0310/sphere.txt) et [capture avec son](preuves/0310/Sphere.mp4).
 - La manche locale de six minutes avec Polly, l’ancrage, la téléportation, le score, la réapparition et le retour au salon a abouti sur la 0.3.9. Le protocole est identique. Un nouveau duel court vérifie l’intégration des bruitages en 0.3.10. Ces tests automatisés ne mesurent pas la latence des enceintes ni celle d’un casque.

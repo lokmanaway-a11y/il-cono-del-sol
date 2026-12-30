@@ -1,6 +1,6 @@
 # Il Cono del Sol · Aperçu 0.3.10 · Windows x64
 
-[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.10/Il-Cono-del-Sol-0310.zip) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Sphère de l’espace infini](preuves/0310/Sphere.mp4) · [Effacement](preuves/039/Effacement.mp4) · [Tests 0.3.9](preuves/039/README.md) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
+[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.10/Il-Cono-del-Sol-0310.zip) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Sphère de l’espace infini](preuves/0310/Sphere.mp4) · [Effacement](preuves/039/Effacement.mp4) · [Aspiration en vidéo](preuves/0310/Aspiration.mp4) · [Tests et modèles 0.3.10](preuves/0310/README.md) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
 
 ## Jouer à plusieurs
 

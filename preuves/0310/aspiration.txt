@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Centre (0.0, 0.28, -8.994529)
+0.00 s · joueur 5.04 m · caisse 5.00 m · vie 100
+0.10 s · joueur 4.96 m · caisse 4.93 m · vie 100
+0.20 s · joueur 4.73 m · caisse 4.70 m · vie 100
+0.30 s · joueur 4.36 m · caisse 4.32 m · vie 100
+0.40 s · joueur 3.86 m · caisse 3.79 m · vie 100
+0.50 s · joueur 3.21 m · caisse 3.11 m · vie 100
+0.60 s · joueur 2.43 m · caisse 2.29 m · vie 100
+0.70 s · joueur 1.55 m · caisse 1.33 m · vie 100
+0.80 s · joueur 0.83 m · caisse 0.27 m · vie 100
+0.90 s · joueur 1.31 m · caisse 0.24 m · vie 87
+1.00 s · joueur 1.47 m · caisse 0.48 m · vie 87
+1.10 s · joueur 1.48 m · caisse 0.56 m · vie 87
+1.18 s · joueur 1.44 m · caisse 0.54 m · vie 87
+1.20 s · joueur 1.44 m · caisse 0.53 m · vie 87
+1.22 s · joueur 1.43 m · caisse 0.53 m · vie 51
+1.23 s · joueur 1.87 m · caisse 0.60 m · vie 42
+1.30 s · joueur 3.67 m · caisse 0.71 m · vie 42
+1.40 s · joueur 6.30 m · caisse 1.28 m · vie 42
+1.50 s · joueur 8.84 m · caisse 1.85 m · vie 42
+Voiture après 0,63 s · x = -2.08 m · joueur ancré x = 3.00 m
+9 vérifications · 0 échecs
