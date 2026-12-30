@@ -32,7 +32,7 @@ func _run() -> void:
 	await _ultimates()
 	await _kills_and_training()
 	await _training_powers()
-	await _pacts()
+	await _empty_pull()
 	if failures.is_empty():
 		print("Il Cono del Sol · Simulation : %d vérifications réussies." % checks)
 	else:
@@ -706,22 +706,9 @@ func _training_powers() -> void:
 		var effect := "impact" if Spells.SPEED[spell] > 0.0 else "cast"
 		_expect(success and _has_effect(effect, spell), "Le pouvoir %d fonctionne en entraînement" % spell)
 
-func _pacts():
-	sim.start({1:{},2:{}},{1:[0,1,2,9,13],2:[1,2,3,7,12]},[Vector3(0,.1,4),Vector3(0,.1,-4)],[],false,{1:2,2:1})
-	await _frames(10)
-	var x=sim.players[1]
-	var y=sim.players[2]
-	_expect(y.hp==80.0,"Sacrifice au départ")
-	sim.damage(x,20,2,1)
-	_expect(x.hp==76.0,"Sacrifice amplifie les dégâts")
-	sim.damage(y,10,1,1)
-	_expect(y.hp==71.0,"Dernier souffle à pleine santé")
-	x.hp=30.0
-	sim.damage(y,10,1,1)
-	_expect(y.hp==58.0,"Dernier souffle à faible santé")
-	x.pact=3
-	await _frames(1,{1:{"cast":9}})
-	_expect(x.cd[9]<6.0 and x.cd[9]>5.5,"Immobile réduit la recharge")
+func _empty_pull() -> void:
+	await _setup([0, 1, 2, 9, 13])
+	var source = sim.players[1]
 	await _frames(1, {1: {"yaw": PI, "cast": 0}})
-	_expect(x.position.z > 3.9 and x.cd[0] > 0.0 and _has_effect("miss", 0),
+	_expect(absf(source.position.z) < 0.1 and source.cd[0] > 0.0 and _has_effect("miss", 0),
 		"Effacement vers un espace vide laisse le lanceur en place")

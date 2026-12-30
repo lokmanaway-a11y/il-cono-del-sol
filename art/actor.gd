@@ -33,8 +33,17 @@ var sideways:=false
 const IK=preload("res://art/pose_ik.gd")
 const Kunai=preload("res://art/kunai.gd")
 var held_kunai:MeshInstance3D
+const Dance=preload("res://art/danse.gd")
+var dance:=Dance.new()
+
+func set_dance(id:int,serial:int,elapsed:float):
+	dance.set_state(id,serial,elapsed)
+	if dance.current>=0:
+		gesture=0.
+		if held_kunai:held_kunai.visible=false
 
 func show_kunai(enabled:bool):
+	if dance.current>=0:enabled=false
 	if not held_kunai:
 		if not enabled or elbows.size()<2 or skin==4:return
 		held_kunai=Kunai.model(elbows[1])
@@ -389,6 +398,7 @@ func pose(s,dt):
 	if ultimate_time>=0.:
 		ultimate_time+=dt
 		var duration=CelestialPose.DURATION if celestial else (1.1 if ultimate_spell==15 else 1.46)
+		if ultimate_spell==UltimatePose.ASTRE:duration=UltimatePose.ASTRE_END
 		if pin or reverse or s.get("respawn",0.)>0. or ultimate_time>duration:
 			ultimate_time=-1.
 	phase+=dt*(2.3+minf(13.5,speed*1.6))
@@ -439,6 +449,7 @@ func pose(s,dt):
 		if ultimate_time>=0.:
 			if celestial:CelestialPose.body(self,ultimate_time)
 			else:UltimatePose.body(self,ultimate_time)
+		if dance.active():dance.apply(pieces,dt,speed)
 		if s.get("respawn",0.)<=0:remember(dt)
 	if rig:
 		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
@@ -446,6 +457,7 @@ func pose(s,dt):
 		if ultimate_time>=0.:
 			if celestial:CelestialPose.fingers(rig,ultimate_time)
 			else:UltimatePose.fingers(self,ultimate_time)
+		if dance.active():dance.hands(rig)
 		if scarf and gesture>0.:
 			scarf.set_shader_parameter("skull",rig.skeleton.get_bone_global_pose(5))
 	show_punch_glow()

@@ -7,7 +7,6 @@ signal feedback(message: String)
 const Codec = preload("res://voice/adpcm.gd")
 const Incantations = preload("res://voice/incantations.gd")
 const WORDS = Incantations.WORDS
-const BARRAGE := 17
 const MODEL := "tinyasr-fr"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
@@ -15,6 +14,7 @@ const PRE_ROLL_FRAMES := 4
 # Une courte pause entre deux groupes de mots reste dans la même incantation.
 const VAD_TRAILING_FRAMES := 8
 const PREVIEW_FRAMES := 5
+const MANUAL_PREVIEW_INTERVAL_MS := 6 * FRAME_MS
 const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
 const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
@@ -94,6 +94,7 @@ var _worker: PacketPeerUDP
 var _worker_port := 0
 var _worker_context := false
 var _preview := -1
+var _last_manual_preview_ms := -MANUAL_PREVIEW_INTERVAL_MS
 var _worker_pid := -1
 var _worker_started := 0
 var _worker_last_seen := 0
@@ -621,18 +622,29 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 		_report("Signal continu")
 	elif _quiet_frames >= VAD_TRAILING_FRAMES:
 		_finish_utterance()
-	elif _quiet_frames == PREVIEW_FRAMES and _worker_port > 0 and _voiced_frames >= 3:
-		_predecode()
+	elif _worker_port > 0 and _voiced_frames >= 3:
+		if _quiet_frames == PREVIEW_FRAMES:
+			_predecode()
+		elif _quiet_frames == 1 and _held and not _auto_listen and _voiced_frames >= 8:
+			# Pendant V, commencer dès la première pause nette. La réponse
+			# reste provisoire jusqu'au relâchement ou à la fin de parole.
+			# Borner le travail si plusieurs syllabes sont séparées.
+			var now := Time.get_ticks_msec()
+			if _pending.is_empty() and now - _last_manual_preview_ms >= MANUAL_PREVIEW_INTERVAL_MS:
+				_last_manual_preview_ms = now
+				# Deux trames en tout, comme un relâchement bref, pour
+				# éviter de faire décoder 320 ms de silence artificiel.
+				_predecode(2)
 
 # Lancer l’inférence pendant la fin du silence. Aucun résultat n’est émis
 # avant la fin d’énoncé. « Répulsion … céleste » garde ainsi son suffixe.
-func _predecode() -> void:
+func _predecode(trailing_frames: int = VAD_TRAILING_FRAMES) -> void:
 	if not _pending.is_empty():
 		return
 	_serial = (_serial + 1) & 0x7fffffff
 	_preview = _serial
 	var clip := _utterance_pcm.duplicate()
-	clip.resize(clip.size() + (VAD_TRAILING_FRAMES - PREVIEW_FRAMES) * Codec.FRAME * 2)
+	clip.resize(clip.size() + (trailing_frames - _quiet_frames) * Codec.FRAME * 2)
 	_pending[_preview] = {"expires": Time.get_ticks_msec() + RECOGNITION_TIMEOUT_MS, "pcm": clip}
 	_dispatch(_preview)
 
@@ -816,8 +828,7 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 		return
 	var raw := str(message.get("text", "")).strip_edges()
 	var first_pass := not attempt.has("first_transcript")
-	var confirming := first_pass and attempt.has("pcm") and BARRAGE in _kit and Incantations.identify(raw) == BARRAGE
-	if first_pass and _retry_recognition(attempt, raw, now, confirming):
+	if first_pass and _retry_recognition(attempt, raw, now):
 		return
 	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
 	if not first_pass:
@@ -827,36 +838,28 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 			spell = attempt.expected_spell
 			raw = WORDS[spell]
 		if spell < 0 or (attempt.expected_spell >= 0 and spell != attempt.expected_spell):
-			if attempt.confirming:
-				_report("Barrage incertain" if raw.is_empty() else "Entendu « %s »" % raw.left(74))
-				return
 			raw = attempt.first_transcript
-	elif confirming:
-		_report("Barrage incertain")
-		return
 	_identify(raw, now)
 
-func _retry_recognition(attempt: Dictionary, raw: String, now: int, confirming: bool) -> bool:
+func _retry_recognition(attempt: Dictionary, raw: String, now: int) -> bool:
 	if _worker_port == 0 or not attempt.has("pcm") or now + RETRY_MIN_REMAINING_MS >= attempt.expires:
 		return false
 	var pcm: PackedByteArray = attempt.pcm
 	if pcm.size() > RETRY_MAX_PCM_BYTES or _kit.is_empty():
 		return false
-	var expected_spell := BARRAGE if confirming else Incantations.retry_spell(raw)
+	var expected_spell := Incantations.retry_spell(raw)
 	if not raw.is_empty() and (expected_spell < 0 or expected_spell not in _kit):
 		return false
 	# Une légère accélération peut séparer des phonèmes confondus par tinyASR,
-	# dont ceux de « Barrage » et « parage ».
+	# sur les commandes incertaines qui restent à vérifier.
 	var rate := 1.12 if raw.is_empty() else Incantations.retry_rate(raw)
-	if confirming:
-		rate = 1.05
 	var samples := pcm
 	if rate != 1.0 or raw.is_empty():
 		samples = _resample_retry(pcm, rate, raw.is_empty())
 	_serial = (_serial + 1) & 0x7fffffff
 	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
-		"expected_spell": expected_spell, "confirming": confirming,
-		"context": 0 if confirming else Incantations.context_weight(raw)}
+		"expected_spell": expected_spell,
+		"context": Incantations.context_weight(raw)}
 	_dispatch(_serial)
 	return true
 

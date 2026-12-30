@@ -15,7 +15,7 @@ func go():
 	root.add_child(game)
 	await shot("title")
 	game.kit=game.DEFAULT_KIT.duplicate()
-	game.cfg.pact=0
+
 	game.cfg.voice=2
 	game.ui.title_click(0)
 	await shot("loadout")

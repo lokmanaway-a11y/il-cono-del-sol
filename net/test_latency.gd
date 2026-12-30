@@ -70,7 +70,7 @@ func _test_commandes() -> void:
 func _test_camera() -> void:
 	var camera := Prediction.new()
 	root.add_child(camera)
-	camera.setup(1, 0)
+	camera.setup(1)
 	camera.receive(_state(0.0, false), 1, 0, 1000.0)
 	var right := Session.IDLE_INPUT.duplicate()
 	right.move = Vector2.RIGHT
@@ -132,7 +132,7 @@ func _test_correction_locale() -> void:
 	var ground := _obstacle(Vector3(0.0, -0.5, 0.0), Vector3(12.0, 1.0, 12.0))
 	var prediction := Prediction.new()
 	root.add_child(prediction)
-	prediction.setup(1, 0)
+	prediction.setup(1)
 	await physics_frame
 	await process_frame
 	prediction.receive(_state(0.0, false), 1, 0, 1000.0)
@@ -167,7 +167,7 @@ func _test_collisions() -> void:
 	var wall := _obstacle(Vector3(0.8, 1.0, 0.0), Vector3(0.2, 2.0, 8.0))
 	var prediction := Prediction.new()
 	root.add_child(prediction)
-	prediction.setup(1, 0)
+	prediction.setup(1)
 	await physics_frame
 	await process_frame
 	var local := _state(0.0, false)
@@ -218,6 +218,31 @@ func _test_collisions() -> void:
 		"la normale du plaquage reçue est conservée et les commandes locales sont bloquées")
 	_expect(locked.players[2].pin > 0.0 and locked.players[2].pos.is_equal_approx(pinned.players[2].pos),
 		"le plaquage distant remplace immédiatement les poses antérieures")
+	var suspended := _state(200.0)
+	for player: Dictionary in suspended.players.values():
+		player.astre_locked = true
+		player.grounded = false
+		player.pos.y = 2.0
+		player.vel = Vector3.UP * 6.0
+	prediction.receive(suspended, 1, 0, 1361.0)
+	prediction.predict(TICK_MS / 1000.0, {"move": Vector2.LEFT, "dash": true}, suspended.players[1], 37)
+	_expect(prediction.body.astre_locked and prediction.body.position == suspended.players[1].pos and prediction.history.is_empty(),
+		"l’astre bloque la commande locale pendant l’ascension")
+	var rising := suspended.duplicate(true)
+	rising.time -= 0.04
+	for player: Dictionary in rising.players.values():
+		player.pos.y = 2.24
+	prediction.receive(rising, 1, 0, 1401.0)
+	var rising_pose: Dictionary = prediction.interpolate(rising, 1, 1550.0).players[2]
+	_expect(rising_pose.pos == rising.players[2].pos, "l’ascension d’un adversaire respecte les positions de l’hôte")
+	var released := rising.duplicate(true)
+	released.time -= 0.04
+	for player: Dictionary in released.players.values():
+		player.astre_locked = false
+		player.vel = Vector3.DOWN * 8.0
+	prediction.receive(released, 1, 0, 1551.0)
+	prediction.predict(TICK_MS / 1000.0, {"move": Vector2.LEFT}, released.players[1], 38)
+	_expect(not prediction.body.astre_locked and prediction.history.has(38), "la fin de l’astre rétablit la prédiction")
 	prediction.free()
 	wall.free()
 	ground.free()
@@ -236,7 +261,7 @@ func _obstacle(center: Vector3, size: Vector3) -> StaticBody3D:
 func _test_rendu(step: int, burst: bool) -> void:
 	var prediction := Prediction.new()
 	root.add_child(prediction)
-	prediction.setup(1, 0)
+	prediction.setup(1)
 	var packets := _programme(step, burst)
 	var current := {}
 	var ages: Array[float] = []

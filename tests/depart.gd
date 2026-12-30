@@ -11,7 +11,7 @@ func run():
 	var game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.cfg.merge({"voice":0,"music":false,"shadow":false,"third":true,"skin":0,"pact":0,"shake":.68},true)
+	game.cfg.merge({"voice":0,"music":false,"shadow":false,"third":true,"skin":0,"shake":.68},true)
 	game.kit=[0,1,2,5,13]
 	game.ui.music.stop()
 	if solo:game.ui.title_click(0)

@@ -32,14 +32,14 @@ var shutters: Shutters
 func _init() -> void:
 	combat.sim = self
 
-func start(roster: Dictionary, kits: Dictionary, start_points: Array, prop_points: Array, practice: bool, pacts: Dictionary = {}) -> void:
+func start(roster: Dictionary, kits: Dictionary, start_points: Array, prop_points: Array, practice: bool) -> void:
 	training = practice
 	team_scores = [0, 0]
 	_reset_round(start_points)
 	var ids := roster.keys()
 	ids.sort()
 	for id in ids:
-		_add_player(id, kits.get(id, DEFAULT_KIT), players.size(), pacts.get(id, 0))
+		_add_player(id, kits.get(id, DEFAULT_KIT), players.size())
 	if training:
 		if not players.has(1):
 			_add_player(1, kits.get(1, DEFAULT_KIT), 0)
@@ -57,7 +57,7 @@ func next_round(points: Array) -> void:
 	var objects := props.duplicate()
 	_reset_round(points if not points.is_empty() else spawns)
 	for previous: Fighter in fighters:
-		_add_player(previous.id, previous.kit, players.size(), previous.pact)
+		_add_player(previous.id, previous.kit, players.size())
 		var player: Fighter = players[previous.id]
 		player.kills = previous.kills
 		player.deaths = previous.deaths
@@ -65,6 +65,7 @@ func next_round(points: Array) -> void:
 		_add_prop(cube.home, cube.kind)
 
 func _reset_round(points: Array) -> void:
+	combat.clear()
 	for body in players.values() + props:
 		remove_child(body)
 		body.queue_free()
@@ -72,7 +73,6 @@ func _reset_round(points: Array) -> void:
 	props.clear()
 	spawn_slots.clear()
 	clones.clear()
-	combat.clear()
 	clock = 0.0
 	spawns = points.duplicate()
 	if spawns.is_empty():
@@ -150,8 +150,8 @@ func snapshot() -> Dictionary:
 			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "pin_normal": p.pin_normal, "rewind": p.rewind,
 			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
 			"grounded": p.is_on_floor() and not p.suppress_floor,
-			"air_jump": p.air_jump_used, "barrage_locked": p.barrage_locked,
-			"sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06 and not p.barrage_locked,
+			"air_jump": p.air_jump_used, "barrage_locked": p.barrage_locked, "astre_locked": p.astre_locked,
+			"sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06 and not p.barrage_locked and not p.astre_locked,
 		}
 	for cube in props:
 		public_props.append({"pos": cube.position, "rot": cube.rotation})
@@ -186,11 +186,6 @@ func damage(target: Fighter, amount: float, source: int, spell: int, msg: String
 	if not alive(target) or target.spawn_guard > 0.0 or amount <= 0.0 or allies(source, target.id):
 		return false
 	var credit: Fighter = players.get(source)
-	if credit != null and credit != target:
-		if credit.pact == 1:
-			amount *= 1.20
-		elif credit.pact == 2:
-			amount *= 1.30 if credit.hp <= 35.0 and alive(credit) else 0.90
 	var dealt := minf(target.hp, amount)
 	target.hp -= dealt
 	if credit != null and credit != target:
@@ -226,9 +221,11 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.repel_impulse = Vector3.ZERO
 	target.landing_protected = false
 	target.barrage_locked = false
+	target.astre_locked = false
 	combat.drop_kunai(target.id)
 	combat.cancel_barrage(target.id)
 	combat.cancel_rika(target.id)
+	combat.cancel_astre_for(target.id)
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1
@@ -254,7 +251,7 @@ func repel(target: Fighter, direction: Vector3, source: int, spell := 2) -> void
 
 func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bool = true) -> bool:
 	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0 \
-		or target.gravity_pending or target.pin > 0.0 or allies(source, target.id):
+		or target.gravity_pending or target.pin > 0.0 or target.astre_locked or allies(source, target.id):
 		return false
 	if hard:
 		target.cancel_traversal()
@@ -341,11 +338,10 @@ func add_clone(source: Fighter) -> bool:
 		"index": 0, "age": 0.0, "samples": samples})
 	return true
 
-func _add_player(id: int, kit: Array, slot: int, pact: int = 0) -> void:
+func _add_player(id: int, kit: Array, slot: int) -> void:
 	var player := Fighter.new()
 	player.id = id
 	player.kit = kit.duplicate()
-	player.pact = pact
 	player.position = spawns[slot % spawns.size()]
 	add_child(player)
 	players[id] = player

@@ -7,7 +7,7 @@ func go():
 	await process_frame
 	game.kit=[0,1,2,5,13]
 	game.cfg.voice=0
-	game.cfg.pact=0
+
 	game.begin(true)
 	game.sim.bots_active=true
 	var start=Time.get_ticks_msec()

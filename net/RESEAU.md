@@ -16,7 +16,7 @@ Aux essais pairs, `cloud_route.gd` demande une adresse A du nom exact à cloudfl
 
 ## Salon
 
-L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 12, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
+L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 13, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
 
 ## Simulation
 
@@ -24,7 +24,9 @@ L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue les 
 
 Les joueurs sont groupés à 60 Hz. Les objets immobiles sont omis entre les états complets envoyés au plus tard tous les 12 pas. Le flux répète les changements récents et compresse le paquet par FastLZ si son volume diminue. Le décodeur borne les tailles. Les deux IA optionnelles partagent une trame binaire à 15 Hz. Le rendu adapte son délai de 12 à 80 ms. L’extrapolation est limitée à 80 ms et à 58 cm avec contrôle des obstacles. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Il n’y a pas de migration automatique d’hôte.
 
-La partie privée compte 47 octets avec 20 recharges et le stock de kunais. Répulsion céleste (19) est un pouvoir classique. La commande 20 lance un kunai et exige Hiraishin (16) dans le kit. Barrage (17) est un pouvoir classique. Rika (18) est une ultime. Ses changements de cible transitent par l’événement public `focus` uniquement après son apparition.
+La partie privée compte 49 octets avec 21 recharges et le stock de kunais. La commande 21 lance un kunai et exige Hiraishin (16) dans le kit. Barrage (17) et Répulsion céleste (19) sont des pouvoirs classiques. Rika (18) est un ultime. Ses changements de cible transitent par l’événement public `focus` après son apparition. L’ultime Naissance de l’astre divin (20) émet `cast`, suivi de `impact` à l’explosion ou de `miss` en cas d’interruption. L’instantané indique si l’astre retient un joueur, pour que ses déplacements suivent l’hôte pendant l’ascension et la suspension.
+
+Les danses passent par les contrôles fiables. L’hôte valide le personnage et l’identifiant du catalogue, puis transmet les danseurs actifs, leur numéro de lancement et leur temps écoulé. Chaque invité peut demander un rattrapage et utilise le trajet estimé du WebSocket pour placer le départ sur son horloge locale. Les pistes audio proviennent du catalogue installé sur chaque machine.
 
 ## Liaison directe facultative
 
@@ -41,6 +43,7 @@ Utiliser Godot 4.7.2 sur le PATH et libérer le port TCP 7777. Les scripts se la
 - `bash net/test_session.sh` puis `bash net/test_session.sh capacity` vérifient les admissions, la confidentialité, les messages et les huit places.
 - `godot --headless --script net/test_latency.gd` compare les cadences, la pose locale et l’âge du rendu entre les protocoles v8, v9 et v10 sur une trace simulée de 72 ms à l’aller, avec gigue.
 - `godot --headless --script net/test_stream.gd` mesure les octets transmis hors enveloppes de transport. `godot --headless --script net/test_direct.gd` vérifie deux pairs sur une seule machine.
+- `godot --headless --script net/test_dances.gd` lance trois pairs sur le port local 17778 et vérifie les lancements simultanés, les refus et le rattrapage.
 - `ICS_RIKA=1 ICS_BOTS=1 bash tests/match.sh` contrôle les changements de cible au milieu de trois coups. Ajouter `ICS_DIRECT=1 ICS_REQUIRE_DIRECT=1` pour imposer la liaison directe pendant le test.
 - `ICS_HIRAISHIN=1 bash tests/match.sh` lance un duel en boucle locale et teste le lancer puis la téléportation côté invité.
 - `godot --headless --script tests/wss_probe.gd` crée un certificat éphémère pour un test WSS en boucle locale, sans contacter Cloudflare.

@@ -30,7 +30,7 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.ui.music.stop()
-	game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":0,"pact":0,"shake":.68},true)
+	game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":0,"shake":.68},true)
 	game.kit=[2,3,1,5,15]
 	game.begin(true)
 	game.sim.bots_active=false

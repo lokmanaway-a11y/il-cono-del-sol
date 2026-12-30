@@ -1,6 +1,20 @@
-# Il Cono del Sol · Aperçu 0.3.17 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.18 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.17](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.17/Il-Cono-del-Sol-0317.zip) · [Vidéo des deux incantations](preuves/0317/Incantations.mp4) · [Sélection des sorts](preuves/0317/Selection.png) · [Vidéo de Répulsion](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0317/Voix.md) · [Performances et tests](preuves/0317/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.18](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.18/Il-Cono-del-Sol-0318.zip) · [Roue des danses](preuves/0318/Roue.jpg) · [Vidéo des six ultimes avec flashs](preuves/0318/Ultimes.mp4) · [Vidéo des deux incantations](preuves/0317/Incantations.mp4) · [Sélection des sorts](preuves/0317/Selection.png) · [Vidéo de Répulsion](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0318/Voix.md) · [Délai vocal et tests](preuves/0318/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.18
+
+**Neuf danses en jeu** · À l’arrêt, maintiens **H**, pointe la silhouette avec la souris puis relâche. Une pression brève sur **H** rejoue la dernière danse ou l’arrête. **Échap** annule le choix. **Tab + 1 à 9** lance directement une danse. **B** passe à la caméra à l’épaule et **F8** coupe ou réactive la musique. Le déplacement et les actions de combat ont priorité. Les autres joueurs voient la danse et entendent sa musique en proximité. [Voir les neuf poses](preuves/0318/Danses.jpg).
+
+**Naissance de l’astre divin** · Dis son nom français ou « Chibaku Tensei ». Le lanceur joint les mains, le noyau noir entraîne sa cible vers le haut et les roches forment une coque qui se comprime puis éclate. La montée atteint 8 m en 1,4 s si le plafond le permet. L’explosion survient à 2,4 s. [Sélection](preuves/0318/Astre-selection.jpg) · [Geste](preuves/0318/Geste.jpg).
+
+Chaque ultime a son propre son et une brève image contrastée à l’impact. Désactive **Images d’impact** dans les options pour éviter ces flashs. Le système de pactes a été retiré.
+
+**Barrage** se lance dès la première transcription complète acceptée. Si le moteur écrit « Parage », « Par âge », « La rage » ou « À l’âge », le jeu comprend aussi Barrage. La sélection, le délai entre deux ordres identiques et la recharge du sort restent les mêmes. En automatique, ces expressions prononcées seules peuvent donc lancer le sort pendant une conversation.
+
+Pour un lancer rapide, ouvre les options et choisis **Maintenir V** pour les incantations. Enfonce V avant de parler, finis la dernière syllabe et relâche aussitôt. Le moteur peut préparer sa réponse pendant que la touche est enfoncée. Une reprise de parole annule cette première lecture. Ce réglage reste indépendant du chat de proximité.
+
+**Extrais le ZIP entier dans un nouveau dossier**, puis lance **Il Cono del Sol.exe**. Le modèle français est fourni. Tu peux conserver le mode automatique.
 
 ## Aperçu 0.3.17
 
@@ -33,7 +47,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 **Éclipse** se déclenche en Vie unique. Chaque manche dure au plus 1 min 45 s. Suis la flèche vers le centre. La limite lumineuse se resserre après huit secondes et traverse les toits. À l’extérieur, les dégâts augmentent toutes les demi-secondes. Les quatre dernières secondes ne laissent plus d’abri. Une fois éliminé, observe les survivants avec **Espace**, uniquement les alliés si tu joues en équipe. **Tab** affiche le classement. Les K.-O. s’accumulent, seules les manches gagnées décident de la victoire. Des éliminations simultanées peuvent donner une manche nulle. À la limite de manches, le meilleur total gagne. Une égalité reste possible.
 
-**Rika aide-moi** remplace l’ancien appel. Chaque griffe inflige 5 PV, soit 90 PV si les 18 frappes touchent sans pacte. En mode **Clavier seul**, appuie sur **F**. En entraînement, **R** remplit la jauge. La reconnaissance reste sur ton PC et vérifie une seconde fois les appels ambigus. [Voir les mots et les confusions relevées](preuves/0315/Voix.md).
+**Rika aide-moi** remplace l’ancien appel. Chaque griffe inflige 5 PV, soit 90 PV si les 18 frappes touchent. En mode **Clavier seul**, appuie sur **F**. En entraînement, **R** remplit la jauge. La reconnaissance reste sur ton PC et vérifie une seconde fois les appels ambigus. [Voir les mots et les confusions relevées](preuves/0315/Voix.md).
 
 **Sphère de l’espace infini** possède un noyau noir en volume. Le décor se courbe et tremble autour de lui. Si tu vises la chaussée, le noyau flotte au-dessus. Le réglage **Secousses et déformation** à zéro neutralise la réfraction. La ville et les personnages sont préparés dès l’ouverture du jeu pour réduire l’attente après validation.
 
@@ -54,7 +68,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Aperçu 0.3.12
 
-- Choisis **Barrage** dans la rangée des dégâts. Dis « Barrage » ou utilise la touche de son emplacement en mode clavier. Une copie translucide 40 % plus grande frappe à ta place. Son cri suit la rafale en 3D. Le premier coup bloque les déplacements et le treizième projette. Les 13 coups infligent 48 PV au total sans pacte. Après la prise, tu disposes de 120 ms pour recentrer si tu sors de la marge de 38 cm. Un mur ou une sortie de portée libère la cible. Recharge de 9 secondes.
+- Choisis **Barrage** dans la rangée des dégâts. Dis « Barrage » ou utilise la touche de son emplacement en mode clavier. Une copie translucide 40 % plus grande frappe à ta place. Son cri suit la rafale en 3D. Le premier coup bloque les déplacements et le treizième projette. Les 13 coups infligent 48 PV au total. Après la prise, tu disposes de 120 ms pour recentrer si tu sors de la marge de 38 cm. Un mur ou une sortie de portée libère la cible. Recharge de 9 secondes.
 - Le passage derrière le terrain de basket est dégagé et la grille de 1,40 m se franchit en un saut. Les bandeaux en façade sont encastrés. Les grandes enseignes ont toujours une collision.
 - Lancement et préparation de Kasumi ont une barre de progression. Le jeu utilise le rendu OpenGL et précalcule le décor et plusieurs effets. Le modèle vocal tinyASR est inclus pour fonctionner sans connexion.
 - Paume des mille mains produit un claquement au contact des paumes. Barrage alterne trois impacts. Les changements de son concernent aussi Inversion, Ancrage et Duplication.
@@ -68,7 +82,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Jouer à plusieurs
 
-Utilisez la 0.3.17 chez l’hôte et les invités. Le protocole réseau reste en version 12. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Utilisez la 0.3.18 chez l’hôte et les invités. Le protocole réseau passe en version 13. Les anciennes versions sont incompatibles. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
@@ -129,9 +143,9 @@ Le chat de proximité est indépendant et désactivé par défaut. En mode autom
 
 ## Lire le combat
 
-Les nombres à droite du viseur correspondent aux PV effectivement retirés, après application des pactes et dans la limite des PV restants. La cause apparaît à côté du montant. En haut, la dernière cible touchée affiche ses PV et son éventuel étourdissement. À gauche, au-dessus de ta vie, apparaissent les dégâts reçus. Chute, choc contre une surface et cube projeté peuvent provoquer des dégâts supplémentaires.
+Les nombres à droite du viseur correspondent aux PV effectivement retirés, dans la limite des PV restants. La cause apparaît à côté du montant. En haut, la dernière cible touchée affiche ses PV et son éventuel étourdissement. À gauche, au-dessus de ta vie, apparaissent les dégâts reçus. Chute, choc contre une surface et cube projeté peuvent provoquer des dégâts supplémentaires.
 
-| Incantation | Visée et portée | Dégâts directs hors pacte |
+| Incantation | Visée et portée | Dégâts directs |
 | --- | --- | --- |
 | Effacement | Rayon instantané, 16 m. Attire à 1,55 m, étourdit 0,8 s | 0 |
 | Paralysie | Rayon instantané, 20 m. Étourdit 0,68 s | 6 |
@@ -153,6 +167,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
 | Paume des mille mains | Ultime, cible à 23 m, rayon de 2,65 m. Autre formule « Frappe divine » | 46 |
 | Rika aide-moi | Ultime, 6 s, rayon de 5 m autour du lanceur. Recharge de 29 s | 6 × 3 × 5 |
+| Naissance de l’astre divin · Chibaku Tensei | Ultime, cible à 24 m, explosion de rayon 10 m. Recharge de 30 s | 15 à 70 |
 
 Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une traite. Les dégâts de zone dépendent du nombre de vagues qui te touchent. La résistance réduit les étourdissements successifs. Les projectiles peuvent être esquivés ou interceptés. Pour les recharges et contres, voir [le guide de combat](sim/README.md).
 

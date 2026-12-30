@@ -9,7 +9,7 @@ const JP=preload("res://art/Signs.otf")
 const Cover=preload("res://art/cover.png")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
-const SPELL_ORDER=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18]
+const SPELL_ORDER=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18,S.ASTRE]
 const Motion=preload("res://art/motion.gd")
 const Actor=preload("res://art/actor.gd")
 const W=Color("fff1d2")
@@ -179,6 +179,7 @@ func _process(dt):
 	music.stream_paused=not game.cfg.music
 	var db=-26. if game.screen=="game" else -16.
 	if game.screen=="settings" or game.voice.level>.1:db-=8.
+	if game.screen=="game" and game.dances.audible():db-=32.
 	music.volume_db=move_toward(music.volume_db,db,dt*38.)
 	if is_instance_valid(doll):
 		if game.screen=="gallery":show_movement(dt)
@@ -510,7 +511,7 @@ func lobby():
 		if i==4:rect(1050,line-28,266,1,Color(col,.55))
 		draw_circle(Vector2(1068,line),19,INK)
 		icon(spell,1068,line,17,col)
-		text(P.NAMES[spell],1096,line+6,16,col if i==4 else W,B,224)
+		text(P.NAMES[spell],1096,line+6,14 if spell==S.ASTRE else 16,col if i==4 else W,B,224)
 	var over=active(Rect2(845,441,478,56),toggle_ready)
 	var bg=Color("79f6ca") if ready else RED
 	slash(845,441,478,56,bg.lightened(.11) if over else bg)
@@ -534,7 +535,7 @@ func check_mark(x,y,color):
 func toggle_ready():
 	var net=game.net
 	if net.roster.has(net.mine) and net.roster[net.mine].ready:net.unready()
-	else:net.ready_up(game.kit,game.cfg.skin,game.cfg.pact)
+	else:net.ready_up(game.kit,game.cfg.skin)
 
 func edit_kit():
 	game.net.unready()
@@ -548,7 +549,7 @@ func icon(id,x,y,rad,c):
 
 func choose(i):
 	game.selection=i
-	if i in [12,13,14,15,S.RIKA]:game.kit[4]=i
+	if i in S.ULTIMATES:game.kit[4]=i
 	elif i in game.kit:select_slot=game.kit.find(i)
 	else:
 		game.kit[select_slot]=i
@@ -568,16 +569,16 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SALON PRIVÉ",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les vingt incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les vingt et une techniques sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
 	var order=SPELL_ORDER
 	for n in order.size():
 		var i=order[n]
-		var ult=i in [12,13,14,15,S.RIKA]
-		var w=159
+		var ult=i in S.ULTIMATES
+		var w=134 if ult else 159
 		var h=83 if ult else 97
-		var x=84+(n%5)*169
+		var x=84+((n-15)*140 if ult else (n%5)*169)
 		var y=575 if ult else 196+floori(n/5.)*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
@@ -585,15 +586,19 @@ func loadout():
 		rect(x,y,w,h,PANEL if slot<0 else Color("373649"))
 		if slot>=0:
 			rect(x,y,w,3,c)
-			slash(x+w-38,y+1,28,26,c,10)
-			mid(("F" if game.cfg.voice==0 else "U") if ult else str(slot+1),x+w-20,y+20,16,INK,I,32)
+			if ult:
+				slash(x+w-25,y+1,21,17,c,4)
+				mid("F" if game.cfg.voice==0 else "U",x+w-12,y+15,13,INK,I,22)
+			else:
+				slash(x+w-38,y+1,28,26,c,10)
+				mid(str(slot+1),x+w-20,y+20,16,INK,I,32)
 		if over or slot==select_slot:draw_rect(Rect2(x,y,w,h),W if over else c,false,2.)
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
-			icon(i,x+23,y+37,18,c)
-			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains",P.NAMES[S.RIKA].replace("Rika ","Rika\n")][n-15]
-			draw_multiline_string(I,Vector2(x+45,y+(21 if "\n" in title else 36)),title,HORIZONTAL_ALIGNMENT_LEFT,111,14,2,W)
-			mid(P.DAMAGE[i],x+w*.5,y+70,13,c,B,w-5)
+			icon(i,x+20,y+33,16,c)
+			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains","Rika\naide-moi","Naissance de\nl’astre divin"][n-15]
+			draw_multiline_string(I,Vector2(x+39,y+30),title,HORIZONTAL_ALIGNMENT_LEFT,w-41,13,2,W)
+			mid(P.DAMAGE[i],x+w*.5,y+72,12,c,B,w-5)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
 			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,13 if i==S.CELESTIAL else 16,W,I,w)
@@ -603,7 +608,7 @@ func loadout():
 	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
-	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15,S.CELESTIAL] else 30,col,I)
+	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15,S.CELESTIAL,S.ASTRE] else 30,col,I)
 	var distance=("   /   %s m"%str(S.RANGE[id]).trim_suffix(".0").replace(".",",")) if S.RANGE[id]>0 else ""
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
@@ -612,7 +617,10 @@ func loadout():
 	if id==16 and game.cfg.voice==0:
 		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
 	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
-	if id==S.CELESTIAL:
+	if id==S.ASTRE:
+		slash(970,312,365,33,Color(col,.12),8.)
+		mid("Aussi à la voix   /   « Chibaku Tensei »",1156,334,16,col,B,364)
+	elif id==S.CELESTIAL:
 		# La carte et le HUD gardent le nom français, même pour l'autre incantation.
 		slash(970,304,365,36,Color(col,.12),8.)
 		mid("« Répulsion céleste » ou « Shinra Tensei »",1156,328,16,col,B,364)
@@ -632,10 +640,7 @@ func loadout():
 	mid(Actor.Rig56.NAMES[game.cfg.skin].to_upper(),1155,647,25,W,I)
 	btn("ENTRER À KASUMI" if game.solo else "VALIDER",966,691,373,validate,true)
 	btn("RETOUR",84,691,182,game.back)
-	var p=game.cfg.pact
-	btn(["SANS PACTE","SACRIFICE","DERNIER SOUFFLE","IMMOBILE"][p]+"   ›",297,691,231,func():game.cfg.pact=(game.cfg.pact+1)%4)
-	var hint=["Aucune contrainte. Clique pour choisir un pacte.","80 PV. Dégâts infligés +20 %.","Dégâts −10 %. À 35 PV ou moins, +30 %.","Vitesse −15 %. Sort lancé à l’arrêt, recharge −22 %."][p]
-	draw_multiline_string(R,Vector2(558,711),hint,HORIZONTAL_ALIGNMENT_LEFT,380,16,2,GOLD)
+	mid("4 POUVOIRS     /     1 TECHNIQUE ULTIME",603,722,16,FADE,I,540)
 
 func adjust(k,d):
 	var c=game.cfg
@@ -649,7 +654,7 @@ func adjust(k,d):
 		"shadow":
 			c.shadow=!c.shadow
 			if game.arena!=null:game.arena.quality(c.shadow)
-		"azerty","chat","talk":c[k]=!c[k]
+		"azerty","chat","talk","ink":c[k]=!c[k]
 		_:c[k]=clampf(c[k]+d*.05,0.,1.)
 	if k in ["voice","device"]:game.word=""
 	game.mic()
@@ -657,11 +662,11 @@ func adjust(k,d):
 func settings():
 	header("RÉGLAGES","F11    /    PLEIN ÉCRAN")
 	var c=game.cfg
-	var names=["Clavier","Sensibilité souris","Secousses et déformation","Qualité du décor","Microphone","Incantations","Sensibilité micro","Chat de proximité","Émettre ma voix","Volume des voix"]
-	var keys=["azerty","speed","shake","shadow","device","voice","sens","chat","talk","volume"]
-	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Clavier seul","Maintenir V","Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100)]
-	for i in 10:
-		var y=149+i*52
+	var names=["Clavier","Sensibilité souris","Secousses et déformation","Qualité du décor","Microphone","Incantations","Sensibilité micro","Chat de proximité","Émettre ma voix","Volume des voix","Images d’impact"]
+	var keys=["azerty","speed","shake","shadow","device","voice","sens","chat","talk","volume","ink"]
+	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Clavier seul","Maintenir V","Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100),toggle(c.ink)]
+	for i in names.size():
+		var y=143+i*48
 		rect(86,y,741,46,PANEL)
 		text(names[i],100,y+30,19)
 		mid(values[i],625,y+30,18,GOLD,B,296)
@@ -671,7 +676,7 @@ func settings():
 			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
 	var mic=game.voice
 	text("TEST DU MICRO",886,179,26,W,I)
-	right("LOCAL   /   KROKO FR",1314,177,14,FADE)
+	right("LOCAL   /   TINYASR FR",1314,177,14,FADE)
 	draw_multiline_string(B,Vector2(888,212),mic.status,HORIZONTAL_ALIGNMENT_LEFT,450,16,2,GOLD)
 	var level=clampf(sqrt(mic.meter_peak)*1.45,0.,1.)
 	for k in 45:
@@ -834,7 +839,7 @@ func hud():
 		slash(35,108,328,34,SHADE)
 		mid("   /   ".join(effects),205,131,15,GOLD,I,315)
 	# Vie et poing. La jauge de charge n’apparaît que pendant l’armement.
-	var fraction=clampf(player.hp/(80. if game.cfg.pact==1 else 100.),0.,1.)
+	var fraction=clampf(player.hp/100.,0.,1.)
 	slash(36,706,282,65,Color("111022df"),17)
 	slash(31,706,5,65,RED,17)
 	text("%d"%ceili(player.hp),62,744,37,W,I)
@@ -867,7 +872,7 @@ func hud():
 func seal(id:int,x:float,y:float,slot:int,now:int):
 	var col=Color(P.COLORS[id])
 	var cd=game.personal.cd[id]
-	var ultimate=id in [12,13,14,15,S.RIKA]
+	var ultimate=id in S.ULTIMATES
 	var locked=cd>.02 or (ultimate and game.personal.ult<100)
 	if id==16:locked=not game.personal.get("marked",false) and game.personal.get("kunai",0)==0
 	var radius=42. if ultimate else 36.
@@ -908,7 +913,8 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 			draw_circle(Vector2(x-11+j*11,y-44),3.7,line if j<blades else Color(FADE,.4),true,-1.,true)
 		if game.personal.get("marked",false):
 			draw_arc(center,radius+4,0.,TAU,48,line,2.,true)
-	if ultimate and id!=S.RIKA:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
+	if id==S.ASTRE:lines=["Naissance de","l’astre divin"]
+	elif ultimate and id!=S.RIKA:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
 	for j in lines.size():
 		var origin=Vector2(x-68,y+64+j*17)
 		draw_string_outline(B,origin,lines[j],HORIZONTAL_ALIGNMENT_CENTER,136,16,6,Color("0b0917ea"))
@@ -938,7 +944,8 @@ func combat_feedback(now,players):
 		var y=390-27*age-43*i
 		slash(767,y-29,240,37,Color(SHADE,opacity*.85),9)
 		text("−"+hit[0],782,y,24,Color(GOLD,opacity),I,92)
-		text(("Sphère" if hit[1]==P.NAMES[13] else ("Mille mains" if hit[1]==P.NAMES[15] else hit[1])).to_upper(),867,y-3,14,Color(W,opacity),B,136)
+		var cause={P.NAMES[13]:"Sphère",P.NAMES[15]:"Mille mains",P.NAMES[S.ASTRE]:"Astre divin"}.get(hit[1],hit[1])
+		text(cause.to_upper(),867,y-3,14,Color(W,opacity),B,136)
 	if now<game.result_end and game.result_line!="":
 		var w=clampf(B.get_string_size(game.result_line,0,-1,18).x+51.,176.,650.)
 		slash(715-w*.5,472,w,35,SHADE)

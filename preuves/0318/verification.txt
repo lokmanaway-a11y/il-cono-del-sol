@@ -1,0 +1,38 @@
+astre_art · Astre · 2130 vérifications, 0 échecs
+astre_sim · Astre · 32 vérifications, 0 échec(s).
+barrage_sim · Barrage · 32 vérifications, 0 échec(s).
+celeste · Céleste · contacts { -3: 0.75, -2: 0.78333333333333, -1: 0.85 } · plaquage 1 · 0 échecs
+chocs · Ultimes · 6 techniques · 0 échecs
+dance_audio · Danses audio · 37 vérifications, 0 échec(s).
+danse_rig · Danses · 6106 poses × 4 tenues · 88808 vérifications · 0 échecs
+repulsion_mur · Répulsion · 60 pas au mur · 1 impact · hauteur 0.83428174257278 · PV 65.3012398041619 · 0 échecs
+rika_sim · Rika · 0 échec(s).
+roue · Roue · 57 vérifications · 0 échecs
+show_barrage · CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+show_rika · Rika — 18 impacts, 18 contacts visuels, 0 échecs
+teams_sim · Équipes et Vie unique · 42 vérifications, 0 échec(s).
+ultimate_pose · Deux techniques ultimes, quatre tenues, 2744 vérifications, 0 échec(s)
+voice_transcripts · Vérifications de la reconnaissance : 0 échec(s)
+gl-roue · OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+gl-roue · Roue · 45 vérifications · 0 échecs
+gl-chocs · Ultimes · 6 techniques · 0 échecs
+astro · BILAN ASR 18/18 commandes, 18/18 refus corrects
+final-fresh · BILAN ASR 30/30 commandes, 18/18 refus corrects
+online-final · HÔTE · Back on 74 · lancement 1
+online-final · RESPAWN 100.0 t=3.45000000000001
+online-final · RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 708649531: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+online-final · MATCH HÔTE ["punch", "hit", "kill", "cast", "cast"] OK
+online-final · INVITÉ · Back on 74 · lancement 1
+online-final · RESPAWN 100.0 t=3.45000004768372
+online-final · RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 708649531: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+online-final · MATCH CLIENT ["punch", "hit", "kill", "cast", "cast"] OK
+team · INSTANCE 0 · 0 échecs
+team · INSTANCE 1 · 0 échecs
+team · INSTANCE 2 · 0 échecs
+team · INSTANCE 3 · 0 échecs
+three · Danses réseau — OK
+Micro barrage9.wav · V true · « Barrage. »   →   Barrage · signal [[17, "Barrage"]] · après V 61 ms · 13 impacts · 52.0 PV · OK
+Micro siwis-1-normal.wav · V true · « Parage. »   →   Barrage · signal [[17, "Barrage"]] · après V 42 ms · 13 impacts · 52.0 PV · OK
+Micro siwis-2-lent.wav · V true · « Par âge. »   →   Barrage · signal [[17, "Barrage"]] · après V 74 ms · 13 impacts · 52.0 PV · OK
+Micro siwis-3-normal.wav · V true · « La rage. »   →   Barrage · signal [[17, "Barrage"]] · après V 437 ms · 13 impacts · 52.0 PV · OK
+Micro siwis-4-normal.wav · V true · « À l'âge. »   →   Barrage · signal [[17, "Barrage"]] · après V 122 ms · 13 impacts · 52.0 PV · OK

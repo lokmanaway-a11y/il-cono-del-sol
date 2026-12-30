@@ -132,10 +132,10 @@ func _check_mask(packet: PackedByteArray, mask: int) -> void:
 
 func _measure(player_count: int, moving_count: int) -> void:
 	var fixtures: Array[Dictionary] = []
-	var bytes_v9 := 0
-	var bytes_v10 := 0
-	var micros_v9 := 0
-	var micros_v10 := 0
+	var bytes_full := 0
+	var bytes_stream := 0
+	var micros_full := 0
+	var micros_stream := 0
 	for serial in range(1, SAMPLE_FRAMES + 1):
 		fixtures.append(_fixture(player_count, PROP_COUNT, moving_count, serial))
 	var sender := Stream.new()
@@ -145,21 +145,21 @@ func _measure(player_count: int, moving_count: int) -> void:
 		var serial := index + 1
 		var state := fixtures[index]
 		var start := Time.get_ticks_usec()
-		var v9 := Wire.snapshot(EPOCH, serial, state)
-		v9.append_array(personal)
-		var baseline := Wire.read_snapshot(v9, EPOCH, index)
-		micros_v9 += Time.get_ticks_usec() - start
+		var full := Wire.snapshot(EPOCH, serial, state)
+		full.append_array(personal)
+		var baseline := Wire.read_snapshot(full, EPOCH, index)
+		micros_full += Time.get_ticks_usec() - start
 		if serial % 2 == 0:
-			bytes_v9 += v9.size() - 2 # Le protocole 9 ne réservait pas de recharge à Rika.
+			bytes_full += full.size()
 		start = Time.get_ticks_usec()
-		var v10 := Stream.compact(sender.encode(EPOCH, serial, state))
-		v10.append_array(personal)
-		var decoded := receiver.decode(Stream.expand(v10) if v10[0] == Wire.COMPACT else v10, EPOCH, index)
-		micros_v10 += Time.get_ticks_usec() - start
-		bytes_v10 += v10.size()
+		var packet := Stream.compact(sender.encode(EPOCH, serial, state))
+		packet.append_array(personal)
+		var decoded := receiver.decode(Stream.expand(packet) if packet[0] == Wire.COMPACT else packet, EPOCH, index)
+		micros_stream += Time.get_ticks_usec() - start
+		bytes_stream += packet.size()
 		_check(decoded == baseline, "Divergence avec Wire à la trame %d (%d joueurs, %d objets mobiles)." % [serial, player_count, moving_count])
 	var seconds := SAMPLE_FRAMES / 60.0
-	print("%d joueurs, %d/20 objets mobiles : v9 30 Hz %.0f o/s (%.1f µs/trame), v10 60 Hz %.0f o/s (%.1f µs/trame)" % [
-		player_count, moving_count, bytes_v9 / seconds, micros_v9 / float(SAMPLE_FRAMES),
-		bytes_v10 / seconds, micros_v10 / float(SAMPLE_FRAMES),
+	print("%d joueurs, %d/20 objets mobiles : instantanés complets à 30 Hz %.0f o/s (%.1f µs/trame), flux à 60 Hz %.0f o/s (%.1f µs/trame)" % [
+		player_count, moving_count, bytes_full / seconds, micros_full / float(SAMPLE_FRAMES),
+		bytes_stream / seconds, micros_stream / float(SAMPLE_FRAMES),
 	])

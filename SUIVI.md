@@ -1,3 +1,10 @@
+# Il Cono del Sol · 0.3.18 · préversion
+
+- Protocole 13 obligatoire. Le lancer du kunai passe à 21. L’astre occupe le numéro 20. Pactes supprimés. Les six ultimes déclenchent un son et une image d’impact désactivable.
+- Roue H et neuf danses synchronisées. La ressource intégrée `art/danses.res` suffit pour jouer. Pour la régénérer, utiliser le pack original privé avec `tools/convert_dances.gd`. Crédits dans `art/audio/danses/CREDITS.md`.
+- [Mesures vocales](preuves/0318/Voix.md) et [essais](preuves/0318/README.md). À reprendre sur micro physique avec de nouvelles voix et en ligne entre deux accès Internet. Vérifier particulièrement les expressions de conversation que Barrage accepte désormais et la synchronisation longue des musiques.
+- Conserver le PCK et les fichiers voisins de l’exécutable ensemble. L’auxiliaire vocal et le moteur Windows restent ceux de 0.3.17.
+
 # Il Cono del Sol · 0.3.17 · préversion
 
 - Protocole réseau 12 inchangé. Le paquet doit contenir le nouvel auxiliaire local sol-voice. Le message ready indique la disponibilité du contexte de décodage. Conserver le filtrage des formules complètes et le partage de la recharge entre les noms du sort 19.

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 12
+const VERSION := 13
 const PIN_SECTORS := 60
 const CONTROL := 1
 const INPUT := 2
@@ -23,7 +23,7 @@ const PROBE_SIZE := 5
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
 const TEAM_SCORE_LIMIT := 65535
-const PLAYER_SIZE := 54
+const PLAYER_SIZE := 55
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
 const COOLDOWN_COUNT := Spells.THROW_KUNAI
@@ -165,6 +165,7 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 			buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
 		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
 		buffer.put_u8(ceili(clampf(player.get("mantle", 0.0), 0.0, 1.0) * 255.0))
+		buffer.put_u8(int(player.get("astre_locked", false)))
 	for prop: Dictionary in props:
 		_put_vector(buffer, prop.get("pos", Vector3.ZERO))
 		var rotation: Vector3 = prop.get("rot", Vector3.ZERO)
@@ -246,8 +247,10 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
 		player.mantle = buffer.get_u8() / 255.0
-		if not player.pos.is_finite() or player.pos.length_squared() > 40000.0 or players.has(id):
+		var astre_locked := buffer.get_u8()
+		if astre_locked > 1 or not player.pos.is_finite() or player.pos.length_squared() > 40000.0 or players.has(id):
 			return {}
+		player.astre_locked = bool(astre_locked)
 		players[id] = player
 	for _index in range(prop_count):
 		props.append({
@@ -272,7 +275,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
 	var kind := FX_KINDS.find(event.get("kind", ""))
 	var spell: int = event.get("spell", -1)
-	if kind == -1 or spell < -1 or spell > Spells.CELESTIAL:
+	if kind == -1 or spell < -1 or spell >= COOLDOWN_COUNT:
 		return PackedByteArray()
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(EFFECT)
@@ -307,7 +310,7 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
 
-	if event.spell < -1 or event.spell > Spells.CELESTIAL or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+	if event.spell < -1 or event.spell >= COOLDOWN_COUNT or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
 		return {}
 	return event
 

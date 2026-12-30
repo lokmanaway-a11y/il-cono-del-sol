@@ -1,3 +1,9 @@
+# Vérifications de la préversion 0.3.18
+
+[Rapport, vidéo et relevés](preuves/0318/README.md) · [Détail vocal](preuves/0318/Voix.md) · [Résultats bruts](preuves/0318/verification.txt)
+
+Sous Godot 4.7.2, lancer `godot --headless --script res://tests/roue.gd`, puis refaire avec `danse_rig.gd`, `dance_audio.gd`, `astre_sim.gd`, `astre_art.gd` et `chocs.gd`. Pour le son conserver la vitesse réelle. Vérifier les emotes sur plusieurs pairs avec `godot --headless --script res://net/test_dances.gd`. Les fichiers de mesure de la voix figurent dans le rapport.
+
 # Vérifications de la préversion 0.3.17
 
 [Rapport et mesures](preuves/0317/README.md) · [Toutes les formules](preuves/0317/Voix.md) · [Essais individuels](preuves/0317/voix.tsv) · [Vidéo](preuves/0317/Incantations.mp4)

@@ -32,6 +32,7 @@ const CONTROL_BUDGET := Vector2(8.0, 6.0)
 const STATE_BACKLOG_LIMIT := 8192
 const VOICE_BACKLOG_LIMIT := 4096
 const ID_LIMIT := 2147483647
+const DANCE_COUNT := 9
 # L’index 4 est réservé au mannequin d’entraînement.
 const SKINS := [0, 1, 2, 3]
 const INPUT_FLAGS := ["jump", "run", "crouch", "punch", "alt", "dash"]
@@ -46,7 +47,8 @@ var mine := 0
 var hosting := false
 var roster := {}
 var kits := {}
-var pacts := {}
+var dances := {}
+var dance_allowed: Callable
 var phase := "idle"
 var team_mode := false
 var teams := {}
@@ -65,6 +67,7 @@ const StateStream := preload("res://net/state_stream.gd")
 var _stream := StateStream.new()
 var _fx_serial := 0
 var _pending_fx := {}
+var _dance_revision := 0
 var ping_ms: int:
 	get:
 		if hosting: return 0
@@ -257,15 +260,15 @@ func leave() -> void:
 	_reset()
 	changed.emit()
 
-func ready_up(kit: Array, skin: int, pact: int = 0) -> bool:
+func ready_up(kit: Array, skin: int) -> bool:
 	if phase != "lobby" or not roster.has(mine):
 		return _problem("Le salon n’est pas disponible.")
-	if pact < 0 or pact > 3 or not _valid_kit(kit) or skin not in SKINS:
+	if not _valid_kit(kit) or skin not in SKINS:
 		return _problem("Choisissez quatre sorts distincts et un ultime.")
 	if hosting:
-		_set_ready(mine, kit, skin, pact)
+		_set_ready(mine, kit, skin)
 	else:
-		_control_to(SERVER, ["ready", kit, skin, pact])
+		_control_to(SERVER, ["ready", kit, skin])
 	return true
 
 func unready() -> void:
@@ -526,6 +529,68 @@ func send_voice(bytes: PackedByteArray) -> void:
 	else:
 		_send(SERVER, packet, CHANNEL_VOICE)
 
+func request_dance(id: int) -> bool:
+	if phase != "game" or not roster.has(mine) or id < -1 or id >= DANCE_COUNT:
+		return false
+	if hosting:
+		return _apply_dance(mine, id)
+	_control_to(SERVER, ["dance", _epoch, id])
+	return true
+
+func stop_dance(peer_id: int) -> void:
+	if hosting and phase == "game" and dances.erase(peer_id):
+		_dance_revision += 1
+		_control_all(_dance_state())
+
+func request_dance_sync() -> void:
+	if not hosting and phase == "game":
+		_control_to(SERVER, ["dance_sync", _epoch])
+
+func _apply_dance(peer_id: int, id: int) -> bool:
+	if id == -1:
+		stop_dance(peer_id)
+		return true
+	if not dance_allowed.is_valid() or not dance_allowed.call(peer_id):
+		return false
+	_dance_revision += 1
+	dances[peer_id] = {"id": id, "serial": _dance_revision, "start": Time.get_ticks_msec() * 0.001}
+	_control_all(_dance_state())
+	return true
+
+func _dance_state() -> Array:
+	var now := Time.get_ticks_msec()
+	var rows := []
+	for peer_id: int in dances:
+		var dance: Dictionary = dances[peer_id]
+		rows.append([peer_id, dance.id, dance.serial, now - roundi(dance.start * 1000.0)])
+	return ["dances", _epoch, _dance_revision, rows]
+
+func _receive_dances(values: Array) -> void:
+	if values.size() != 4 or _integer(values[1], _epoch, _epoch) == -1:
+		return
+	var revision := _integer(values[2], _dance_revision, ID_LIMIT)
+	var rows: Variant = values[3]
+	if revision == -1 or not rows is Array or rows.size() > roster.size():
+		return
+	var host_now := (Time.get_ticks_msec() - maxf(_ping_ms, 0.0) * 0.5) * 0.001
+	var updated := {}
+	for row: Variant in rows:
+		if not row is Array or row.size() != 4:
+			return
+		var peer_id := _integer(row[0], SERVER, ID_LIMIT)
+		var id := _integer(row[1], 0, DANCE_COUNT - 1)
+		var launch := _integer(row[2], 1, revision)
+		var age_ms := _integer(row[3], 0, ID_LIMIT)
+		if not roster.has(peer_id) or updated.has(peer_id) or id == -1 or launch == -1 or age_ms == -1:
+			return
+		var previous: Dictionary = dances.get(peer_id, {})
+		# Le même lancement conserve son horloge lors d’un rattrapage ou d’un changement chez un autre joueur.
+		updated[peer_id] = previous if previous.get("serial", 0) == launch else {
+			"id": id, "serial": launch, "start": host_now - age_ms * 0.001,
+		}
+	dances = updated
+	_dance_revision = revision
+
 func _physics_process(_delta: float) -> void:
 	# Le scrutage automatique de Godot a lieu sur l’image de rendu. Lire aussi
 	# avant la simulation pour que la réception ne dépende pas de sa cadence.
@@ -622,8 +687,8 @@ func _peer_disconnected(id: int) -> void:
 		return
 	roster.erase(id)
 	kits.erase(id)
-	pacts.erase(id)
 	_inputs.erase(id)
+	stop_dance(id)
 	if phase == "lobby" and team_mode:
 		_arrange_teams()
 		_reset_ready()
@@ -642,7 +707,6 @@ func _reset() -> void:
 	phase = "idle"
 	roster = {}
 	kits = {}
-	pacts = {}
 	team_mode = false
 	teams = {}
 	team_scores = [0, 0]
@@ -672,6 +736,8 @@ func _clear_match() -> void:
 	_recent.clear()
 	_fx_serial = 0
 	_pending_fx.clear()
+	_dance_revision = 0
+	dances.clear()
 	_send_ticks = EMPTY_TICKS.duplicate()
 	_previous_input.clear()
 	_punch_down = false
@@ -796,17 +862,27 @@ func _receive_client_control(source: int, values: Array) -> void:
 	if _pending.has(source):
 		_register(source, values)
 		return
-	if phase != "lobby" or values.is_empty():
+	if values.is_empty():
+		return
+	if phase == "game":
+		if values.size() == 2 and values[0] == "dance_sync" and _integer(values[1], _epoch, _epoch) != -1:
+			_control_to(source, _dance_state())
+		elif values.size() == 3 and values[0] == "dance" and _integer(values[1], _epoch, _epoch) != -1:
+			var requested: Variant = values[2]
+			var id := _integer(requested, 0, DANCE_COUNT - 1)
+			if id >= 0 or ((requested is int or requested is float) and requested == -1):
+				_apply_dance(source, id)
+		return
+	if phase != "lobby":
 		return
 	match values[0]:
 		"ready":
-			if values.size() != 4 or not values[1] is Array:
+			if values.size() != 3 or not values[1] is Array:
 				return
 			var kit := _parse_kit(values[1])
 			var skin := _skin(values[2])
-			var pact := _integer(values[3], 0, 3)
-			if not kit.is_empty() and skin >= 0 and pact >= 0:
-				_set_ready(source, kit, skin, pact)
+			if not kit.is_empty() and skin >= 0:
+				_set_ready(source, kit, skin)
 			else:
 				_control_to(source, ["notice", "Composition du kit invalide."])
 		"unready":
@@ -901,6 +977,10 @@ func _receive_host_control(values: Array) -> void:
 			if round_reset:
 				round_changed.emit()
 			started.emit()
+			request_dance_sync()
+		"dances":
+			if phase == "game":
+				_receive_dances(values)
 		"team_scores":
 			if phase == "game" and team_mode and values.size() == 3 and _integer(values[1], _epoch, _epoch) != -1:
 				var scores := _read_team_scores(values[2])
@@ -1108,11 +1188,10 @@ func _allow(id: int, kind: int, budget: Vector2) -> bool:
 	by_kind[kind] = [now, tokens - 1.0 if allowed else tokens]
 	return allowed
 
-func _set_ready(id: int, kit: Array, skin: int, pact: int) -> void:
-	if roster[id].ready and roster[id].skin == skin and kits.get(id) == kit and pacts.get(id) == pact:
+func _set_ready(id: int, kit: Array, skin: int) -> void:
+	if roster[id].ready and roster[id].skin == skin and kits.get(id) == kit:
 		return
 	kits[id] = kit.duplicate()
-	pacts[id] = pact
 	roster[id].skin = skin
 	roster[id].ready = true
 	_sync_roster()
@@ -1121,13 +1200,11 @@ func _set_unready(id: int) -> void:
 	if not roster[id].ready:
 		return
 	kits.erase(id)
-	pacts.erase(id)
 	roster[id].ready = false
 	_sync_roster()
 
 func _reset_ready() -> void:
 	kits.clear()
-	pacts.clear()
 	for player: Dictionary in roster.values():
 		player.ready = false
 
@@ -1196,6 +1273,7 @@ func _replace_room(room: Dictionary) -> void:
 	teams = room.teams
 	for id: int in before:
 		if not roster.has(id):
+			dances.erase(id)
 			dropped.emit(id)
 	changed.emit()
 
@@ -1340,7 +1418,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, Spells.CELESTIAL))
+		kit.append(_integer(value, 0, Spells.CD.size() - 1))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -1349,11 +1427,9 @@ func _valid_kit(kit: Array) -> bool:
 	var seen := {}
 	for index in range(5):
 		var spell: Variant = kit[index]
-		if not spell is int or seen.has(spell):
+		if not spell is int or spell < 0 or spell >= Spells.CD.size() or seen.has(spell):
 			return false
-		if index < 4 and spell not in [Spells.HIRAISHIN, Spells.BARRAGE, Spells.CELESTIAL] and (spell < 0 or spell > 11):
-			return false
-		if index == 4 and spell != Spells.RIKA and (spell < 12 or spell > Spells.PALM):
+		if (index == 4) != Spells.ULTIMATES.has(spell):
 			return false
 		seen[spell] = true
 	return true

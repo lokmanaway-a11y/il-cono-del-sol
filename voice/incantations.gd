@@ -2,6 +2,11 @@ extends RefCounted
 
 const WORDS = preload("res://art/powers.gd").NAMES
 const SHORT_INCANTATIONS = {
+	# Les confusions de Barrage sont des formules entières. « Rage » seul
+	# et une phrase qui contient ces mots ne doivent pas déclencher le sort.
+	"parage": 17, "par age": 17, "la rage": 17, "a l age": 17,
+	# Transcriptions secondaires obtenues avec « Parage » et « Par âge ».
+	"arage": 17, "par rage": 17, "par rache": 17, "par hash": 17, "par h": 17,
 	"frappe divine": 15,
 	"teleportation": 16,
 }
@@ -29,13 +34,13 @@ const RETRY_TRANSCRIPTS := {
 	"paralysique": 1, "requeteaidemoi": 18,
 	"parrepulsion": 2, "paralysez": 1, "encrash": 7,
 	"britaaidemoi": 18, "regardeaidemoi": 18, "pritaaidemoi": 18, "caraidemoi": 18,
-	"parmutation": 3, "parage": 17, "pauldesmillemorts": 15, "oncrache": 7,
+	"parmutation": 3, "pauldesmillemorts": 15, "oncrache": 7,
 	"recoucher": 9, "rickochef": 9, "ricochef": 9, "ricardaidemoi": 18, "pommedesmillemorts": 15,
 	"charadansait": 19, "cheradansait": 19, "charatenseigne": 19, "charatels": 19, "chartenseigne": 19,
 }
 const RETRY_RATES := {
 	"paralysique": 1.17, "parrepulsion": 1.11, "encrash": 1.11,
-	"recoucher": 1.0, "parage": 1.02, "ricardaidemoi": 1.08, "pommedesmillemorts": 1.0,
+	"recoucher": 1.0, "ricardaidemoi": 1.08, "pommedesmillemorts": 1.0,
 	"rickochef": 1.0, "ricochef": 1.0, "charadansait": 1.08, "cheradansait": 1.08,
 	"charatenseigne": 1.0, "charatels": 1.0, "chartenseigne": 1.0,
 	"pommedesmillemasques": 1.11, "regardeaidemoi": 1.11,
@@ -68,6 +73,11 @@ const TRANSCRIPTS = {
 	"iraychine":16, "iraichin":16, "iraichi":16,
 	"irayechine":16, "ireishin":16, "ireshin":16, "irachin":16, "etraichin":16,
 	"barrage":17,
+	"naissancedelastredivin":20, "chibakutensei":20, "chibakutense":20, "chibakoutensei":20, "chibakoutense":20,
+	# Transcriptions de la formule entière sur les voix françaises.
+	"chibacutanc":20, "chibakutancest":20, "thibackoutenseigne":20, "chibakoutenseigne":20,
+	"kibakutenseigne":20, "shibacutansait":20, "shibacutensait":20, "shibakoutansey":20,
+	"tchibakoutensei":20, "tchibakutensei":20, "shibakutensei":20, "chibakoutensai":20,
 	"repulsionceleste":19,
 	# Variantes de Shinra Tensei sur la formule entière.
 	"charatensi":19, "shinratensi":19, "shinratensei":19, "shinratense":19, "shinratensait":19, "chinratensei":19, "chinratense":19,
@@ -78,7 +88,7 @@ static func _normalize(raw: String) -> String:
 	var normalized := raw.to_lower().strip_edges()
 	for ch in ["é","è","ê","ë"]:
 		normalized = normalized.replace(ch,"e")
-	normalized = normalized.replace("à", "a").replace("ï", "i").replace("̈", "").replace("́", "")
+	normalized = normalized.replace("â", "a").replace("̂", "").replace("̀", "").replace("à", "a").replace("ï", "i").replace("̈", "").replace("́", "")
 	for ch in ["’", "'", "-", "‑", ".", "?", "!", ",", "«", "»", "…", "\t", "\n", "\r", " ", " "]:
 		normalized = normalized.replace(ch," ")
 	return normalized.strip_edges()
@@ -116,7 +126,7 @@ static func retry_spell(raw: String) -> int:
 static func context_weight(raw: String) -> int:
 	match _normalize(raw).replace(" ", ""):
 		"ritaaidemoi", "pritaaidemoi", "caraidemoi": return 18
-		"recoucher", "parage", "ricardaidemoi", "pommedesmillemorts", "rickochef", "ricochef": return 18
+		"recoucher", "ricardaidemoi", "pommedesmillemorts", "rickochef", "ricochef": return 18
 		"", "parmutation", "charadansait", "cheradansait", "charatenseigne", "charatels", "chartenseigne", "pauldesmillemorts", "oncrache": return 13
 	return 18 if not RETRY_TRANSCRIPTS.has(_normalize(raw).replace(" ", "")) else 0
 

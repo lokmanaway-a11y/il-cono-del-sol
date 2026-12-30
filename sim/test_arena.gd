@@ -15,7 +15,6 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.kit = [0, 1, 4, 5, 13]
-	game.cfg.pact = 0
 	game.cfg.voice = 0
 	game.cfg.third = false
 	game.begin(true)

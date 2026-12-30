@@ -25,7 +25,7 @@ func _run() -> void:
 	root.add_child(_game)
 	await process_frame
 	_game.ui.music.stop()
-	_game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":int(OS.get_environment("ICS_SKIN")),"pact":0,"shake":.4},true)
+	_game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":int(OS.get_environment("ICS_SKIN")),"shake":.4},true)
 	_game.kit=[0,3,2,5,Spells.RIKA]
 	_game.begin(true)
 	root.scaling_3d_scale=1.

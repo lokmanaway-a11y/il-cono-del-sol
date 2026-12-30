@@ -46,3 +46,10 @@ Le gong de Paume des mille mains remplace le claquement à l’impact. Recherche
 - [Gong Brilliant Paiste 32″](https://freesound.org/people/JensZygar/sounds/486629/) de JensZygar pour la résonance.
 
 Les deux prises sont calées sur le même impact, filtrées sous 38 Hz, mixées en mono avec un fondu et encodées en Vorbis dans `paume_gong.ogg`. La spatialisation et l’atténuation sont calculées par le jeu.
+
+## Impacts des ultimes · 0.3.18
+
+Les montages `choc_rupture`, `choc_sphere`, `choc_boucle`, `choc_rika`, `choc_levee` et `choc_astre` associent des bruitages de Kenney (CC0), du bruit filtré et des transitoires graves. Édition, changement de hauteur, filtrage et mixage pour Il Cono del Sol. La Paume des mille mains conserve son gong.
+
+- [Kenney RPG Audio pour Godot, révision 22eb79b](https://github.com/Boyquotes/kenney-rpg-audio-for-godot/tree/22eb79bb843bbcadcaa6ed119353a33265ffad11) · `creak_3`, `knife_slice_2`, `metal_pot_2`, `book_flip_1`, `door_close_3`.
+- Autres sources Kenney déjà référencées dans ce projet · `chop`, `metal_latch`, `book_close`, `space_trash_1`. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

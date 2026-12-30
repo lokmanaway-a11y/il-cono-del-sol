@@ -25,7 +25,7 @@ func run():
 	game.cfg.third=true
 	game.cfg.shadow=false
 	game.cfg.skin=3
-	game.cfg.pact=0
+
 	game.kit=[0,3,2,5,15]
 	game.ui.title_click(0)
 	game.ui.change_skin(1)

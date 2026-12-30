@@ -69,7 +69,7 @@ func go():
 		check(game.net._paths.is_empty(),"aucune négociation unilatérale")
 	await shot("lobby")
 	game.ui.edit_kit()
-	game.cfg.pact=0 if host else 1
+
 	game.kit=[4,6,7,9,13] if host else [1,2,3,5,14]
 	if brawl and !host:game.kit=[0,5,2,7,14]
 	if blades and !host:game.kit=[1,2,3,16,14]
@@ -103,7 +103,7 @@ func go():
 		var attacker
 		for id in game.sim.players:
 			if id>1:attacker=game.sim.players[id]
-		check(attacker.hp==80.,"pacte Sacrifice")
+		check(attacker.hp==100.,"PV initiaux uniformes")
 		if with_bots:
 			# Les points aléatoires de l’avenue peuvent placer une IA entre les duellistes.
 			for id in [-2,-3]:
@@ -121,7 +121,7 @@ func go():
 		game.sim.combat.cast(me,2,false)
 		check(me.cd[2]==0.,"refus de Répulsion hors kit en réseau")
 		game.sim.players[1].position=Vector3(0,.1,0)
-		game.sim.players[1].hp=20. if brawl else 7.
+		game.sim.players[1].hp=20. if brawl else 6.
 		attacker.position=Vector3(0,.1,9)
 		if rika:
 			game.sim.players[1].hp=9. if with_bots else 13.
@@ -129,14 +129,18 @@ func go():
 			attacker.position.z=3.5
 			attacker.ult=100.
 		if barrage:
-			game.sim.players[1].hp=50.
+			game.sim.players[1].hp=48.
 			attacker.position.z=3.12
 		game.sim.players[1].force_update_transform()
 		attacker.force_update_transform()
+		if OS.has_environment("ICS_DANSES"):
+			await wait_for(func():return game.arena.actors[remote].dance.current==8,"danse de l’invité chez l’hôte")
+			print("HÔTE · Back on 74 · lancement ",game.net.dances[remote].serial)
+			await wait_for(func():return not game.net.dances.has(remote),"arrêt de la danse")
 	else:
 		await wait_for(func():return game.playing and !game.state.is_empty(),"synchronisation")
 		print("START seed=",game.net.match_seed," spawn=",game.points[0])
-		check(game.net.kits.is_empty() and game.net.pacts.is_empty(),"secrets")
+		check(game.net.kits.is_empty(),"secrets")
 		await wait_for(func():return game.state.props.size()==game.arena.City.PROPS.size(),"objets complets")
 		check(game.state.players.size()>=2,"instantané")
 		await wait_for(func():return game.remaining<=(360. if full else 10.),"début")
@@ -148,13 +152,21 @@ func go():
 		await physics_frame
 		check(game.arena.get_world_3d().direct_space_state.intersect_ray(gap).is_empty(),"passage dégagé chez l’invité")
 		game.aim=Vector2(0,-.055)
+		if OS.has_environment("ICS_DANSES"):
+			await wait_for(game.dances.can_start,"état disponible pour danser")
+			check(game.dances.request(8),"demande de danse")
+			await wait_for(func():return game.arena.actors[game.mine].dance.current==8,"danse de l’invité confirmée")
+			print("INVITÉ · Back on 74 · lancement ",game.net.dances[game.mine].serial)
+			await create_timer(.48).timeout
+			check(game.dances.request(-1),"arrêt de la danse")
+			await wait_for(func():return not game.dances.local_active(),"arrêt confirmé par l’hôte")
 		await shot("duel")
 		if blades:
 			check(game.personal.kunai==1 and not game.personal.marked,"réserve privée initiale")
 			game.aim=Vector2(0,-.37)
 			_press(KEY_X)
 			await wait_for(func():return game.personal.marked and game.mine in game.arena.fx.anchors,"ancre réseau")
-			check(game.personal.kunai==0 and game.state.players[1].hp==7.,"aucun dégât à la pose")
+			check(game.personal.kunai==0 and game.state.players[1].hp==6.,"aucun dégât à la pose")
 			await shot("ancre")
 			_press(KEY_4)
 			await wait_for(func():return not game.personal.marked and game.state.players[game.mine].pos.z<6.,"téléportation réseau")
@@ -221,8 +233,8 @@ func go():
 			check(echo.cri.playing and echo.actor.scale.is_equal_approx(Vector3.ONE*1.4),"cri et double agrandi sur les deux postes")
 	await wait_for(func():return "kill" in seen,"élimination")
 	if rika:
-		# Sacrifice porte les dégâts à 6 PV. Le dernier coup retire les PV restants.
-		check(rika_ko_at==3 and rika_hits.slice(0,3)==[6.,6.,3. if with_bots else 1.],"dégâts transmis et KO à la troisième frappe")
+		# Chaque griffe retire 5 PV, dans la limite de la vie restante.
+		check(rika_ko_at==3 and rika_hits.slice(0,3)==[5.,5.,4. if with_bots else 3.],"dégâts transmis et KO à la troisième frappe")
 		print("RIKA dégâts ",rika_hits.slice(0,3)," / KO à la frappe ",rika_ko_at)
 	if barrage:
 		await wait_for(func():return seen.count("impact")==13,"treizième impact")

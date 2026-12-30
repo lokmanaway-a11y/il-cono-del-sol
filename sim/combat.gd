@@ -11,6 +11,7 @@ var projectiles: Array[Dictionary] = []
 var kunai_anchors: Dictionary = {}
 var barrages: Dictionary = {}
 var rika: Dictionary = {}
+var astres: Dictionary = {}
 var previous_bodies: Dictionary = {}
 var previous_clones: Dictionary = {}
 var projectile_shape := SphereShape3D.new()
@@ -21,6 +22,8 @@ func _init() -> void:
 	projectile_sweep.collision_mask = 1
 
 func clear() -> void:
+	for id: int in astres.keys():
+		_cancel_astre(id)
 	zones.clear()
 	projectiles.clear()
 	kunai_anchors.clear()
@@ -33,6 +36,7 @@ func remove_owner(id: int) -> void:
 	drop_kunai(id)
 	cancel_barrage(id)
 	cancel_rika(id)
+	cancel_astre_for(id)
 	for index in range(zones.size() - 1, -1, -1):
 		if zones[index].source == id:
 			zones.remove_at(index)
@@ -47,10 +51,13 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if spell < 0 or spell >= Spells.CD.size() or not sim.alive(player):
 		return
 	if not (sim.training and player.id == 1):
-		if not player.kit.has(spell) or (spell == Spells.RIKA and player.kit.back() != spell):
+		if not player.kit.has(spell) or (spell in [Spells.RIKA, Spells.ASTRE] and player.kit.back() != spell):
 			return
 	if player.barrage_locked:
 		_deny(player, spell, "Pris dans le barrage")
+		return
+	if player.astre_locked:
+		_deny(player, spell, "Pris dans l’astre")
 		return
 	if player.stun > 0.0:
 		_deny(player, spell, "Paralysé")
@@ -73,14 +80,12 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if player.cd[spell] > 0.0 or (spell == Spells.BARRAGE and barrages.has(player.id)):
 		_deny(player, spell, "Pouvoir en recharge")
 		return
-	if (spell >= 12 and spell <= Spells.PALM) or spell == Spells.RIKA:
+	if spell in Spells.ULTIMATES:
 		_cast_ultimate(player, spell)
 		return
 	player.spawn_guard = 0.0
 	var origin := player.eye()
 	var cooldown: float = Spells.CD[spell]
-	if player.pact == 3 and player.is_on_floor() and player.velocity.length() < 0.8:
-		cooldown *= 0.78
 	if spell == Spells.BARRAGE:
 		player.cd[spell] = cooldown
 		barrages[player.id] = {"start": sim.clock, "next": 1, "origin": origin, "target": 0, "last_aim": sim.clock}
@@ -123,7 +128,7 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	_emit_result("cast", player, spell, origin, result)
 
 func punch(player: Fighter, strength: float) -> void:
-	if player.barrage_locked:
+	if player.barrage_locked or player.astre_locked:
 		return
 	player.spawn_guard = 0.0
 	var range_m := lerpf(Spells.PUNCH_MIN_RANGE, Spells.PUNCH_MAX_RANGE, strength)
@@ -313,6 +318,7 @@ func tick(dt: float) -> void:
 				done = _celestial_tick(zone)
 		if done:
 			zones.remove_at(index)
+	_tick_astres()
 
 func cancel_barrage(id: int) -> void:
 	var barrage: Dictionary = barrages.get(id, {})
@@ -329,7 +335,7 @@ func _tick_barrages() -> void:
 		if not barrages.has(id):
 			continue
 		var source: Fighter = sim.players.get(id)
-		if not sim.alive(source) or source.barrage_locked or source.stun > 0.0 or source.silence > 0.0 \
+		if not sim.alive(source) or source.barrage_locked or source.astre_locked or source.stun > 0.0 or source.silence > 0.0 \
 			or source.gravity_pending or source.pin > 0.0 or source.rewind > 0.0 \
 			or source.position.y < sim.FALL_LIMIT:
 			cancel_barrage(id)
@@ -408,7 +414,7 @@ func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bo
 	elif last:
 		var horizontal := source.aim().slide(target.up_direction).normalized()
 		sim.push(target, (horizontal + target.up_direction * 0.30).normalized() * 15.0, source.id, SPELL)
-	else:
+	elif not target.astre_locked:
 		_set_barrage_target(barrage, target.id)
 		barrage.last_aim = sim.clock
 		target.hold_barrage()
@@ -575,6 +581,8 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 		return {"a": source.center() - toward.limit_length(Spells.PULL_STOP), "b": start,
 			"value": speed, "msg": "Attraction"}
 	var victim := target as Fighter
+	if victim.astre_locked:
+		return {"error": "Cible prise dans l’astre"}
 	if victim.gravity_pending or victim.pin > 0.0:
 		return {"error": "Cible plaquée au mur" if victim.pin_normal != Vector3.ZERO else "Cible plaquée au sol"}
 	victim.cancel_traversal()
@@ -717,6 +725,8 @@ func _celestial_contact(contacts: Dictionary, body: CollisionObject3D, from: Vec
 func _swap(source: Fighter, target: Node3D) -> Dictionary:
 	if source.anchor > 0.0 or target.anchor > 0.0:
 		return {"error": "Permutation bloquée par Ancrage"}
+	if target is Fighter and target.astre_locked:
+		return {"error": "Cible prise dans l’astre"}
 	if target is Fighter and (target.gravity_pending or target.pin > 0.0):
 		return {"error": "Cible plaquée au mur" if target.pin_normal != Vector3.ZERO else "Cible plaquée au sol"}
 	var source_center := source.center()
@@ -863,6 +873,9 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 	player.spawn_guard = 0.0
 	player.ult = 0.0
 	player.cd[spell] = Spells.CD[spell]
+	if spell == Spells.ASTRE:
+		_cast_astre(player)
+		return
 	if spell == Spells.RIKA:
 		var point := _rika_point(player)
 		rika[player.id] = {"start": sim.clock, "next": 1, "appeared": false, "point": point, "focus": 0}
@@ -870,7 +883,7 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 		return
 	if spell == Spells.PALM:
 		var origin := player.eye()
-		var selected := _palm_aim(player)
+		var selected := _aim_fighter(player, Spells.PALM, Spells.PALM_AIM_MARGIN)
 		var victim := selected.get("body") as Fighter
 		var point: Vector3 = selected.at
 		var target := 0 if victim == null else victim.id
@@ -893,16 +906,18 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 		"radius": radius, "pulse": 0, "records": {}})
 	sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, radius)
 
-func _palm_aim(player: Fighter) -> Dictionary:
+func _aim_fighter(player: Fighter, spell: int, margin: float) -> Dictionary:
 	var origin := player.eye()
 	var direction := player.aim()
-	var end := origin + direction * float(Spells.RANGE[Spells.PALM])
+	var end := origin + direction * float(Spells.RANGE[spell])
 	var aimed := _trace(player, origin, end)
 	if aimed.get("body") is Fighter:
 		return {"at": aimed.body.center(), "body": aimed.body}
 	var limit: Vector3 = aimed.at
 	var depth := origin.distance_to(limit)
-	var selected := {"at": limit - direction * minf(depth, 0.04) if aimed.has("blocked") else limit}
+	var selected := aimed
+	if aimed.has("blocked"):
+		selected.at = limit - direction * minf(depth, 0.04)
 	for target: Fighter in sim.players.values():
 		if target == player or not sim.alive(target) or sim.allies(player.id, target.id):
 			continue
@@ -910,11 +925,109 @@ func _palm_aim(player: Fighter) -> Dictionary:
 		var distance := direction.dot(center - origin)
 		if distance <= 0.0 or distance >= depth:
 			continue
-		if _capsule_intersection(origin, limit, center, target.height(), Spells.PALM_AIM_MARGIN).is_finite() \
+		if _capsule_intersection(origin, limit, center, target.height(), margin).is_finite() \
 			and _trace(player, origin, center).get("body") == target:
 			depth = distance
 			selected = {"at": origin + direction * depth, "body": target}
 	return selected
+
+func _cast_astre(player: Fighter) -> void:
+	const SPELL := Spells.ASTRE
+	var selected := _aim_fighter(player, SPELL, Spells.ASTRE_AIM_MARGIN)
+	var victim := selected.get("body") as Fighter
+	if victim == null:
+		var reason := "Obstacle" if selected.has("blocked") or selected.has("body") else "Cible hors de portée ou manquée"
+		if _dispel_clone(selected, player, SPELL):
+			reason = "Double dissipé"
+		sim.emit_effect("miss", player.id, 0, SPELL, selected.at, selected.at, 0.0, reason)
+		return
+	if victim.spawn_guard > 0.0 or victim.anchor > 0.0 or victim.astre_locked \
+		or victim.barrage_locked or victim.gravity_pending or victim.pin > 0.0:
+		var point := victim.center()
+		sim.emit_effect("miss", player.id, 0, SPELL, point, point, 0.0, "Cible protégée")
+		return
+	if victim.reflect > 0.0:
+		_reflect(player, victim, SPELL)
+		var point := victim.center()
+		sim.emit_effect("miss", player.id, 0, SPELL, point, point, 0.0, "Astre repoussé par Ricochet")
+		return
+	var from := victim.center()
+	var lift := Spells.ASTRE_LIFT * (0.34 if victim.shield > 0.0 else 1.0)
+	var up: Vector3 = sim.global_basis * Vector3.UP
+	var contact := KinematicCollision3D.new()
+	if victim.test_move(victim.global_transform, up * lift, contact, victim.safe_margin):
+		lift = maxf(0.0, contact.get_travel().dot(up.normalized()) / up.length() - 0.05)
+	var to := from + Vector3.UP * lift
+	victim.hold_astre()
+	astres[player.id] = {"target": victim.id, "start": sim.clock, "a": from, "b": to, "point": from}
+	sim.emit_effect("cast", player.id, victim.id, SPELL, from, to, Spells.ASTRE_TIME)
+
+func cancel_astre_for(id: int) -> void:
+	for owner: int in astres.keys():
+		if astres.has(owner) and (owner == id or astres[owner].target == id):
+			_cancel_astre(owner)
+
+func _cancel_astre(id: int) -> void:
+	var astre: Dictionary = astres[id]
+	_release_astre(id)
+	sim.emit_effect("miss", id, astre.target, Spells.ASTRE, astre.point, astre.point, 0.0, "Astre interrompu")
+
+func _release_astre(id: int) -> void:
+	var victim: Fighter = sim.players.get(astres[id].target)
+	astres.erase(id)
+	if sim.alive(victim):
+		victim.astre_locked = false
+		victim.landing_protected = true
+
+func _tick_astres() -> void:
+	for id: int in astres.keys():
+		if not astres.has(id):
+			continue
+		var astre: Dictionary = astres[id]
+		var source: Fighter = sim.players.get(id)
+		var victim: Fighter = sim.players.get(astre.target)
+		if not sim.alive(source) or source.stun > 0.0 or source.silence > 0.0 \
+			or source.barrage_locked or source.astre_locked or source.gravity_pending or source.pin > 0.0 \
+			or source.rewind > 0.0 or source.position.y < sim.FALL_LIMIT \
+			or not sim.alive(victim) or not victim.astre_locked or victim.spawn_guard > 0.0 \
+			or victim.anchor > 0.0 or victim.gravity_pending or victim.position.y < sim.FALL_LIMIT \
+			or sim.allies(id, victim.id):
+			_cancel_astre(id)
+			continue
+		var elapsed: float = sim.clock - astre.start
+		var progress := smoothstep(0.0, Spells.ASTRE_LIFT_TIME, elapsed)
+		var goal: Vector3 = astre.a.lerp(astre.b, progress)
+		var travel := goal - victim.center()
+		if travel.length_squared() > 0.00000001:
+			victim.move_and_collide(sim.global_basis * travel, false, victim.safe_margin)
+			victim.force_update_transform()
+		astre.point = victim.center()
+		if astre.point.distance_squared_to(goal) > 0.0025:
+			_cancel_astre(id)
+		elif elapsed + 0.000001 >= Spells.ASTRE_TIME:
+			_release_astre(id)
+			_explode_astre(source, victim, astre.b)
+
+func _explode_astre(source: Fighter, victim: Fighter, center: Vector3) -> void:
+	const SPELL := Spells.ASTRE
+	const RADIUS := Spells.ASTRE_RADIUS
+	sim.emit_effect("impact", source.id, victim.id, SPELL, center, center, RADIUS)
+	for entry in _around(center, RADIUS, source.id):
+		var target = entry.body
+		var offset: Vector3 = entry.point - center
+		var intensity := 1.0 - clampf(offset.length() / RADIUS, 0.0, 1.0)
+		var outward := offset.slide(Vector3.UP).normalized()
+		if outward.is_zero_approx():
+			outward = (center - source.center()).slide(Vector3.UP).normalized()
+		var force := outward * lerpf(6.0, 14.0, intensity) + Vector3.UP * lerpf(1.0, 3.0, intensity)
+		if target is Fighter:
+			var amount := lerpf(Spells.ASTRE_EDGE_DAMAGE, Spells.ASTRE_DAMAGE, intensity)
+			if sim.damage(target, amount, source.id, SPELL, "Naissance de l’astre divin"):
+				sim.push(target, force, source.id, SPELL, target != victim)
+		else:
+			target.apply_push(force, source.id, SPELL)
+	if is_instance_valid(sim.shutters):
+		sim.shutters.break_in_radius(center, RADIUS)
 
 func _palm_tick(zone: Dictionary) -> bool:
 	if zone.age < Spells.PALM_CLAP_TIME:
@@ -1002,7 +1115,7 @@ func _loop_tick(zone: Dictionary) -> bool:
 		var saved: Dictionary = records[target]
 		if target is Fighter:
 			if target.deaths != saved.deaths or target.spawn_guard > 0.0 \
-				or target.gravity_pending or target.pin > 0.0:
+				or target.gravity_pending or target.pin > 0.0 or target.astre_locked:
 				continue
 			var feet: Vector3 = saved.center - target.up_direction * target.height() * 0.5
 			var destination: Vector3 = sim.nearest_walkable(target, feet)

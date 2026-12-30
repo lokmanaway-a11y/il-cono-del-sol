@@ -1,0 +1,37 @@
+attendu	émission	extrait	diagnostic	temps du banc (ms)
+20	[20]	tom normal / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	184
+20	[20]	tom vite / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	161
+20	[20]	tom lent / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	228
+20	[20]	tom normal / Chibaku Tensei	« Chiba cutan C. »   →   Naissance de l’astre divin	171
+20	[20]	tom vite / Chibaku Tensei	« Chibacutan C. »   →   Naissance de l’astre divin	225
+20	[20]	tom lent / Chibaku Tensei	« Chibakutan, c'est »   →   Naissance de l’astre divin	178
+20	[20]	tom normal / Tchibakou tenseï	« Thibackout enseigne. »   →   Naissance de l’astre divin	154
+20	[20]	tom vite / Tchibakou tenseï	« Chibakout enseigne. »   →   Naissance de l’astre divin	154
+20	[20]	tom lent / Tchibakou tenseï	« Kibaku t'enseigne. »   →   Naissance de l’astre divin	193
+-1	[]	tom normal / L’astre divin	Entendu « L'astre divin. »	118
+-1	[]	tom normal / Naissance	Entendu « Naissance. »	125
+-1	[]	tom normal / Un astre divin	Entendu « Un astre divin. »	140
+-1	[]	tom normal / Tu pensais	Entendu « Tu pensais »	80
+-1	[]	tom normal / Chiba	Entendu « Chiba. »	94
+-1	[]	tom normal / Le bac	Entendu « Le bac. »	99
+-1	[]	tom normal / Un désastre divin	Entendu « Un désastre divin. »	98
+-1	[]	tom normal / Le matin	Entendu « Le matin. »	84
+-1	[]	tom normal / La naissance de ma fille	Entendu « La naissance de ma fille. »	161
+20	[20]	siwis normal / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	131
+20	[20]	siwis vite / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	141
+20	[20]	siwis lent / Naissance de l’astre divin	« Naissance de l'astre divin. »   →   Naissance de l’astre divin	126
+20	[20]	siwis normal / Chibaku Tensei	« Shibacu tan sait. »   →   Naissance de l’astre divin	110
+20	[20]	siwis vite / Chibaku Tensei	« Shibacu tensait »   →   Naissance de l’astre divin	126
+20	[20]	siwis lent / Chibaku Tensei	« Shiba Cut en sait. »   →   Naissance de l’astre divin	248
+20	[20]	siwis normal / Tchibakou tenseï	« Chibaku Tensei. »   →   Naissance de l’astre divin	140
+20	[20]	siwis vite / Tchibakou tenseï	« Chibaku Tensei. »   →   Naissance de l’astre divin	126
+20	[20]	siwis lent / Tchibakou tenseï	« Shiba Koutan Sey »   →   Naissance de l’astre divin	216
+-1	[]	siwis normal / L’astre divin	Entendu « L'astre divin. »	122
+-1	[]	siwis normal / Naissance	Entendu « Naissance. »	93
+-1	[]	siwis normal / Un astre divin	Entendu « En astre divin. »	120
+-1	[]	siwis normal / Tu pensais	Entendu « Tu pensais »	95
+-1	[]	siwis normal / Chiba	Entendu « Shiba. »	67
+-1	[]	siwis normal / Le bac	Entendu « Le bac. »	79
+-1	[]	siwis normal / Un désastre divin	Entendu « Un désastre divin. »	141
+-1	[]	siwis normal / Le matin	Entendu « Le matin. »	105
+-1	[]	siwis normal / La naissance de ma fille	Entendu « La naissance de ma fille. »	182

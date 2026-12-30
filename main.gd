@@ -51,11 +51,12 @@ func new_round():
 func _setup_prediction():
 	prediction=preload("res://net/prediction.gd").new()
 	add_child(prediction)
-	prediction.setup(mine,cfg.pact)
+	prediction.setup(mine)
 
 var net=Session.new()
 var voice=Voice.new()
 var ui=Interface.new()
+var dances=preload("res://art/dance_director.gd").new()
 var arena
 var sim
 var screen="title"
@@ -64,7 +65,7 @@ var solo=false
 var playing=false
 var mine=1
 var kit=DEFAULT_KIT.duplicate()
-var cfg={"music":true,"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
+var cfg={"music":true,"ink":true,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
 var address="127.0.0.1"
 var remaining=MATCH_SECONDS
 var aim=Vector2.ZERO
@@ -116,9 +117,8 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE,S.CELESTIAL] if i<4 else range(12,16)+[S.RIKA]):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE,S.CELESTIAL] if i<4 else S.ULTIMATES):seen.append(spells[i])
 			if seen.size()==5:kit=seen
-	cfg.pact=clampi(cfg.pact,0,3)
 	if cfg.skin not in Session.SKINS:cfg.skin=0
 	cfg.voice=clampi(cfg.voice,0,2)
 	add_child(net)
@@ -130,6 +130,7 @@ func _ready():
 	add_child(canvas)
 	ui.game=self
 	canvas.add_child(ui)
+	dances.setup(self,canvas)
 	net.changed.connect(lobby_change)
 	net.started.connect(func():begin(false))
 	net.ended.connect(results)
@@ -207,6 +208,9 @@ func mic():
 	voice.set_transmit(cfg.talk and screen=="game")
 
 func go(dest):
+	if dest!="game":
+		dances.wheel.cancel()
+		if screen=="game" and playing and dances.local_active():dances.request(-1)
 	if screen=="settings":
 		voice.cancel_calibration()
 	screen=dest
@@ -246,6 +250,7 @@ func leave():
 	go("title")
 
 func dispose_match():
+	dances.clear()
 	playing=false
 	for node in [sim,arena,prediction]:
 		if is_instance_valid(node):
@@ -299,7 +304,7 @@ func begin(training):
 		add_child(sim)
 		sim.one_life=last_standing()
 		if team_play():sim.teams=net.teams.duplicate()
-		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.PROPS,solo,{1:cfg.pact} if solo else net.pacts)
+		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.PROPS,solo)
 		sim.shutters=arena.city.shutters
 		if solo:
 			sim.fx.connect(event)
@@ -313,6 +318,7 @@ func begin(training):
 	else:
 		_setup_prediction()
 	playing=true
+	dances.begin()
 	for id in muted:voice.mute(id,muted[id])
 	go("game")
 
@@ -359,6 +365,9 @@ func event(e):
 			if e.id==mine:combat_line("Rika   /   6 s" if e.spell==S.RIKA else spell+"   /   En vol",color,800)
 		"cast","impact":
 			if e.id!=mine or e.spell<0:return
+			if e.spell==S.ASTRE:
+				combat_line("Astre   /   Élévation" if e.kind=="cast" else "Astre   /   Implosion",color,1000)
+				return
 			if e.spell==S.BARRAGE:
 				if e.kind=="cast":series.clear()
 				return
@@ -398,13 +407,13 @@ func event(e):
 			var amount=str(snappedf(e.value,.1)).replace(".",",")
 			if e.target==mine:
 				flash=.6
-				taken="−"+amount+" PV   /   "+e.msg
+				taken="−"+amount+" PV   /   "+("Astre divin" if e.spell==S.ASTRE else e.msg)
 				taken_end=now+1600
 			elif e.id==mine:
 				marker=.24
 				focus_id=e.target
 				focus_end=now+1950
-				# Les PV proviennent exclusivement du simulateur, après pacte et plafonnement.
+				# Les PV proviennent exclusivement du simulateur, après plafonnement.
 				if e.spell==S.BARRAGE:
 					var hits=series.get(e.target,[0.,0])
 					hits[0]+=e.value
@@ -421,6 +430,9 @@ func event(e):
 
 func _input(e):
 	if opening:return
+	if screen=="game" and playing and dances.wheel.consume(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and !e.echo:
 		if e.keycode==KEY_ESCAPE:
 			back()
@@ -517,6 +529,7 @@ func controls():
 
 func commands_step(dt,data):
 	var commands={1:data} if solo else net.take_inputs()
+	dances.check_commands(commands)
 	if remaining<=duration():sim.step(dt,commands)
 
 func _physics_process(dt):
@@ -571,6 +584,7 @@ func _process(dt):
 	marker=move_toward(marker,0.,dt)
 	if !state.is_empty() and state.players.has(mine):
 		if last_standing():survival.follow(self,state.players)
+		dances.update(dt)
 		arena.render(prediction.interpolate(state,mine) if prediction else state,dt)
 
 func _notification(what):

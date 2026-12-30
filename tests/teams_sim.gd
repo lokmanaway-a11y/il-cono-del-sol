@@ -135,7 +135,7 @@ func _one_life_rounds() -> void:
 		sim.teams = {-2: 2, 1: 1, 2: 2} if team_mode else {}
 		sim.start({-2: {}, 1: {}, 2: {}}, {1: kit},
 			[Vector3(-6, 0.03, 0), Vector3(0, 0.03, 0), Vector3(0, 0.03, -3)],
-			[{"at": home, "kind": Sim.Prop.Kind.BALL}], false, {1: 1})
+			[{"at": home, "kind": Sim.Prop.Kind.BALL}], false)
 		source = sim.players[1]
 		enemy = sim.players[2]
 		var bot: Fighter = sim.players[-2]
@@ -163,15 +163,15 @@ func _one_life_rounds() -> void:
 		source = sim.players[1]
 		enemy = sim.players[2]
 		bot = sim.players[-2]
-		_check(sim.players.keys() == [-2, 1, 2] and source.kit == kit and source.pact == 1
+		_check(sim.players.keys() == [-2, 1, 2] and source.kit == kit
 			and source.position == next_points[1] and bot.position == next_points[0] and enemy.position == next_points[2],
-			"Les mêmes participants, kits et pactes repartent des nouveaux points")
+			"Les mêmes participants, kits repartent des nouveaux points")
 		_check(source.kills == 2 and enemy.deaths == 1 and bot.deaths == 1
 			and sim.team_scores == ([2, 0] if team_mode else [0, 0]), "Les scores cumulés survivent au changement de manche")
-		_check(source.hp == 80.0 and enemy.hp == 100.0 and bot.hp == 100.0 and source.silence == 0.0
+		_check(source.hp == 100.0 and enemy.hp == 100.0 and bot.hp == 100.0 and source.silence == 0.0
 			and source.ult == 0.0 and source.cd[Spells.RIKA] == 0.0 and source.kunai_stock == 1
 			and enemy.respawn == 0.0 and bot.respawn == 0.0 and sim.clock == 0.0,
-			"La manche réinitialise chaque combattant en tenant compte de son pacte")
+			"La manche réinitialise chaque combattant avec 100 PV")
 		prop = sim.props[0]
 		_check(sim.clones.is_empty() and sim.combat.rika.is_empty() and sim.combat.projectiles.is_empty()
 			and not sim.private_state(1).marked and prop.kind == Sim.Prop.Kind.BALL and prop.position == home

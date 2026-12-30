@@ -43,7 +43,7 @@ func run():
 	game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.cfg.merge({"nick":["Rei","Sora","Kai","Mika"][n],"voice":0,"music":false,"skin":n,"pact":0,"shadow":false},true)
+	game.cfg.merge({"nick":["Rei","Sora","Kai","Mika"][n],"voice":0,"music":false,"skin":n,"shadow":false},true)
 	game.ui.music.stop()
 	game.kit=kit.duplicate()
 	net=game.net
@@ -66,7 +66,7 @@ func run():
 			check(net.launch(),"lancement")
 		await wait_for(func():return game.playing and game.state.has("players") and game.state.players.size()==4,"réception des quatre combattants")
 		check(net.round_wins.is_empty() and net.team_scores==[0,0],"nouvelle partie")
-		if not host:check(net.kits.is_empty() and net.pacts.is_empty(),"secret")
+		if not host:check(net.kits.is_empty(),"secret")
 		var ids=net.roster.keys()
 		ids.sort()
 		var champion=net.teams[1] if grouped else 1

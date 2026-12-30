@@ -39,7 +39,12 @@ func _initialize() -> void:
 			"Iray Chine.", "Iraïchin.", "Iraye chine", "Ireishin", "Ireshin", "Irachin",
 			"Et Raichin", "Irishine", "Ira et Chin", "Ira et Shin", "Téléportation", "« TÉLÉPORTATION ! »"]:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
-	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage."]:
+	for raw in ["Naissance de l’astre divin", "Naissance de l'astre divin.", "Chibaku Tensei", "Tchibakou tenseï", "Chibacutan C."]:
+		_check(Incantations.identify(raw) == 20, raw)
+	for raw in ["astre divin", "Naissance", "Chiba", "Tensei", "Un désastre divin"]:
+		_check(Incantations.identify(raw) == -1, raw)
+	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage.", "Parage.", "PAR ÂGE !",
+			"par age", "La   rage", "À l’âge.", "A l'age", "à l’âge", "à l âge"]:
 		_check(Incantations.identify(raw) == BARRAGE, raw)
 	for raw: String in ["Répulsion céleste", "La répulsion céleste", "« RÉPULSION CÉLESTE ! »",
 			"Shinra Tensei", "Shinra Tenseï", "Chinra Tensé", "Shinra tensait", "Chara Tensei",
@@ -66,7 +71,9 @@ func _initialize() -> void:
 			"Il est riche", "Irène chine", "Iris chiné", "Pomme des mille mentons", "Pomme des mille moments",
 			"frappe la vigne", "la frappe divine", "frappe divine maintenant", "frappe divine frappe divine",
 			"téléportations", "la téléportation fonctionne", "la téléportation", "téléportation, téléportation",
-			"hiraishin maintenant", "attends je lance hiraishin", "coups", "parage", "par âge",
+			"hiraishin maintenant", "attends je lance hiraishin", "coups", "rage", "l’âge", "âge", "la rage de gagner", "par hasard", "par heure", "orage", "à l’arrache", "par h et par jour",
+			"il a la rage", "à l’âge de vingt ans", "par âge décroissant", "le parage", "les parages",
+			"un barrage", "barrage routier", "un classement par âge", "le garage", "à la plage",
 			"barrage de coup", "barrage de coups", "barrage de cou", "barrage de coupe", "barrage en cours",
 			"barrage de coups de pied", "je lance un barrage de coups",
 			"Céleste", "Shinra", "Tensei", "Répulsion céleste maintenant", "Shinra Tensei maintenant",
@@ -74,6 +81,7 @@ func _initialize() -> void:
 			"Chine intense", "Char a dansé", "Chara t’enseigne", "Chara tensait maintenant"]:
 		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
 	_check_recognized_signal()
+	_check_manual_release()
 	_check_repulsion_signals()
 	_check_short_pause()
 	_check_schedule()
@@ -121,10 +129,52 @@ func _check_recognized_signal() -> void:
 	_transcript(voice, 16, "BARRAGE !", 3030)
 	_check(events == [[BARRAGE, "Barrage"]], "un seul signal pour deux détections rapprochées de Barrage")
 	events.clear()
-	voice._pending[17] = {"expires": 6550, "first_transcript": "Barrage",
-		"expected_spell": BARRAGE, "confirming": true}
-	voice._handle_recognition({"kind": "transcript", "utterance": 17, "text": "Parage"}, 4100)
-	_check(events.is_empty(), "rejet de Barrage si le second décodage donne Parage")
+	var serial := 17
+	for alias in ["Parage", "Par âge", "LA RAGE", "À l’âge", "Arage.", "Par rage", "Par rache", "Par hash", "Par h."]:
+		var now := 4100 + (serial - 17) * 800
+		voice._pending[serial] = {"expires": now+2500, "pcm": PackedByteArray([0,0])}
+		voice._handle_recognition({"kind":"transcript", "utterance":serial, "text":alias},now)
+		_transcript(voice, serial+100, "Barrage", now+110)
+		_check(events == [[BARRAGE,"Barrage"]], "nom canonique et délai commun pour "+alias)
+		events.clear()
+		voice._kit = [PALM]
+		_transcript(voice, serial+200, alias, now+700)
+		_check(events.is_empty(), "alias de Barrage hors sélection " + alias)
+		voice._kit = [BARRAGE]
+		serial += 1
+	voice.free()
+
+func _check_manual_release() -> void:
+	var voice := Schedule.new()
+	var events := []
+	voice.recognized.connect(func(id, word): events.append([id,word]))
+	voice._kit = [BARRAGE, REPULSION, CELESTIAL_REPULSION]
+	voice._worker = PacketPeerUDP.new()
+	voice._worker_port = 1
+	voice._recognition_enabled = true
+	var frame := PackedByteArray()
+	frame.resize(Codec.FRAME * 2)
+	voice.hold(true)
+	for i in 9:voice._on_audio(frame, .024)
+	voice._on_audio(frame, 0.)
+	var id := voice._preview
+	_check(id >= 0, "première lecture pendant la pause avec V")
+	var early := {"kind":"transcript","utterance":id,"text":"La rage."}
+	voice._handle_recognition(early, Time.get_ticks_msec())
+	_check(events.is_empty(),"pas de lancement sur réponse provisoire")
+	voice.hold(false)
+	voice._handle_recognition(early, Time.get_ticks_msec())
+	_check(events == [[BARRAGE,"Barrage"]] and voice.dispatched.size()==1,
+		"relâcher V valide une fois, sans relecture ni silence supplémentaire")
+	events.clear()
+	voice.hold(true)
+	for i in 9:voice._on_audio(frame,.022)
+	voice.hold(false)
+	_check(voice.dispatched.size()==2, "relâcher V envoie sans attendre une pause")
+	var late := {"kind":"transcript","utterance":voice.dispatched.back(),"text":"Répulsion céleste"}
+	voice._handle_recognition(late, Time.get_ticks_msec())
+	_check(events == [[19,"Répulsion céleste"]],"fin du décodage après V")
+	voice._worker_port = 0
 	voice.free()
 
 func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:
@@ -215,7 +265,7 @@ func _check_schedule() -> void:
 	voice._reset_recognition()
 	voice._handle_recognition({"kind":"transcript","utterance":dropped,"text":"Répulsion"},Time.get_ticks_msec())
 	_check(events.size()==2 and voice._pending.is_empty(),"aucun lancement après changement de scène")
-	for raw in ["Parage","Chara t’enseigne","Par mutation","Prita aide-moi","Ricard aide-moi"]:
+	for raw in ["Chara t’enseigne","Par mutation","Prita aide-moi","Ricard aide-moi"]:
 		_check(Incantations.identify(raw)==-1 and Incantations.context_weight(raw)>0,"confirmation préalable pour "+raw)
 	for raw in ["Taume des mille mains","Ritochet","Vépulsion","Chara dansait","Shinra dansait"]:
 		_check(Incantations.identify(raw)==-1, "aucun déclenchement direct pour "+raw)

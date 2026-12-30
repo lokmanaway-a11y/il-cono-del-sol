@@ -83,7 +83,7 @@ func run() -> void:
 	await until(func() -> bool: return host.kits.size() == 3, "préparation du match")
 	check(host.launch(), "lancement équipes")
 	await until(func() -> bool: return ariane.phase == "game" and basile.phase == "game", "lancement aux invités")
-	check(ariane.kits.is_empty() and basile.pacts.is_empty(), "kits et pactes privés")
+	check(ariane.kits.is_empty() and basile.kits.is_empty(), "kits privés")
 	check(not host.set_team_mode(false) and not host.set_one_life(false) and not host.set_bots(false), "configuration figée")
 	basile.round_changed.connect(func() -> void:
 		round_events.append([basile.round_no, basile.round_wins.duplicate(), basile.round_over, basile.round_winner]))

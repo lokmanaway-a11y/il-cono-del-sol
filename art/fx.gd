@@ -11,12 +11,15 @@ const CUE_PRIORITY := {"rika_bague": 2, "rika_eveil": 3, "rika_griffe": 1, "rika
 	"poing_charge": 3, "sort_impact": 2, "parkour_propulsion": 0, "cloth_belt": 0}
 const CUE_INTERVAL_MS := {"sort_impact": 50, "poing_charge": 30, "rika_griffe": 32, "rika_impact": 35}
 var rng=RandomNumberGenerator.new()
+const Astre=preload("res://art/astre.gd")
+var astres:Dictionary={}
 var voices: Dictionary = {}
 var recent_cues: Dictionary = {}
 
 func _ready():
 	rng.seed=12135
 	CelestialWave.prepare()
+	Astre.prepare()
 	if AudioServer.get_bus_index(COMBAT_BUS) < 0:
 		AudioServer.add_bus()
 		var index := AudioServer.bus_count - 1
@@ -269,7 +272,29 @@ func kunai_effect(e):
 	if warp:Kunai.warp(self,e.a,e.b)
 	Kunai.drop(self,point,rotation)
 
+func _astre(e):
+	var orb=astres.get(e.id)
+	if e.kind=="cast":
+		if is_instance_valid(orb):orb.queue_free()
+		orb=Astre.new()
+		astres[e.id]=orb
+		add_child(orb)
+		orb.setup(e.a,e.b,e.value)
+		emit_at(e.a,preload("res://art/audio/choc_levee.ogg"),-5.,1.,0.,12.,2)
+	elif e.kind=="impact":
+		if is_instance_valid(orb):orb.explode()
+		astres.erase(e.id)
+		burst(e.b,Color("ffd08d"),36,4.6)
+		for j in 3:ring(e.b,4.5+2.35*j,Color("ffdaa2"),Vector3.UP,.27+j*.055,0,.026*j)
+	elif e.kind=="miss":
+		if is_instance_valid(orb):orb.queue_free()
+		astres.erase(e.id)
+		burst(e.b,Color("f8c892"),12,.7)
+
 func effect(e):
+	if e.spell==S.ASTRE and e.kind in ["cast","impact","miss"]:
+		_astre(e)
+		return
 	var id=e.spell
 	if id==16:
 		kunai_effect(e)

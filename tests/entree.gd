@@ -30,7 +30,7 @@ func run():
 	game.cfg.third=true
 	game.cfg.skin=0
 	game.cfg.nick="Rei"
-	game.cfg.pact=0
+
 	game.kit=[16,0,2,5,13]
 	game.ui.music.stop()
 	await frames(50)

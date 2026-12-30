@@ -87,7 +87,7 @@ func _playing_with_both() -> bool:
 func _on_dropped(id: int) -> void:
 	dropped = {"id": id, "temps_ms": Time.get_ticks_msec(), "absent_du_salon": not game.net.roster.has(id),
 		"absent_de_la_simulation": game.sim != null and not game.sim.players.has(id),
-		"session_privée_effacée": not game.net.kits.has(id) and not game.net.pacts.has(id) and not game.net._inputs.has(id)}
+		"session_privée_effacée": not game.net.kits.has(id) and not game.net._inputs.has(id)}
 
 func _expect_results(scenario: String) -> void:
 	if not await _until(func(): return game.screen == "results", 20000):

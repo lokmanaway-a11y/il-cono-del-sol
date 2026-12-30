@@ -7,8 +7,11 @@ const G=preload("res://art/geometry.gd")
 const WRIST=Vector3(0.,-.23,-.008)
 const PALM=15
 const SPHERE=13
+const ASTRE=20
+const ASTRE_END=2.66
 
 static func weight(spell:int,t:float)->float:
+	if spell==ASTRE:return smoothstep(0.,.26,t)*(1.-smoothstep(2.40,ASTRE_END,t))
 	if spell==PALM:return smoothstep(0.,.21,t)*(1.-smoothstep(.72,1.10,t))
 	return smoothstep(0.,.22,t)*(1.-smoothstep(1.13,1.46,t))
 
@@ -18,6 +21,9 @@ static func hand_axis(direction:Vector3,normal:Vector3)->Basis:
 	return Basis(x,y,x.cross(y))
 
 static func _hand(spell:int,i:int)->Basis:
+	if spell==ASTRE:
+		var side=i*2.-1.
+		return hand_axis(Vector3(-.052*side,1.,-.085),Vector3(-side,0.,0.))
 	if spell==PALM:
 		return hand_axis(Vector3(i*2.-1.,.15,-.26),Vector3.UP)
 	if i==1:return hand_axis(Vector3(-.09,1.,.09),Vector3(-.28,0.,-1.))
@@ -37,7 +43,22 @@ static func _reach(a,i:int,goal:Vector3,normal:Vector3,w:float):
 static func body(a,t:float):
 	var w=weight(a.ultimate_spell,t)
 	if w<=0.:return
-	if a.ultimate_spell==PALM:
+	if a.ultimate_spell==ASTRE:
+		# La poussée finale des poignets précède la rupture de la coque.
+		var tense=smoothstep(1.86,2.29,t)*(1.-smoothstep(2.37,2.56,t))
+		var sternum=a.limbs[0]
+		var skull=a.limbs[1]
+		var base=sternum.position
+		sternum.basis=sternum.basis.slerp(Basis(Vector3.RIGHT,-.085),w)
+		skull.position=skull.position.lerp(base+Vector3(0.,.435,-.055),w)
+		skull.basis=skull.basis.slerp(Basis(Vector3.RIGHT,-.12-.13*tense),w)
+		for i in 2:
+			var side=i*2.-1.
+			var arm=a.limbs[2+i]
+			arm.position=arm.position.lerp(base+Vector3(side*.188,.208,-.008),w)
+			var to=base+Vector3(side*.027,.194+.018*tense+.004*sin(6.*t),-.304-.038*tense)
+			_reach(a,i,to,Vector3(side,-.45,-.58),w)
+	elif a.ultimate_spell==PALM:
 		# La silhouette se soulève, sans toucher à la capsule du joueur.
 		var lift=.25+.024*sin(t*6.)
 		var hips=Vector3(0,.902+lift,0)
@@ -90,6 +111,7 @@ static func fingers(a,t:float):
 				target.basis=Basis.from_euler(Vector3(.18*direction,0.,.355*direction)) if joint==0 else Basis(Vector3.BACK,-.08*direction)
 			else:
 				var grip=.10 if a.ultimate_spell==PALM else (.87 if i==1 else .66)
+				if a.ultimate_spell==ASTRE:grip=.15 if digit==4 else .012
 				var curve=(rig.THUMB if digit==4 else rig.FLEX)[joint]*grip
 				target.basis*=Basis(Vector3.RIGHT,curve)
 			s.set_bone_pose(index,s.get_bone_pose(index).interpolate_with(target,w))
@@ -109,9 +131,10 @@ static func _sculpt(i:int,spell:int):
 		var at=Vector3((1.5-j)*side*.028,.085,0)
 		var dir=Vector3((1.5-j)*side*.13,1.,.09)
 		var folded=spell==SPHERE and (j>1 or i==0)
+		if spell==ASTRE:dir=Vector3((1.5-j)*side*.02,1.,-.01)
 		if spell==SPHERE and not folded:dir=Vector3(-.33,1.,.23)*(1. if j==0 else -1.)+Vector3.UP*2.*j
 		for k in 3:
-			var v=dir.rotated(Vector3.RIGHT,(.57+1.12*k) if folded else (.11*k))
+			var v=dir.rotated(Vector3.RIGHT,(.57+1.12*k) if folded else ((.005 if spell==ASTRE else .11)*k))
 			var tip=at+v.normalized()*([.041,.033,.026][k]-(.006 if j==3 else 0.))
 			g.taper(at-v*.003,tip,.015,.014,"f2d5a5" if k==1 else "322f45",1.,7)
 			at=tip
@@ -140,5 +163,8 @@ static func first_person(a,m:MeshInstance3D,i:int):
 	var palms=spell==PALM
 	var point=Vector3(side*.398,-.21,-.512) if palms else (Vector3(.246,-.107,-.492) if i==1 else Vector3(-.158,-.307,-.39))
 	var axis=hand_axis(Vector3(side*.56,.23,-1),Vector3.UP) if palms else hand_axis(Vector3(-.18*side,.89,-.27),Vector3(.35*side,0.,-1.))
+	if spell==ASTRE:
+		point=Vector3(side*.034,-.228+.012*sin(t*4.),-.445)
+		axis=hand_axis(Vector3(-.133*side,1.,-.085),Vector3(-side,0.,0.))
 	m.position=m.position.lerp(point,w)
 	m.quaternion=m.quaternion.slerp(axis.get_rotation_quaternion(),w)

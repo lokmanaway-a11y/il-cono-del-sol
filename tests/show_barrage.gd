@@ -25,7 +25,7 @@ func run():
 	root.add_child(game)
 	await process_frame
 	game.ui.music.stop()
-	game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":int(OS.get_environment("ICS_SKIN")),"pact":0,"shake":.68},true)
+	game.cfg.merge({"voice":0,"third":true,"shadow":false,"skin":int(OS.get_environment("ICS_SKIN")),"shake":.68},true)
 	game.kit=[0,3,2,5,15]
 	game.ui.title_click(0)
 	game.ui.choose(17)
@@ -89,5 +89,10 @@ func run():
 	check(game.damage_numbers.size()==1 and game.damage_numbers[0][0]=="48","total dans le HUD")
 	print("CAPTURE Barrage · ",game.cfg.skin," · ",impacts.size()," impacts, ",enemy.hp," PV, ",errors," échecs")
 	game.leave()
-	await create_timer(.3).timeout
+	game.ui.music.stop()
+	game.ui.sound.stop()
+	game.set_process(false)
+	for i in 9:
+		await process_frame
+		OS.delay_msec(15)
 	quit(errors)

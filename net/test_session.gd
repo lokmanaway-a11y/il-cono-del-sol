@@ -4,7 +4,7 @@ const Session := preload("res://net/session.gd")
 const Wire := preload("res://net/wire.gd")
 const Spells := preload("res://sim/spells.gd")
 const KIT_HOST := [0, 1, 2, Spells.HIRAISHIN, 12]
-const KIT_A := [4, Spells.CELESTIAL, Spells.HIRAISHIN, Spells.BARRAGE, 13]
+const KIT_A := [4, Spells.CELESTIAL, Spells.HIRAISHIN, Spells.BARRAGE, Spells.ASTRE]
 const KIT_B := [8, 9, 10, 11, 14]
 
 var session := Session.new()
@@ -127,8 +127,8 @@ func _host() -> void:
 	_check(a_presses == 2, "le maintien et le clic bref donnent deux appuis reçus (reçu %d)" % a_presses)
 	_check(b_punch_frames == 1, "un appui bref perdu est rejoué une fois au relâchement")
 	_check(cast_count == 1 and jump_count == 1 and dash_count == 1, "impulsions répétées dédupliquées")
-	_check(new_casts == [Spells.BARRAGE, Spells.THROW_KUNAI, Spells.HIRAISHIN],
-		"barrage, lancer de kunai et téléportation du client distingués et dédupliqués")
+	_check(new_casts == [Spells.BARRAGE, Spells.THROW_KUNAI, Spells.HIRAISHIN, Spells.ASTRE],
+		"barrage, lancer de kunai, téléportation et astre distingués et dédupliqués")
 	_check(climb_frames > 1 and climb_released and climb_resumed, "maintien, relâchement et reprise de l’escalade (%d pas, relâchement %s, reprise %s)" % [climb_frames,climb_released,climb_resumed])
 	var idle: Dictionary = session.take_inputs()[id_a]
 	_check(idle.move == Vector2.ZERO and not idle.climb, "arrêt après perte prolongée d’entrées")
@@ -166,7 +166,10 @@ func _client() -> void:
 	if not is_a:
 		_check(not session.ready_up(kit, 5), "ancien avatar hors sélection refusé au moment de se préparer")
 		_check(not session.ready_up([8, 8, 10, 11, 14], skin), "kit dupliqué refusé localement")
-		session._control_to(1, ["ready", [8, 9, 10, 11, 12.5], skin, 0])
+		_check(not session.ready_up([Spells.ASTRE, 9, 10, 11, 14], skin), "astre refusé comme sort classique")
+		_check(not session.ready_up([8, 9, 10, 11, Spells.THROW_KUNAI], skin), "commande de kunai refusée dans le kit")
+		session._control_to(1, ["ready", kit, skin, 0])
+		session._control_to(1, ["ready", [8, 9, 10, 11, 12.5], skin])
 		await _until(func() -> bool: return notices.has("Composition du kit invalide."), "décimale dans le kit refusée par l’hôte")
 		_check(not session.roster[session.mine].ready, "le kit invalide ne modifie pas le salon")
 	_check(session.ready_up(kit, skin), "kit sélectionné")
@@ -210,6 +213,12 @@ func _client() -> void:
 		session.send_input(input)
 		input.cast = Spells.HIRAISHIN
 		session.send_input(input)
+		await create_timer(0.075).timeout
+		input.cast = Spells.ASTRE
+		session.send_input(input)
+		for _index in range(3):
+			await create_timer(0.024).timeout
+			session.send_input(Session.IDLE_INPUT)
 	else:
 		var spoof := Wire.voice(session._epoch, _id_named("Ariane"), PackedByteArray([51]))
 		session._send(1, spoof, Session.CHANNEL_VOICE)
@@ -227,7 +236,7 @@ func _client() -> void:
 		for _index in range(6):
 			await create_timer(0.024).timeout
 			session.send_input(Session.IDLE_INPUT)
-		for spell in [Spells.BARRAGE, Spells.THROW_KUNAI]:
+		for spell in [Spells.BARRAGE, Spells.ASTRE, Spells.THROW_KUNAI]:
 			var unauthorized: Dictionary = Session.IDLE_INPUT.duplicate()
 			unauthorized.cast = spell
 			session.send_input(unauthorized)
@@ -300,7 +309,8 @@ func _capacity() -> void:
 		props.append({"pos": Vector3(index, 0.4, 0)})
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 937, "instantané compact à pleine capacité")
+	packet.append_array(Wire.personal({}))
+	_check(packet.size() == 949, "instantané binaire à pleine capacité (%d octets)" % packet.size())
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout
@@ -341,8 +351,10 @@ func _publish(id_a: int, id_b: int) -> void:
 	locked.high_ledge = true
 	locked.barrage_locked = true
 	locked.pin_normal = Vector3.FORWARD
+	var suspended := player.duplicate()
+	suspended.astre_locked = true
 	var state := {
-		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: locked, id_b: player},
+		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: locked, id_b: suspended},
 		"props": [{"pos": Vector3(1, 2, 3), "rot": Vector3(0, 1, 0)}],
 		"clones": [{"id": id_a, "pos": Vector3(-2, 0, 5), "yaw": 0.6}],
 	}
@@ -365,15 +377,17 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 		_check(held.pin_normal.is_equal_approx(Vector3.FORWARD), "plaquage mural et normale sur les trois machines")
 		_check(held.barrage_locked and held.high_ledge and held.wall_mode == 0,
 			"immobilisation du barrage transmise sans écraser le drapeau de rebord")
+		var suspended: Dictionary = state.players[_id_named("Basile")]
+		_check(suspended.astre_locked and not held.get("astre_locked", false), "suspension de l’astre isolée à sa cible")
 		_check(not player.grounded and player.sliding and player.dashing, "états du parkour")
 		_check(is_equal_approx(player.stun, 0.17) and absf(player.yaw - 1.25) < 0.001, "quantification de l’instantané")
 		_check(absf(player.mantle - 0.42) <= 1.0 / 255.0 and player.pin == 1.25 and player.rewind == 2.75,
 			"progression de l’escalade et durées de Gravité et Retour")
 		if role != "host":
-			_check(session.kits.is_empty() and session.pacts.is_empty(), "kits et pactes privés pendant la partie")
+			_check(session.kits.is_empty(), "kits privés pendant la partie")
 		for public: Dictionary in state.players.values():
-			_check(not public.has("kit") and not public.has("pact") and not public.has("cd") and not public.has("ult"),
-				"état public sans kit, pacte, délais ni jauge d’ultime")
+			_check(not public.has("kit") and not public.has("cd") and not public.has("ult"),
+				"état public sans kit, délais ni jauge d’ultime")
 	private_frames += 1
 
 func _private(value: float) -> Dictionary:
@@ -382,6 +396,7 @@ func _private(value: float) -> Dictionary:
 	cooldowns.fill(value)
 	cooldowns[Spells.BARRAGE] = value - 1.0
 	cooldowns[Spells.CELESTIAL] = value + 1.0
+	cooldowns[Spells.ASTRE] = value + 2.0
 	return {"cd": cooldowns, "ult": value, "marked": value == 17.0, "kunai": int(value / 8.0)}
 
 func _event(kind: String, id: int, message: String) -> Dictionary:
@@ -390,6 +405,8 @@ func _event(kind: String, id: int, message: String) -> Dictionary:
 func _public_effects(source: int) -> Array[Dictionary]:
 	var origin := Vector3(1, 2, 3)
 	var point := Vector3(1, 2, -15)
+	var overhead := point + Vector3.UP * Spells.ASTRE_LIFT
+	var astre_time := PackedFloat32Array([Spells.ASTRE_TIME])[0]
 	return [
 		{"kind": "shot", "id": source, "target": 0, "spell": 6, "a": origin, "b": Vector3(1, 2, -17), "value": 24.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": 6, "a": origin, "b": point, "value": 0.0, "msg": ""},
@@ -403,6 +420,10 @@ func _public_effects(source: int) -> Array[Dictionary]:
 		{"kind": "cast", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, -0.8), "value": 0.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, 0), "value": 13.0, "msg": ""},
 		{"kind": "miss", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": origin, "value": 0.0, "msg": "Barrage interrompu"},
+		{"kind": "cast", "id": source, "target": 1, "spell": Spells.ASTRE, "a": point, "b": overhead, "value": astre_time, "msg": ""},
+		{"kind": "impact", "id": source, "target": 1, "spell": Spells.ASTRE, "a": overhead, "b": overhead, "value": Spells.ASTRE_RADIUS, "msg": ""},
+		{"kind": "cast", "id": source, "target": 0, "spell": Spells.ASTRE, "a": point, "b": overhead, "value": astre_time, "msg": ""},
+		{"kind": "miss", "id": source, "target": 0, "spell": Spells.ASTRE, "a": point, "b": point, "value": 0.0, "msg": "Astre interrompu"},
 		{"kind": "punch", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.5, "msg": ""},
 		{"kind": "kill", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.0, "msg": "Point public"},
 	]

@@ -38,9 +38,8 @@ var _standing_capsule := CapsuleShape3D.new()
 var _crouching_capsule := CapsuleShape3D.new()
 var _remote_sweep := PhysicsShapeQueryParameters3D.new()
 
-func setup(id: int, pact: int) -> void:
+func setup(id: int) -> void:
 	body.id = id
-	body.pact = pact
 	add_child(body)
 	body.collision_mask = COLLISIONS
 	_standing_capsule.height = Fighter.STAND - 0.04
@@ -79,7 +78,8 @@ func receive(state: Dictionary, mine: int, ack: int, now := Time.get_ticks_usec(
 	if not state.players.has(mine):
 		return
 	var p: Dictionary = state.players[mine]
-	var locked: bool = p.respawn > 0.0 or p.pin > 0.0 or p.rewind > 0.0 or p.barrage_locked
+	var astre_locked: bool = p.get("astre_locked", false)
+	var locked: bool = p.respawn > 0.0 or p.pin > 0.0 or p.rewind > 0.0 or p.barrage_locked or astre_locked
 	var elapsed := clampf((at - _server_at) * 0.001, 0.0, 0.25)
 	# Un déplacement impossible entre deux états de l’hôte indique une rupture
 	# (téléportation ou réapparition) et ne se corrige pas sur plusieurs images.
@@ -107,6 +107,7 @@ func receive(state: Dictionary, mine: int, ack: int, now := Time.get_ticks_usec(
 		body.set(key, p[key])
 	body.pin_normal = p.get("pin_normal", Vector3.ZERO)
 	body.barrage_locked = p.barrage_locked
+	body.astre_locked = astre_locked
 	# Un instantané rafraîchit les dégâts et les états, mais ne remet pas la
 	# caméra à une ancienne position avant le prochain pas de prédiction.
 	if not reset:
@@ -257,7 +258,7 @@ func _record_frame(players: Dictionary, mine: int, at: float, now: float) -> voi
 
 func _motion_mode(player: Dictionary) -> int:
 	return int(player.respawn > 0.0) | (int(player.pin > 0.0) << 1) | (int(player.rewind > 0.0) << 2) \
-		| (int(player.barrage_locked) << 3) | (int(player.inv > 0.0) << 4)
+		| (int(player.barrage_locked) << 3) | (int(player.inv > 0.0) << 4) | (int(player.get("astre_locked", false)) << 5)
 
 func interpolate(state: Dictionary, mine: int, now := Time.get_ticks_usec() * 0.001) -> Dictionary:
 	if frames.size() < 2:
@@ -312,7 +313,7 @@ func interpolate(state: Dictionary, mine: int, now := Time.get_ticks_usec() * 0.
 
 func _remote_extension(start: Dictionary, end: Dictionary, elapsed: float) -> Dictionary:
 	var extension := {"motion": Vector3.ZERO, "fraction": 0.0}
-	if end.respawn > 0.0 or end.rewind > 0.0 or end.pin > 0.0 or end.barrage_locked:
+	if end.respawn > 0.0 or end.rewind > 0.0 or end.pin > 0.0 or end.barrage_locked or end.get("astre_locked", false):
 		return extension
 	var velocity: Vector3 = end.vel
 	var travelled: Vector3 = end.pos - start.pos

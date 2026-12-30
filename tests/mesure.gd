@@ -12,7 +12,7 @@ func run():
 	var game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
-	game.cfg.merge({"voice":0,"shadow":true,"third":true,"skin":0,"shake":.68,"pact":0},true)
+	game.cfg.merge({"voice":0,"shadow":true,"third":true,"skin":0,"shake":.68},true)
 	game.kit=[0,1,2,5,15]
 	game.ui.title_click(0)
 	for i in 12:await frame()

@@ -9,7 +9,7 @@ import onnxruntime
 import scipy.signal
 from piper import PiperVoice, SynthesisConfig
 # « Iraï chîne » donne à Piper la prononciation française de Hiraishin.
-words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage','Rika aide-moi','Répulsion céleste']
+words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage','Rika aide-moi','Répulsion céleste','Naissance de l’astre divin']
 neg=['bonjour','tu me vois','salut tout le monde','tu m’entends','tu vas faire quoi','retourne à gauche','non','je reviens','regarde là haut','merci','pression','gravité retour','un retour','je te vois','attention','compression de données','il est où','pas maintenant','je vais utiliser gravité','tu es où','ferme la porte','attends je vais le pousser','effacement s’il te plaît','répression','la gravité','coucou','d’accord','retour retour','projection',
      'paume','mille mains','paume des deux mains','paume des mille mètres','pomme des mille pains','je lance paume des mille mains','paume des mille mains du temple',
      'Hiroshima','racine','la Chine','il ira en Chine','il ira chez nous','ira chiner','irai','Hiraishin maintenant',
@@ -72,7 +72,11 @@ def generate_alias_cases(all_commands=False):
         commands = [(f'sort-{index:02}', phrase, index) for index, phrase in enumerate(words)] + [
             command for command in commands if command[0] in ('teleportation', 'frappe-divine')
         ]
-        witnesses = list(dict.fromkeys(neg + witnesses + ['Retouché', 'Arrache', 'Par âge', 'Parage']))
+        commands += [('barrage-' + suffix, phrase, 17) for suffix, phrase in (
+            ('par-age', 'Par âge'), ('parage', 'Parage'), ('rage', 'La rage'), ('age', 'À l’âge'))]
+        witnesses = list(dict.fromkeys(neg + witnesses + [
+            'Retouché', 'Arrache', 'rage', 'la rage de gagner', 'un barrage',
+            'un classement par âge', 'à l’âge de vingt ans', 'les parages']))
         corpus = Path('stress')
     cases = []
     for name in ('tom', 'siwis'):

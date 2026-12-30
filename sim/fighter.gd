@@ -32,7 +32,6 @@ enum MantleResult { NO_LEDGE, BLOCKED, STARTED }
 
 var id := 0
 var kit: Array = []
-var pact := 0
 var shape := CollisionShape3D.new()
 var capsule := CapsuleShape3D.new()
 var hp := 100.0
@@ -73,6 +72,7 @@ var pin_normal := Vector3.ZERO
 var non_floor_impact_speed := 0.0
 var landing_protected := false
 var barrage_locked := false
+var astre_locked := false
 var stagger := 0.0
 var slide := 0.0
 var dash_timer := 0.0
@@ -214,6 +214,21 @@ func hold_barrage() -> void:
 	charge = 0.0
 	release_charge = -1.0
 
+func hold_astre() -> void:
+	astre_locked = true
+	cancel_traversal()
+	velocity = Vector3.ZERO
+	suppress_floor = true
+	impact_time = 0.0
+	repel_impulse = Vector3.ZERO
+	slide = 0.0
+	jump_buffer = 0.0
+	coyote = 0.0
+	hop_window = 0.0
+	charging = false
+	charge = 0.0
+	release_charge = -1.0
+
 func pin_to_wall(duration: float) -> void:
 	cancel_traversal()
 	pin = duration
@@ -279,7 +294,7 @@ func reset_to(spawn: Vector3) -> void:
 	suppress_floor = true
 	force_update_transform()
 	velocity = Vector3.ZERO
-	hp = 80.0 if pact == 1 else 100.0
+	hp = 100.0
 	respawn = 0.0
 	spawn_guard = 1.0
 	shield = 0.0
@@ -296,6 +311,7 @@ func reset_to(spawn: Vector3) -> void:
 	non_floor_impact_speed = 0.0
 	landing_protected = false
 	barrage_locked = false
+	astre_locked = false
 	attacker_time = 0.0
 	last_attacker = 0
 	jump_buffer = 0.0
@@ -322,6 +338,9 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	non_floor_impact_speed = 0.0
 	wall_impact_normal = Vector3.ZERO
 	release_charge = -1.0
+	if astre_locked:
+		velocity = Vector3.ZERO
+		return
 	if gravity_pending or pin > 0.0:
 		_leave_wall(false)
 		charging = false
@@ -402,8 +421,6 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if movement.y > 0.0 and stun <= 0.0:
 		drive = move_direction(Vector2(movement.x, movement.y * BACKWARD_STEERING))
 	var speed := CROUCH_SPEED if crouch else RUN_SPEED if input.get("run", false) else WALK_SPEED
-	if pact == 3:
-		speed *= 0.85
 	if anchor > 0.0:
 		speed *= 0.64
 		flat = flat.move_toward(Vector3.ZERO, 34.0 * dt)
