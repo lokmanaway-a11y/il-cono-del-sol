@@ -1,0 +1,34 @@
+Test ICS_BARRAGE
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1352550797: { "nick": "Invité", "skin": 0, "ready": false } } WS 127.0.0.1:7777
+START seed=1206400843 spawn=(-12.0, 3.8, 4.0)
+BARRAGE prise 0.20055555555556 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.55666666666667 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=4.98333333333334 RTT 0 ms
+RESPAWN 100.0 t=2.51666666666668
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1352550797: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1352550797: { "nick": "Invité", "skin": 0, "ready": false } }
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": true }, 1352550797: { "nick": "Invité", "skin": 0, "ready": false } } WS 127.0.0.1:7777
+START seed=1206400843 spawn=(-12.0, 3.8, 4.0)
+BARRAGE prise 0.23333333333333 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.544441 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=4.98333311080933 RTT 184 ms
+RESPAWN 100.0 t=2.51666665077209
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1352550797: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1352550797: { "nick": "Invité", "skin": 0, "ready": false } }
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+Test CONO_DUEL
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 381829832: { "nick": "Invité", "skin": 0, "ready": false } } WS 127.0.0.1:7777
+START seed=975502599 spawn=(0.0, 0.1, 21.0)
+KILL 1 t=5.25 RTT 0 ms
+RESPAWN 100.0 t=2.78333333333335
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 381829832: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 381829832: { "nick": "Invité", "skin": 0, "ready": false } }
+MATCH HÔTE ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 381829832: { "nick": "Invité", "skin": 0, "ready": false } } WS 127.0.0.1:7777
+START seed=975502599 spawn=(0.0, 0.1, 21.0)
+KILL 1 t=5.21666669845581 RTT 192 ms
+RESPAWN 100.0 t=2.78333330154419
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 381829832: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 381829832: { "nick": "Invité", "skin": 0, "ready": false } }
+MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK

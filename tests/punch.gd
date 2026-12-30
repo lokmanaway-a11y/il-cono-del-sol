@@ -109,5 +109,16 @@ func go():
 	p.pin = .5
 	arena.render(snapshot, STEP)
 	check(not arena.actors[1].punch_glow.visible, "Gravité interrompt la charge")
-	print(Actor.JACKETS.size(), " tenues, charge en vue subjective et à distance / ", failures, " échec(s)")
+	p.pin=0.
+	event.id=1
+	event.kind="punch"
+	arena.anticipate_punch(.76)
+	var active=arena.actors[1].punch_fist
+	for i in 6:arena.render(snapshot, STEP)
+	var progress=arena.actors[1].punch_time
+	check(progress>0. and progress<.2,"Le bras part dès le relâchement local")
+	arena.effect(event)
+	check(arena.actors[1].punch_fist==active and arena.actors[1].punch_time==progress,"La confirmation ne rejoue pas l'animation")
+	check(arena.punches_in_flight.is_empty(),"Confirmation consommée")
+	print("4 tenues et mannequin, charge en vue subjective et à distance / ", failures, " échec(s)")
 	quit(1 if failures else 0)

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 8
+const VERSION := 9
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -9,7 +9,10 @@ const EFFECT := 4
 const VOICE := 5
 
 const ENEMIES := 6
-const INPUT_SIZE := 51
+const PING := 7
+const PONG := 8
+const INPUT_SIZE := 33
+const PROBE_SIZE := 5
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
 const PLAYER_SIZE := 54
@@ -40,7 +43,12 @@ static func read_control(packet: PackedByteArray) -> Array:
 		return []
 	return parser.data
 
-static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary, position := Vector3.ZERO, velocity := Vector3.ZERO) -> PackedByteArray:
+static func probe(kind: int, token: int) -> PackedByteArray:
+	var packet := PackedByteArray([kind, 0, 0, 0, 0])
+	packet.encode_u32(1, token)
+	return packet
+
+static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(INPUT)
 	buffer.put_u32(epoch)
@@ -58,8 +66,6 @@ static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary, posit
 	buffer.put_u32(ticks.cast)
 	buffer.put_u32(ticks.punch)
 	buffer.put_8(ticks.spell)
-	_put_vector(buffer, position)
-	_put_velocity(buffer, velocity)
 	return buffer.data_array
 
 static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
@@ -79,10 +85,6 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	var cast := buffer.get_u32()
 	var punch := buffer.get_u32()
 	var spell := buffer.get_8()
-	var position := _get_vector(buffer)
-	var velocity := _get_velocity(buffer)
-	if not position.is_finite() or position.length_squared() > 40000.0 or velocity.length_squared() > 22500.0:
-		return {}
 	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
 		return {}
 	var move := Vector2(move_x, move_y) / 127.0
@@ -94,7 +96,6 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > Spells.THROW_KUNAI)):
 		return {}
 	return {
-		"position": position, "velocity": velocity,
 		"data": {
 			"move": move.limit_length(), "yaw": raw_yaw * PI / 32767.0,
 			"pitch": clampf(raw_pitch * PI / 32767.0, -PI / 2.0, PI / 2.0),

@@ -97,8 +97,7 @@ var _worker_next := 0
 var _worker_restarted := false
 var _recognition_preroll: Array[PackedByteArray] = []
 var _pending: Dictionary = {}
-var _last_spell := -1
-var _last_spell_at := 0
+var _last_spell_at: Dictionary[int, int] = {}
 var last_decode_ms := 0
 var _serial := 0
 var _utterance := -1
@@ -624,7 +623,7 @@ func _reset_recognition() -> void:
 	_utterance = -1
 	_onset_frames = 0
 	_wait_for_quiet = false
-	_last_spell = -1
+	_last_spell_at.clear()
 
 func retry_worker() -> void:
 	if _model_needed and _worker == null:
@@ -749,10 +748,9 @@ func _identify(raw: String, now: int) -> void:
 		_report("%s hors kit" % WORDS[spell])
 		return
 	detail = "« %s »   →   %s" % [raw.left(74), WORDS[spell]]
-	if spell == _last_spell and now - _last_spell_at < SAME_WORD_INTERVAL_MS:
+	if now - _last_spell_at.get(spell, -SAME_WORD_INTERVAL_MS) < SAME_WORD_INTERVAL_MS:
 		return
-	_last_spell = spell
-	_last_spell_at = now
+	_last_spell_at[spell] = now
 	recognized.emit(spell, WORDS[spell])
 
 func _report(message: String) -> void:

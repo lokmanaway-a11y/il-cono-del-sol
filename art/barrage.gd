@@ -42,7 +42,6 @@ func summon(skin:int,who:int):
 		var origin=surface.get_active_material(i)
 		var tex
 		if origin is BaseMaterial3D:tex=origin.albedo_texture
-		elif skin==Actor.POLLY and origin is ShaderMaterial:tex=origin.get_shader_parameter("atlas")
 		var mat=ShaderMaterial.new()
 		mat.shader=PHANTOM
 		if tex:

@@ -12,6 +12,12 @@ var kunai_anchors: Dictionary = {}
 var barrages: Dictionary = {}
 var previous_bodies: Dictionary = {}
 var previous_clones: Dictionary = {}
+var projectile_shape := SphereShape3D.new()
+var projectile_sweep := PhysicsShapeQueryParameters3D.new()
+
+func _init() -> void:
+	projectile_sweep.shape = projectile_shape
+	projectile_sweep.collision_mask = 1
 
 func clear() -> void:
 	zones.clear()
@@ -73,7 +79,7 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		cooldown *= 0.78
 	if spell == Spells.BARRAGE:
 		player.cd[spell] = cooldown
-		barrages[player.id] = {"start": sim.clock, "next": 1, "origin": origin, "target": 0}
+		barrages[player.id] = {"start": sim.clock, "next": 1, "origin": origin, "target": 0, "last_aim": sim.clock}
 		var end := origin + player.aim() * float(Spells.RANGE[spell])
 		sim.emit_effect("cast", player.id, 0, spell, origin, end)
 		return
@@ -150,7 +156,7 @@ func advance_projectiles(dt: float) -> void:
 		var player: Fighter = sim.players.get(shot.source)
 		var travel := minf(shot.remaining, shot.speed * dt)
 		var end: Vector3 = shot.point + shot.direction * travel
-		var selected := _trace_projectile(player, shot.point, end)
+		var selected := _trace_projectile(player, shot.point, end, true, Spells.PROJECTILE_RADIUS.get(shot.spell, 0.0))
 		shot.remaining -= travel
 		if shot.remaining <= 0.0 or selected.has("body") or selected.has("clone") or selected.has("blocked"):
 			projectiles.remove_at(index)
@@ -316,10 +322,13 @@ func _tick_barrages() -> void:
 			continue
 		var barrage: Dictionary = barrages[id]
 		barrage.origin = source.eye()
+		var selected := {}
 		if barrage.target != 0:
 			var held: Fighter = sim.players.get(barrage.target)
-			var selected := _barrage_trace(source)
-			if not sim.alive(held) or selected.get("body") != held:
+			selected = _barrage_follow(source, held)
+			if selected.has("body"):
+				barrage.last_aim = sim.clock
+			elif selected.is_empty() or sim.clock - barrage.last_aim > Spells.BARRAGE_TRACK_GRACE:
 				_set_barrage_target(barrage, 0)
 		var elapsed: float = sim.clock - barrage.start
 		while barrages.has(id):
@@ -331,7 +340,9 @@ func _tick_barrages() -> void:
 			barrage.next = number + 1
 			if last:
 				barrages.erase(id)
-			_barrage_strike(source, barrage, number, last)
+			if barrage.target == 0:
+				selected = _barrage_trace(source)
+			_barrage_strike(source, barrage, number, last, selected)
 
 func _set_barrage_target(barrage: Dictionary, target: int) -> void:
 	var previous: int = barrage.target
@@ -346,15 +357,35 @@ func _barrage_trace(source: Fighter) -> Dictionary:
 	var origin := source.eye()
 	return _trace(source, origin, origin + source.aim() * float(Spells.RANGE[Spells.BARRAGE]))
 
-func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bool) -> void:
+func _barrage_follow(source: Fighter, target: Fighter) -> Dictionary:
+	if not sim.alive(target) or target.spawn_guard > 0.0:
+		return {}
+	var origin := source.eye()
+	var forward := source.aim()
+	var reach: float = Spells.RANGE[Spells.BARRAGE]
+	var center := target.center()
+	var half_axis := Vector3.UP * (target.height() * 0.5 - Fighter.RADIUS)
+	var points := Geometry3D.get_closest_points_between_segments(origin, origin + forward * reach, center - half_axis, center + half_axis)
+	if forward.dot(points[1] - origin) <= 0.0:
+		return {}
+	var contact := _trace(source, origin, points[1])
+	if contact.get("body") != target or origin.distance_squared_to(contact.at) > reach * reach:
+		return {}
+	var radius := Fighter.RADIUS + Spells.BARRAGE_TRACK_MARGIN
+	if points[0].distance_squared_to(points[1]) <= radius * radius:
+		return contact
+	# La cible reste à portée et visible pendant la grâce, mais aucun direct ne porte.
+	return {"at": contact.at}
+
+func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bool, selected: Dictionary) -> void:
 	const SPELL := Spells.BARRAGE
 	var origin := source.eye()
-	var selected := _barrage_trace(source)
 	var target := selected.get("body") as Fighter
-	if last or selected.get("body") != sim.players.get(barrage.target):
+	if last:
 		_set_barrage_target(barrage, 0)
-	if _dispel_clone(selected, source, SPELL) or target == null \
-		or not sim.damage(target, 12.0 if last else 3.0, source.id, SPELL, "Barrage"):
+	if _dispel_clone(selected, source, SPELL) or target == null:
+		return
+	if not sim.damage(target, 12.0 if last else 3.0, source.id, SPELL, "Barrage"):
 		_set_barrage_target(barrage, 0)
 		return
 	sim.emit_effect("impact", source.id, target.id, SPELL, origin, selected.at, float(number))
@@ -365,6 +396,7 @@ func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bo
 		sim.push(target, (horizontal + target.up_direction * 0.30).normalized() * 15.0, source.id, SPELL)
 	else:
 		_set_barrage_target(barrage, target.id)
+		barrage.last_aim = sim.clock
 		target.hold_barrage()
 		cancel_barrage(target.id)
 
@@ -698,9 +730,9 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 	player.cd[spell] = Spells.CD[spell]
 	if spell == Spells.PALM:
 		var origin := player.eye()
-		var selected := _trace(player, origin, origin + player.aim() * float(Spells.RANGE[spell]))
+		var selected := _palm_aim(player)
 		var victim := selected.get("body") as Fighter
-		var point: Vector3 = selected.at if victim == null else victim.center()
+		var point: Vector3 = selected.at
 		var target := 0 if victim == null else victim.id
 		zones.append({"spell": spell, "source": player.id, "point": point, "origin": origin,
 			"age": 0.0, "target": target, "deaths": -1 if victim == null else victim.deaths})
@@ -712,15 +744,47 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 		"radius": radius, "pulse": 0, "records": {}})
 	sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, radius)
 
+func _palm_aim(player: Fighter) -> Dictionary:
+	var origin := player.eye()
+	var direction := player.aim()
+	var end := origin + direction * float(Spells.RANGE[Spells.PALM])
+	var aimed := _trace(player, origin, end)
+	if aimed.get("body") is Fighter:
+		return {"at": aimed.body.center(), "body": aimed.body}
+	var limit: Vector3 = aimed.at
+	var depth := origin.distance_to(limit)
+	var selected := {"at": limit - direction * minf(depth, 0.04) if aimed.has("blocked") else limit}
+	for target: Fighter in sim.players.values():
+		if target == player or not sim.alive(target):
+			continue
+		var center := target.center()
+		var distance := direction.dot(center - origin)
+		if distance <= 0.0 or distance >= depth:
+			continue
+		if _capsule_intersection(origin, limit, center, target.height(), Spells.PALM_AIM_MARGIN).is_finite() \
+			and _trace(player, origin, center).get("body") == target:
+			depth = distance
+			selected = {"at": origin + direction * depth, "body": target}
+	return selected
+
 func _palm_tick(zone: Dictionary) -> bool:
 	if zone.age < Spells.PALM_CLAP_TIME:
 		return false
-	var victim: Fighter = sim.players.get(zone.target)
-	if sim.alive(victim) and victim.deaths == zone.deaths \
-		and victim.center().distance_squared_to(zone.point) <= Spells.PALM_CLAP_RADIUS * Spells.PALM_CLAP_RADIUS \
-		and sim.visible_to(zone.origin, victim.center()):
-		if sim.damage(victim, 46.0, zone.source, Spells.PALM, "Paume des mille mains") and sim.alive(victim):
-			_stun(victim, 0.65)
+	var victim: Fighter
+	var closest := Spells.PALM_CLAP_RADIUS * Spells.PALM_CLAP_RADIUS
+	for target: Fighter in sim.players.values():
+		if target.id == zone.source or not sim.alive(target) or target.spawn_guard > 0.0:
+			continue
+		if target.id == zone.target and target.deaths != zone.deaths:
+			continue
+		var center := target.center()
+		var distance: float = center.distance_squared_to(zone.point)
+		if distance > closest or not sim.visible_to(zone.point, center) or not sim.visible_to(zone.origin, center):
+			continue
+		victim = target
+		closest = distance
+	if victim != null and sim.damage(victim, 46.0, zone.source, Spells.PALM, "Paume des mille mains") and sim.alive(victim):
+		_stun(victim, 0.65)
 	return true
 
 func _rupture_tick(zone: Dictionary) -> bool:
@@ -842,20 +906,25 @@ func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 			selected = {"at": point, "clone": clone}
 	return selected
 
-func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_clones: bool = true) -> Dictionary:
+func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_clones: bool = true, radius: float = 0.0) -> Dictionary:
 	var hit: Dictionary = sim.ray(origin, end, 1, [], true)
 	var selected := {"at": end}
 	var nearest := 1.00001
 	if not hit.is_empty():
 		selected = {"at": hit.position, "blocked": true, "normal": hit.normal, "rid": hit.rid}
 		nearest = _segment_fraction(origin, end, hit.position)
+	if radius > 0.0:
+		var wall := _projectile_wall(origin, end, radius)
+		if not wall.is_empty() and wall.fraction < nearest:
+			nearest = wall.fraction
+			selected = {"at": wall.at, "blocked": true}
 	# Le trajet relatif couvre les corps qui traversent la ligne de tir entre deux pas.
 	for body: Fighter in sim.players.values():
 		if body == player or not sim.alive(body):
 			continue
 		var center := body.center()
 		var relative_origin: Vector3 = origin + center - previous_bodies.get(body, center)
-		var contact := _capsule_intersection(relative_origin, end, center, body.height())
+		var contact := _capsule_intersection(relative_origin, end, center, body.height(), radius)
 		var fraction := _segment_fraction(relative_origin, end, contact)
 		if fraction < nearest:
 			nearest = fraction
@@ -863,7 +932,7 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_c
 	for cube: Prop in sim.props:
 		var relative_origin: Vector3 = origin + cube.position - previous_bodies.get(cube, cube.position)
 		var to_local := cube.transform.affine_inverse()
-		var contact: Variant = Prop.intersect_local(cube.kind,to_local * relative_origin,to_local * end)
+		var contact: Variant = Prop.intersect_local(cube.kind, to_local * relative_origin, to_local * end, radius)
 		if contact == null:
 			continue
 		var fraction := _segment_fraction(relative_origin, end, cube.transform * contact)
@@ -877,12 +946,31 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_c
 			continue
 		var center: Vector3 = clone.pos + Vector3.UP * (Fighter.STAND * 0.5)
 		var relative_origin: Vector3 = origin + clone.pos - previous_clones.get(clone.id, clone.pos)
-		var contact := _capsule_intersection(relative_origin, end, center, Fighter.STAND)
+		var contact := _capsule_intersection(relative_origin, end, center, Fighter.STAND, radius)
 		var fraction := _segment_fraction(relative_origin, end, contact)
 		if fraction < nearest:
 			nearest = fraction
 			selected = {"at": origin.lerp(end, fraction), "clone": clone}
 	return selected
+
+func _projectile_wall(origin: Vector3, end: Vector3, radius: float) -> Dictionary:
+	projectile_shape.radius = radius
+	projectile_sweep.transform = Transform3D(Basis.IDENTITY, origin)
+	var space: PhysicsDirectSpaceState3D = sim.get_world_3d().direct_space_state
+	projectile_sweep.motion = Vector3.ZERO
+	# Le balayage ignore les obstacles que la sphère touche déjà au départ.
+	var contact := space.get_rest_info(projectile_sweep)
+	if not contact.is_empty():
+		return {"at": contact.point, "fraction": 0.0}
+	projectile_sweep.motion = end - origin
+	var fractions := space.cast_motion(projectile_sweep)
+	if fractions.is_empty() or fractions[0] >= 1.0:
+		return {}
+	var center := origin.lerp(end, fractions[1])
+	projectile_sweep.transform.origin = center + origin.direction_to(end) * 0.002
+	projectile_sweep.motion = Vector3.ZERO
+	contact = space.get_rest_info(projectile_sweep)
+	return {"at": contact.get("point", center), "fraction": fractions[0]}
 
 func _segment_fraction(origin: Vector3, end: Vector3, point: Vector3) -> float:
 	if not point.is_finite():
@@ -890,19 +978,21 @@ func _segment_fraction(origin: Vector3, end: Vector3, point: Vector3) -> float:
 	var distance_squared := origin.distance_squared_to(end)
 	return sqrt(origin.distance_squared_to(point) / distance_squared) if distance_squared > 0.0 else 0.0
 
-func _capsule_intersection(origin: Vector3, end: Vector3, center: Vector3, height: float) -> Vector3:
-	const RADIUS := Fighter.RADIUS
-	var half_cylinder := height * 0.5 - RADIUS
+func _capsule_intersection(origin: Vector3, end: Vector3, center: Vector3, height: float, padding: float = 0.0) -> Vector3:
+	var radius := Fighter.RADIUS + padding
+	var half_cylinder := height * 0.5 - Fighter.RADIUS
 	var relative := origin - center
 	var closest_on_axis := Vector3.UP * clampf(relative.y, -half_cylinder, half_cylinder)
-	if relative.distance_squared_to(closest_on_axis) <= RADIUS * RADIUS:
+	if relative.distance_squared_to(closest_on_axis) <= radius * radius:
 		return origin
 	var nearest := Vector3.INF
-	var cylinder := Geometry3D.segment_intersects_cylinder(relative, end - center, 2.0 * half_cylinder, RADIUS)
+	# Le cylindre de Geometry3D suit Z. La capsule du combattant suit Y.
+	var turn := Basis(Vector3.RIGHT, PI * 0.5)
+	var cylinder := Geometry3D.segment_intersects_cylinder(turn * relative, turn * (end - center), 2.0 * half_cylinder, radius)
 	if not cylinder.is_empty():
-		nearest = cylinder[0] + center
+		nearest = turn.transposed() * cylinder[0] + center
 	for offset in [-half_cylinder, half_cylinder]:
-		var cap := Geometry3D.segment_intersects_sphere(origin, end, center + Vector3.UP * offset, RADIUS)
+		var cap := Geometry3D.segment_intersects_sphere(origin, end, center + Vector3.UP * offset, radius)
 		if not cap.is_empty() and origin.distance_squared_to(cap[0]) < origin.distance_squared_to(nearest):
 			nearest = cap[0]
 	return nearest

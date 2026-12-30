@@ -5,6 +5,9 @@ const FX=preload("res://art/fx.gd")
 const G=preload("res://art/geometry.gd")
 const Barrage=preload("res://art/barrage.gd")
 var barrages={}
+const Portal=preload("res://art/seuil.gd")
+var portals={}
+var last_beat=4
 var camera=Camera3D.new()
 var fx=FX.new()
 var traces=preload("res://art/traces.gd").new()
@@ -141,6 +144,28 @@ func anticipate(input,p,personal):
 	else:
 		fx.ring(fx.hand_origin(eye,eye+dir),.3,Color(FX.P.COLORS[id]),dir,.13)
 
+# Sous latence, montrer immédiatement le geste prédit par le contrôleur.
+# La confirmation ne rejoue pas le bras. Seul un "hit" envoyé par l'hôte
+# déclenche les réactions, les sons d'impact et l'affichage des dégâts.
+var punches_in_flight:Array[int]=[]
+
+func expire_punches():
+	while !punches_in_flight.is_empty() and Time.get_ticks_msec()-punches_in_flight.front()>1500:
+		punches_in_flight.pop_front()
+
+func wind_punch(id:int,strength:float):
+	var side:int=punch_arms.get(id,1)
+	punch_arms[id]=1-side
+	if actors.has(id):actors[id].release_punch(side,strength)
+	if id==game.mine:
+		hand_move=0.
+		kick=maxf(kick,.26+.32*strength)
+
+func anticipate_punch(strength:float):
+	expire_punches()
+	punches_in_flight.append(Time.get_ticks_msec())
+	wind_punch(game.mine,strength)
+
 func effect(e):
 	var local=e.id==game.mine and local_casts.has(e.spell)
 	var anticipated=local and Time.get_ticks_msec()-local_casts[e.spell]<1400
@@ -149,6 +174,15 @@ func effect(e):
 	if e.kind=="deny":
 		if anticipated:fx.stop_shot(Vector2i(e.id,e.spell))
 		return
+	if e.spell>=0 and e.kind in ["cast","shot"] and e.msg not in ["Réapparition","Ricochet"]:
+		traces.technique(e.spell,e.a,e.b,Color(FX.P.COLORS[e.spell]),e.id==game.mine)
+	if e.kind=="hit" and e.value>0:
+		var punch=e.msg=="Coup de poing"
+		var finisher=e.spell!=FX.S.BARRAGE or e.value>7.
+		var col=Color(FX.P.COLORS[e.spell]) if e.spell>=0 else Color("ff7137")
+		var point=e.b+Vector3.UP*.33 if punch else e.b
+		traces.impact(point,e.a.direction_to(point),col,finisher and (punch or e.value>20.))
+		if finisher and e.id==game.mine:traces.pulse=maxf(traces.pulse,3.8 if punch else 2.45)
 	if e.spell==FX.S.BARRAGE and e.kind in ["cast","impact","miss","hit"]:
 		if e.kind=="cast":
 			if barrages.has(e.id):barrages[e.id].queue_free()
@@ -156,6 +190,9 @@ func effect(e):
 			barrages[e.id]=echo
 			add_child(echo)
 			echo.summon(game.skin_of(e.id),e.id)
+			var dye=game.match_dyes.get(e.id,0)
+			if dye:
+				for mat in echo.materials:mat.set_shader_parameter("team_dye",Actor.accent(game.skin_of(e.id),dye))
 			if actors.has(e.id):actors[e.id].gesture=0.
 			fx.cue(e.a,"apparition",-7.,1.32)
 			fx.ring(e.a,.61,Color("ffe994"),e.a.direction_to(e.b),.19)
@@ -176,7 +213,13 @@ func effect(e):
 	if e.kind=="kill" and actors.has(e.target):
 		actors[e.target].collapse(self,(e.b-e.a).normalized()*6.)
 	if e.kind=="hit":
-		if actors.has(e.target):actors[e.target].recoil=1.
+		if actors.has(e.target) and e.value>0:
+			var victim=actors[e.target]
+			if e.msg=="Coup de poing":
+				victim.melee.receive(victim.basis.inverse()*e.b.direction_to(e.a),e.value,punch_arms.get(e.id,1))
+				victim.recoil=.32
+				if e.id==game.mine:kick=.68
+			else:victim.recoil=1.
 		if e.target==game.mine:kick=.74
 	var spoken=(e.spell>=0 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
 	if e.kind=="shot" and e.spell==16 and actors.has(e.id):
@@ -186,12 +229,10 @@ func effect(e):
 		caster.incant()
 		fx.cue(caster.position+Vector3.UP*1.5,"cloth_1" if caster.sideways else "cloth_3",-12.)
 	if e.kind=="punch":
-		var side: int = punch_arms.get(e.id, 1)
-		punch_arms[e.id]=1-side
-		if actors.has(e.id):actors[e.id].release_punch(side,e.value)
-		if e.id==game.mine:
-			hand_move=0.
-			kick=.26+.32*e.value
+		expire_punches()
+		if e.id==game.mine and not punches_in_flight.is_empty():
+			punches_in_flight.pop_front()
+		else:wind_punch(e.id,e.value)
 		return
 	var instant_miss=e.kind=="miss" and FX.S.SPEED[e.spell]==0.
 	if (e.kind in ["cast","shot"] or instant_miss) and e.msg!="Réapparition":
@@ -207,6 +248,7 @@ func avatar(key,id,p,dt):
 		var a=Actor.new()
 		add_child(a)
 		a.build(game.skin_of(id))
+		a.recolor(game.match_dyes.get(id,0))
 		a.position=p.pos
 		a.rotation.y=p.yaw
 		actors[key]=a
@@ -219,12 +261,35 @@ func avatar(key,id,p,dt):
 	actor.rotation.z=lerp_angle(actor.rotation.z,PI if p.get("inv",0)>0 else 0.,factor)
 	if p.has("hp"):
 		actor.next_fist=punch_arms.get(id,1)
-		actor.pose(p,dt)
-		if not barrages.has(id) and actor.skin==Actor.POLLY:Barrage.Pose.command(actor,-1.)
-		movement_audio(key,p,dt)
+		if game.remaining<=game.MATCH_SECONDS:
+			actor.pose(p,dt)
+			movement_audio(key,p,dt)
+			if foley.has(key):traces.fist(actor,foley[key])
 		if id>0 and id!=game.mine:game.voice.locate(id,actor.position+Vector3.UP*1.35)
 	else:
 		actor.pose({"vel":Vector3.RIGHT*5,"stun":0.,"crouch":false,"pitch":0.,"charge":0.,"anchor":0.,"shield":0.,"reflect":0.,"silence":0.},dt)
+
+func entrances(state,dt):
+	var left=game.remaining-game.MATCH_SECONDS
+	var beat=maxi(0,ceili(left))
+	if beat!=last_beat and (beat or last_beat==1):
+		fx.cue(camera.position,"confirmation_002" if beat==0 else "metal_click",-9.,1.36-beat*.13)
+		last_beat=beat
+	for id in portals.keys():
+		if !state.players.has(id) or left<=0:
+			portals[id].queue_free()
+			portals.erase(id)
+	if left<=0:return
+	for id in state.players:
+		var a=actors[id]
+		var point=state.players[id].pos
+		if !portals.has(id):
+			var portal=Portal.new()
+			add_child(portal)
+			portal.open(point,a)
+			portals[id]=portal
+		portals[id].appear(self,a,point,3.-left,id==game.mine,dt)
+		if id==game.mine and boom<.92:a.visible=false
 
 func render(state,dt):
 	if !state.players.has(game.mine):return
@@ -286,9 +351,15 @@ func render(state,dt):
 	camera.position=displayed+Vector3.UP*(up+.031*sin(wave*2.)*run*impact)
 	camera.rotation=Vector3(aim.y+shake*.036*cos(elapsed*58.),aim.x,shake*.041*sin(elapsed*51.)+run*.009*sin(wave)*impact)
 	crosshair=Vector2(720,405)
-	var third=game.cfg.third or p.get("rewind",0.)>0
+	var third=game.cfg.third or p.get("rewind",0.)>0 or game.remaining>game.MATCH_SECONDS
 	if third:chase(dt,displayed+Vector3.UP*up,state,p)
 	else:actors[game.mine].visible=false
+	if !game.solo:
+		entrances(state,dt)
+		if game.remaining>game.MATCH_SECONDS:
+			var intro=smoothstep(.08,.92,game.remaining-game.MATCH_SECONDS)
+			camera.rotation.x-=.31*intro*game.cfg.shake
+
 	# Une impulsion optique sans modifier la direction du tir ni la visée précise.
 	var lens=44. if third else 52.
 	if !game.aiming():
@@ -298,7 +369,7 @@ func render(state,dt):
 	traces.draw_marks(camera.position)
 	pose_hands(p,run,third)
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
-	var blade=not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0
+	var blade=actors[game.mine].punch_time<=0. and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.MATCH_SECONDS
 	actors[game.mine].show_kunai(blade and third)
 	Actor.show_kunai_fps(hands[1],blade and not third)
 

@@ -1,29 +1,36 @@
-# Il Cono del Sol · Aperçu 0.3.12 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.13 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.12](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.12/Il-Cono-del-Sol-0312.zip) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.13](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.13/Il-Cono-del-Sol-0313.zip) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Tests de la 0.3.13](preuves/0313/README.md) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.13
+
+- **Salon privé** — Choisis Rei, Sora, Kai ou Mika. Chaque combattant fait une entrée différente. Clique sur **Valider**, vérifie tes cinq techniques dans le salon, puis clique sur **Je suis prêt**. Un autre clic annule ton état prêt. Les autres joueurs voient ta tenue, tes sorts restent privés. Si plusieurs personnes jouent le même personnage, elles reçoivent des tenues de couleurs distinctes pour la manche.
+- **Voix** — Lance le kunai avec X puis dis « iraye chine » ou « Téléportation ». Pour Paume des mille mains, tu peux aussi dire « Frappe divine ». Prononce une seule formule à la fois.
+- **Combat** — Direct et croisé alternent. La cible réagit au niveau de la tête, du torse, des épaules ou du ventre selon le coup. Les projectiles ont plus de largeur. Paume frappe l’adversaire visible le plus proche du point visé dans un rayon de 2,65 m. Barrage tolère un écart de visée momentané.
+- **En ligne** — Le décompte de trois secondes fait surgir les joueurs du sol par un portail. Tu peux te déplacer dès « GO ! ». La latence aller-retour apparaît chez l’invité. Le jeu transmet les changements de commande dès le pas de simulation et ajuste le délai d’affichage des adversaires aux variations du réseau.
 
 ## Aperçu 0.3.12
 
-- Choisis **Barrage** dans la rangée des dégâts. Dis « Barrage » ou utilise la touche de son emplacement en mode clavier. Une copie translucide 40 % plus grande frappe à ta place. Son cri suit la rafale en 3D. Le premier coup bloque les déplacements et le treizième projette. Les 13 coups infligent 48 PV au total sans pacte. Quitter la ligne de visée libère la cible. Recharge de 9 secondes.
+- Choisis **Barrage** dans la rangée des dégâts. Dis « Barrage » ou utilise la touche de son emplacement en mode clavier. Une copie translucide 40 % plus grande frappe à ta place. Son cri suit la rafale en 3D. Le premier coup bloque les déplacements et le treizième projette. Les 13 coups infligent 48 PV au total sans pacte. Après la prise, tu disposes de 120 ms pour recentrer si tu sors de la marge de 38 cm. Un mur ou une sortie de portée libère la cible. Recharge de 9 secondes.
 - Le passage derrière le terrain de basket est dégagé et la grille de 1,40 m se franchit en un saut. Les bandeaux en façade sont encastrés. Les grandes enseignes ont toujours une collision.
 - Lancement et préparation de Kasumi ont une barre de progression. Le jeu utilise le rendu OpenGL et précalcule le décor et plusieurs effets. Le modèle vocal tinyASR est inclus pour fonctionner sans connexion.
 - Paume des mille mains produit un claquement au contact des paumes. Barrage alterne trois impacts. Les changements de son concernent aussi Inversion, Ancrage et Duplication.
 
 ## Nouveautés de la 0.3.11
 
-- Choisis Rei, Sora, Kai ou Mika avec les flèches de l’écran des incantations. Chacun utilise les 56 os de son GLB d’origine. Polly reste en cinquième position.
+- Choisis Rei, Sora, Kai ou Mika avec les flèches de l’écran des incantations. Chacun utilise les 56 os de son GLB d’origine.
 - Le menu anime la tenue active lors du choix d’un mode. Les écrans restent utilisables. Le réglage **Secousses et déformation** à zéro remplace les transitions rapides par un bref fondu et stabilise la caméra.
 - Les traces de semelles suivent la course, la glissade, l’impulsion aérienne et les appuis au mur. Les sauts, les ruées et les réceptions font varier brièvement le champ de vision. Le viseur reste centré.
 - La Sphère attire les adversaires et les objets visibles à 6,5 m du centre pendant 1,22 s, puis les expulse. Un mur ou Ancrage peuvent contrer le déplacement.
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. Cet aperçu emploie la version 8 du protocole et ne peut pas rejoindre les parties en 0.3.11. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Tout le monde utilise la même version native. La version 9 du protocole exige la 0.3.13 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
 3. Chaque invité lance son jeu et choisit **Rejoindre un salon → Coller et rejoindre**. Le lien complet, le domaine ou le nom seul avec ses tirets sont acceptés. Aucun compte, code ni numéro de port à saisir. Le lien doit être collé dans le jeu. Il n’ouvre pas de partie dans le navigateur. En cas d’échec avant l’admission, laisse la fenêtre de connexion ouverte. Le jeu réessaie pendant 20 secondes en alternant le DNS du PC et celui de Cloudflare.
-4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Validez. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
+4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Cliquez sur **Valider** puis sur **Je suis prêt** dans le salon. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
 5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
 **Lien Internet.** Laisse le salon ouvert pendant « Lien bientôt prêt… ». La publication du nom par Cloudflare peut prendre plusieurs minutes. Fermer puis recréer le salon relance cette attente. Le jeu attend la confirmation DNS, puis se connecte au salon en WSS avant de proposer le lien. Si la préparation échoue, utilise **Réessayer**. Lors du [test d’admission par lien public](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430), il a fallu 11 min 38 s pour obtenir le lien. Il s’agit d’un essai, le délai varie. Un [deuxième essai](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52658022670) a confirmé l’admission sur deux machines virtuelles avec des adresses Internet de sortie différentes. La 0.3.8 utilise un protocole incompatible. [Résultats et limites des essais](preuves/039/README.md).
@@ -38,15 +45,13 @@ Aucune redirection de port sur le routeur n’est nécessaire. L’hôte utilise
 
 Les deux bruits de téléportation fournis pour Hiraishin sont émis au départ et à l’arrivée. La lame continue de tinter lorsqu’elle rebondit au sol. Le grondement de Sphère de l’espace infini vient du centre de la zone. Le souffle final accompagne l’expulsion à 1,22 s. [Crédits des enregistrements](art/audio/CREDITS.md).
 
-## Hiraishin et Polly
+## Hiraishin
 
-Choisis **Hiraishin** parmi les déplacements, puis **X** pour lancer le kunai dans le viseur. Dis **« Hiraishin »** (i-ra-ï-chine) dès le lancer pour échanger ta place avec lui. Tu peux aussi attendre qu’il se plante. En mode Clavier seul, la touche numérotée du sort déclenche la téléportation. La touche F reste celle de l’ultime.
+Choisis **Hiraishin** parmi les déplacements, puis **X** pour lancer le kunai dans le viseur. Dis **« Hiraishin »** (iraye chine) ou **« Téléportation »** dès le lancer pour échanger ta place avec lui. Tu peux aussi attendre qu’il se plante. En mode Clavier seul, la touche numérotée du sort déclenche la téléportation. La touche F reste celle de l’ultime.
 
 - Un kunai au départ. Tu en récupères un toutes les six secondes, trois au maximum. Le cercle du sort indique la recharge du prochain. Les points indiquent le stock. Une double bordure indique que tu peux rejoindre le dernier lancer, même avec zéro en réserve.
 - La lame file droit à 30 m/s sur 48 m. Elle se fixe au premier contact sans infliger de dégâts. La marque reste à cet endroit même si le véhicule ou l’adversaire bouge. Lancer à nouveau fait tomber l’ancienne lame.
 - Après l’échange, la lame chute à ton point de départ. Le métal tinte sur les rebonds. Une arrivée bloquée laisse la marque active. Un mur destructible qui disparaît, la mort ou la sortie du joueur l’effacent.
-
-**Polly** est la cinquième apparence, après Mika. Ce modèle de [noisychain](https://sketchfab.com/3d-models/polly-low-poly-anime-character-66872127cde644d687fd25bd9e7a70f9) et son adaptation sont sous [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr). Cette version incluant Polly est destinée à un usage non commercial. Voir [crédit et modifications](art/Polly.txt).
 
 ## Déplacements et effets
 
@@ -65,7 +70,7 @@ Les ultimes apparaissent immédiatement. **Paume des mille mains** invoque une s
 
 Le ZIP complet inclut le modèle français. La reconnaissance locale utilise [tinyASR](https://github.com/dkaraush/tinyasr) avec son modèle français-allemand réglé sur le français. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
 
-Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Extrais le ZIP entier, y compris le nouveau dossier voice_runtime. La voix et les salons de la version précédente sont incompatibles avec cet aperçu.
+Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Extrais le ZIP entier, y compris le nouveau dossier voice_runtime. Garde le dossier du jeu et son modèle vocal ensemble.
 
 Le chat de proximité est indépendant et désactivé par défaut. En mode automatique, un nom de sort isolé dit en conversation peut déclencher le sort. Pour bluffer, active le chat avec le mode « Tenir V » et parle sans V. Seule ta propre entrée micro sert au déclenchement.
 
@@ -88,10 +93,10 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Répulsion | Cône, 9 m | 8 à 16 |
 | Permutation | Rayon instantané, 23 m. Échange les places | 0 |
 | Retour | Sur soi, 3 s de trajectoire rejouées en 0,75 s | 0 |
-| Gravité | Projectile à 34 m/s, 22 m | 24 à 50 à l’atterrissage |
-| Inversion | Projectile à 24 m/s, 20 m | 0, risque de chute |
+| Gravité | Projectile de rayon 24 cm à 34 m/s, 22 m | 24 à 50 à l’atterrissage |
+| Inversion | Projectile de rayon 18 cm à 24 m/s, 20 m | 0, risque de chute |
 | Ancrage | Rayon à 18 m ou sur soi sans cible | 0 |
-| Silence | Projectile à 43 m/s, 18 m. Bloque les sorts | 0 |
+| Silence | Projectile de rayon 16 cm à 43 m/s, 18 m. Bloque les sorts | 0 |
 | Ricochet | Renvoie un pouvoir pendant une fenêtre de 2,35 s | Selon le renvoi |
 | Duplication | Sur soi, double qui rejoue une trajectoire | 0 |
 | Compression | Zone visée à 24 m, rayon de 5 m | 8 |
@@ -100,7 +105,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Rupture spatiale | Ultime, 3 contractions | 11 + 14 + 24 |
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
-| Paume des mille mains | Ultime, cible à 23 m, rayon de 2,15 m | 46 |
+| Paume des mille mains | Ultime, cible à 23 m, rayon de 2,65 m. Autre formule « Frappe divine » | 46 |
 
 Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une traite. Les dégâts de zone dépendent du nombre de vagues qui te touchent. La résistance réduit les étourdissements successifs. Les projectiles peuvent être esquivés ou interceptés. Pour les recharges et contres, voir [le guide de combat](sim/README.md).
 
@@ -132,7 +137,7 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0312/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0313/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
@@ -147,4 +152,4 @@ Consulte [les essais de cette version](TESTS.md), [le suivi](SUIVI.md) et [l’a
 
 ### Régénérer les données
 
-Les ressources binaires précalculées font partie du projet. Après un changement de géométrie statique de Kasumi, lancer `godot --headless --script tools/bake_city.gd`. Pour les poings et le mannequin, utiliser `tools/bake_actor.gd`. Pour les sept parties du gardien, les bouffées de poussière et les sons synthétisés, utiliser `tools/bake_fx.gd`. Redémarrer Godot entre la génération et le contrôle. Le protocole réseau est en version 8.
+Les ressources binaires précalculées font partie du projet. Après un changement de géométrie statique de Kasumi, lancer `godot --headless --script tools/bake_city.gd`. Pour les poings et le mannequin, utiliser `tools/bake_actor.gd`. Pour les sept parties du gardien, les bouffées de poussière et les sons synthétisés, utiliser `tools/bake_fx.gd`. Redémarrer Godot entre la génération et le contrôle. Les sept clips de boxe sont issus de la bibliothèque CC0 de Quaternius. Pour reproduire la conversion, lance `godot --headless --script tools/boxing.gd -- /chemin/ual1.glb` avec [la version créditée](art/Quaternius.txt).

@@ -137,6 +137,15 @@ func skin_of(id):
 	if solo:return cfg.skin
 	return net.roster.get(id,{}).get("skin",0)
 
+# À deux joueurs identiques, le plus petit identifiant conserve la tenue
+# originale. Figer les teintes au lancement évite tout changement en cas de départ.
+var match_dyes={}
+func lobby_dye(id:int,skin:int)->int:
+	var count=0
+	for other in net.roster:
+		if other<id and net.roster[other].skin==skin:count+=1
+	return count
+
 func lobby_change():
 	if net.phase=="lobby" and screen in ["create","join","waiting","results"]:
 		go("lobby")
@@ -145,7 +154,7 @@ func lobby_change():
 
 func mic():
 	var active=screen in ["game","settings"]
-	# Le banc d’essai comprend les dix-sept mots et ne lance aucun sort.
+	# Le banc d’essai comprend les dix-huit noms et ne lance aucun sort.
 	var vocabulary=range(Powers.NAMES.size()) if screen=="settings" or solo else kit
 	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and screen=="game" and !solo and cfg.chat,active and cfg.voice>0,cfg.volume,cfg.voice>0 and screen in ["loadout","lobby","pause"])
 	voice.set_transmit(cfg.talk and screen=="game")
@@ -207,6 +216,9 @@ func begin(training):
 	solo=training
 	if solo:net.stop_preparation()
 	mine=1 if solo else net.mine
+	match_dyes.clear()
+	if !solo:
+		for id in net.roster:match_dyes[id]=lobby_dye(id,skin_of(id))
 	arena=Arena.new()
 	add_child(arena)
 	arena.setup(self)
@@ -451,10 +463,21 @@ func _physics_process(dt):
 	if !solo and !net.hosting:
 		if remaining<=MATCH_SECONDS and state.has("players") and state.players.has(mine):
 			prediction.predict(dt,data,state.players[mine],net.serial+1)
+			if prediction.body.release_charge>=0.:
+				arena.anticipate_punch(prediction.body.release_charge)
+				prediction.body.release_charge=-1.
 			if data.cast>=0:arena.anticipate(data,state.players[mine],personal)
-		net.send_input(data,prediction.body.position,prediction.body.velocity)
+		net.send_input(data)
 		return
 	if !solo:net.send_input(data)
+	# Les points de réapparition sont surélevés pour les tests de capsule.
+	# Poser les pieds au sol avant la première image du décompte.
+	if !solo and tick==0:
+		for player in sim.players.values():
+			player.velocity=Vector3.DOWN*18.
+			player.move_and_slide()
+			player.suppress_floor=false
+			player.velocity=Vector3.ZERO
 	commands_step(dt,data)
 	remaining=maxf(0.,remaining-dt)
 	tick+=1
@@ -462,7 +485,7 @@ func _physics_process(dt):
 	snap.time=remaining
 	if !solo and net.bots and tick%4==0:
 		net.broadcast_enemies({-2:snap.players[-2],-3:snap.players[-3]})
-	if solo or tick%3!=0:receive(snap,sim.private_state(mine))
+	if solo or tick%2!=0:receive(snap,sim.private_state(mine))
 	else:
 		var individual={}
 		for id in net.roster:individual[id]=sim.private_state(id)

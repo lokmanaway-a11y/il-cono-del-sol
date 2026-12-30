@@ -55,5 +55,10 @@ func _run() -> void:
 		quit(4)
 		return
 	silent_host.close()
+	game.ui.music.stop()
+	game.ui.sound.stop()
+	game.ui.entrance.rush.stop()
+	game.queue_free()
+	await create_timer(.2).timeout
 	print("Tentative unique, délai de 20 s, formulaire conservé et annulation OK")
 	quit()

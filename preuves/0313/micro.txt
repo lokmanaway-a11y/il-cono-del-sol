@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+tom/iraye-chine-normal.wav · true · « Irachin. »   →   Hiraishin · 301 ms
+siwis/iraye-chine-normal.wav · true · « Ireishin. »   →   Hiraishin · 488 ms
+tom/teleportation-normal.wav · true · « Téléportation. »   →   Hiraishin · 425 ms
+siwis/teleportation-faible.wav · true · « Téléportation. »   →   Hiraishin · 367 ms
+tom/paume-rapide.wav · true · « Paume des mille mains. »   →   Paume des mille mains · 292 ms
+siwis/paume-normal.wav · true · « Pomme des mille mains. »   →   Paume des mille mains · 390 ms
+tom/frappe-divine-normal.wav · true · « Frappe divine. »   →   Paume des mille mains · 272 ms
+siwis/frappe-divine-faible.wav · true · « Frappe divine. »   →   Paume des mille mains · 367 ms
+siwis/temoin-00.wav · true · Entendu « Il ira en Chine. » ·
+tom/temoin-09.wav · true · Entendu « Pomme des millepins. » ·
+siwis/temoin-14.wav · true · Entendu « Il fait une frappe divine. » ·
+tom/temoin-17.wav · true · Entendu « La téléportation fonctionne. » ·
+Reconnaissance après la fin de parole · médiane 367 ms · maximum 488 ms

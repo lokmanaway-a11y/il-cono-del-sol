@@ -1,6 +1,11 @@
 extends RefCounted
 
 const WORDS = preload("res://art/powers.gd").NAMES
+const SHORT_INCANTATIONS = {
+	"frappe divine": 15,
+	"teleportation": 16,
+}
+
 # Le décodeur produit du français libre. Un seul nom entier est accepté,
 # même si le modèle a séparé ses syllabes ou ajouté un article.
 const TRANSCRIPTS = {
@@ -14,14 +19,18 @@ const TRANSCRIPTS = {
 	# Variantes de transcription observées sur la formule entière.
 	"fairedelespaceinfini":13, "sferedelespaceinfini":13, "sertdelespaceinfini":13,
 	"boucletemporelle":14, "boucletemporel":14,
-	# Kroko écrit parfois « pomme » et peut transcrire le nombre en chiffres.
+	# Le modèle écrit parfois « pomme » et peut transcrire le nombre en chiffres.
 	"paumedesmillemains":15, "paumedesmillemain":15, "paumesdesmillemains":15,
 	"pommedesmillemains":15, "pommedesmillemain":15, "pommesdesmillemains":15,
 	"paumedes1000mains":15, "paumedes1000main":15, "paumesdes1000mains":15,
 	"pommedes1000mains":15, "pommedes1000main":15, "pommesdes1000mains":15,
+	"paumedesmillesmains":15, "pommedesmillesmains":15,
+	"pommedesmillements":15, "pommedesmillementents":15,
 	# Transcriptions observées pour le nom prononcé à la française.
 	"hiraishin":16, "iraishin":16, "hiraichine":16, "iraichine":16,
-	"irishin":16, "irachim":16, "iraetchine":16, "iraychine":16, "iraichin":16,
+	"irishin":16, "irishine":16, "irachim":16, "iraetchine":16, "iraetchin":16, "iraetshin":16,
+	"iraychine":16, "iraichin":16,
+	"irayechine":16, "ireishin":16, "ireshin":16, "irashine":16, "irachin":16, "etraichin":16,
 	"barrage":17,
 }
 
@@ -29,10 +38,14 @@ static func identify(raw:String) -> int:
 	var normalized := raw.to_lower().strip_edges()
 	for ch in ["é","è","ê","ë"]:
 		normalized = normalized.replace(ch,"e")
-	normalized = normalized.replace("ï", "i").replace("̈", "")
-	for ch in ["’", "'", "-", ".", "?", "!", ",", "«", "»", "…", "\t", "\n", "\r", " ", " ", "́"]:
+	normalized = normalized.replace("ï", "i").replace("̈", "").replace("́", "")
+	for ch in ["’", "'", "-", ".", "?", "!", ",", "«", "»", "…", "\t", "\n", "\r", " ", " "]:
 		normalized = normalized.replace(ch," ")
 	normalized = normalized.strip_edges()
+	# Les formules courtes doivent former un énoncé complet, sans article ajouté.
+	var short_spell: int = SHORT_INCANTATIONS.get(" ".join(normalized.split(" ", false)), -1)
+	if short_spell >= 0:
+		return short_spell
 	# « La gravité » déclenche un faux positif dans les deux séries de témoins.
 	if normalized.replace(" ", "") == "lagravite":
 		return -1

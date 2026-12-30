@@ -19,3 +19,9 @@ Catalogue de référence et attribution des mouvements de parkour
 https://kinemiq.app/free-jump-animations/
 https://kinemiq.app/sources/
 Conversion dans les repères du squelette du jeu à 30 images/seconde.
+
+Il Cono del Sol 0.3.13
+Sept extraits CC0 supplémentaires de la même Universal Animation Library 1
+(Punch_Jab, Punch_Cross, Hit_Chest, Hit_Head, Hit_Shoulder_L, Hit_Shoulder_R,
+Hit_Stomach). Conversion par tools/boxing.gd, puis animation du haut du corps
+sur les quatre squelettes du jeu dans art/melee.gd.

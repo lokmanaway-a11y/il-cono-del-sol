@@ -53,6 +53,7 @@ func _host() -> void:
 	if not _check(session.host("Hôte", 0, false), "ouverture WebSocket en boucle locale"):
 		return
 	print("LISTENING")
+	_check(session.ping_ms == 0, "trajet local de l’hôte")
 	_check(not session.launch(), "le minimum de deux joueurs")
 	_check(session.ready_up(KIT_HOST, 0), "kit hôte")
 	if not await _until(func() -> bool: return session.kits.size() == 3, "les deux clients prêts"):
@@ -156,12 +157,14 @@ func _client() -> void:
 	var is_a := role == "a"
 	var nick := "Ariane" if is_a else "Basile"
 	var kit := KIT_A if is_a else KIT_B
-	var skin := 5 if is_a else 2
+	var skin := 3 if is_a else 2
+	_check(not session.join_room("127.0.0.1", nick, 5), "ancien avatar hors sélection refusé localement")
 	_check(session.join_room("127.0.0.1", nick, skin), "connexion WebSocket")
 	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon"):
 		return
 	_check(session.kits.is_empty(), "kits privés au salon")
 	if not is_a:
+		_check(not session.ready_up(kit, 5), "ancien avatar hors sélection refusé au moment de se préparer")
 		_check(not session.ready_up([8, 8, 10, 11, 14], skin), "kit dupliqué refusé localement")
 		session._control_to(1, ["ready", [8, 9, 10, 11, 12.5], skin, 0])
 		await _until(func() -> bool: return notices.has("Composition du kit invalide."), "décimale dans le kit refusée par l’hôte")
@@ -231,6 +234,7 @@ func _client() -> void:
 			await create_timer(0.055).timeout
 	if not await _until(func() -> bool: return replays == 1, "résultats puis retour reçus"):
 		return
+	_check(session.ping_ms >= 0 and session.ping_ms < 200, "mesure aller-retour en boucle locale")
 	_check(not scores.is_empty() and scores[_id_named("Ariane")].kills == 2, "scores reçus")
 	_check(session.kits.is_empty(), "aucun kit divulgué en partie")
 	_check(not session.roster[session.mine].ready, "rejouer réinitialise le statut prêt")

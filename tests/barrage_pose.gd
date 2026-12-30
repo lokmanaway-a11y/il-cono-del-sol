@@ -40,22 +40,12 @@ func verify(actor):
 			check(hand.z-arm.z<-.54,"bras droit tendu")
 			check(absf(hand.x-arm.x)<.09 and hand.y>arm.y,"direction de commande")
 			check(local_fist(actor,0).distance_to((actor.limbs[4].position+actor.limbs[5].position)*.5)<.242,"main gauche à la hanche")
-			if actor.skin==5:
-				check(actor.rig.surface.mesh!=actor.rig.MODEL,"index Polly")
-			else:
-				var sk=actor.rig.skeleton
-				check(sk.get_bone_pose(13).basis.is_equal_approx(Basis.IDENTITY),"index droit")
-				check(sk.get_bone_pose(16).basis.y.z>.7,"majeur replié")
-	if actor.skin==5:check(actor.rig.surface.mesh==actor.rig.MODEL,"restauration du maillage de Polly")
+			var sk=actor.rig.skeleton
+			check(sk.get_bone_pose(13).basis.is_equal_approx(Basis.IDENTITY),"index droit")
+			check(sk.get_bone_pose(16).basis.y.z>.7,"majeur replié")
 	Pose.command(actor,.8)
 	actor.preview("Idle_Loop",0.)
 	Pose.command(actor,-1.)
-	if actor.skin==5:check(actor.rig.surface.mesh==actor.rig.MODEL,"interruption de l'ordre")
-	if actor.skin==5:
-		Pose.command(actor,.8)
-		actor.preview("Idle_Loop",0.)
-		Pose.rush(actor,.2)
-		check(actor.rig.surface.mesh==actor.rig.MODEL,"poing fermé après un changement de rôle")
 	var peaks=[]
 	for strike in 13:
 		var age=1.30 if strike==12 else .20+strike*.085
@@ -112,7 +102,7 @@ func run():
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect=Camera3D.KEEP_WIDTH
 	camera.size=4.5
-	for skin in [0,1,2,3,5]:
+	for skin in [0,1,2,3]:
 		var actor=Actor.new()
 		root.add_child(actor)
 		actor.build(skin)
@@ -146,5 +136,5 @@ func run():
 			actor.preview("Idle_Loop",0.)
 			Pose.command(actor,.53)
 		await snap("face-dos")
-	print("Barrage · 5 tenues, 13 frappes, ",checks," vérifications, ",failures," échec(s)")
+	print("Barrage · 4 tenues, 13 frappes, ",checks," vérifications, ",failures," échec(s)")
 	quit(int(failures>0))

@@ -1,0 +1,48 @@
+Godot 4.7.2 · 47 exécutions locales. Code de sortie après le nom du test.
+test_sim 0 Il Cono del Sol · Simulation : 116 vérifications réussies.
+test_arena 0 Il Cono del Sol · Combat, bots et parkour de la supérette vérifiés sur la carte.
+air_spells 0 Sorts aériens · 17 vérifications, 0 échec(s).
+air_traversal 0 Parkour aérien · 14 vérifications, 0 échec(s).
+city 0 Kasumi fini, échecs 0
+facades 0 Façades et basket · 37 vérifications · 0 échecs
+gestures 0 Gestes, ancrage du buste et sons, erreurs 0
+hiraishin 0 Hiraishin · 24 vérifications, 0 échec(s).
+landing39 0 Déplacements et réceptions 0.3.9 · 20 vérifications, 0 échec(s).
+modeles 0 Mika · 23014 triangles · 4 surfaces · 4 matériaux · 56 os Skeleton3D · 12 pivots corporels
+motion 0 41 mouvements, 1770 poses, 28 états de jeu ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Jump_Start
+palms_exit 0 Paume · 3 trajectoires, 6684 vérifications, 0 échec(s)
+parkour_preview 0 SUITE true true true hauteur 5.51755571365356 frames 0
+props 0 Objets dynamiques, erreurs 0
+punch 0 4 tenues et mannequin, charge en vue subjective et à distance / 0 échec(s)
+rift 0 Effacement 9.95 m / écart final 0.0 / échecs 0
+rig56 0 Raiden · 4 modèles × 56 os, 15154 vérifications, 0 échec(s)
+shutters 0 Il Cono del Sol · Maçonnerie : 42 vérifications, 0 échec(s).
+signs 0 20 panneaux contrôlés, erreurs 0
+sphere_attraction 0 9 vérifications · 0 échecs
+traces 0 Appuis · 228 vérifications · 0 échecs
+voice_transcripts 0 Vérifications de la reconnaissance : 0 échec(s)
+wall 0 Il Cono del Sol · Murs : 76 vérifications, 0 échec(s).
+barrage_sim 0 Barrage · 32 vérifications, 0 échec(s).
+barrage_pose 0 Barrage · 4 tenues, 13 frappes, 3588 vérifications, 0 échec(s)
+entree 0 Lancement des modes, sélection et accès à Kasumi · 0 échecs
+presentation 0 Entrées, poses, salon à 4 · 0 échecs
+seuil 0 Portail, départ, croisé, direct, réactions · 0 échecs
+combat_aim 0 Visée de combat · 15 vérifications, 0 échec(s).
+kunai_visual 0 Kunai · 45 vérifications, 3 tintement(s), 0 échec(s)
+sphere_audio 0 Sphère · vie 0.0 / erreurs 0
+barrage_skin0 0 CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin1 0 CAPTURE Barrage · 1 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin2 0 CAPTURE Barrage · 2 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin3 0 CAPTURE Barrage · 3 · 13 impacts, 52.0 PV, 0 échecs
+invite 0 Invitations, journal du tunnel et réponses DNS hors connexion OK
+latency 0 Latence — OK
+cloud_route 0 WSS de secours et deux paquets de 21 000 octets · 0 échec(s)
+cloud_recovery 0 Reprise avant admission, refus, annulation et délai global · 0 échec(s)
+wss_probe 0 WSS local avec certificat dédié / connexion confirmée true / aucun invité fantôme true
+capacity 0 seat7 OK
+net 0 outdated OK
+duo 0 MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK / MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+duel 0 MATCH HÔTE ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK / MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+kunai_combat 0 MATCH HÔTE ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK / MATCH CLIENT ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK
+coupures 0 Bilan : cinq scénarios réussis.
+endurance 0 Manche results morts 26 temps mur (ms) 75693 pic mesuré de nœuds 607

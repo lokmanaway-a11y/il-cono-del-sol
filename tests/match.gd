@@ -45,7 +45,7 @@ func go():
 	game.ui.fields.nick.text="Hôte" if host else "Invité"
 	game.cfg.third=false
 	game.cfg.shadow=false
-	game.cfg.skin=0 if host else (5 if OS.has_environment("ICS_POLLY") else 1)
+	game.cfg.skin=0 if host or OS.has_environment("ICS_SAME_SKIN") else 1
 	if host:
 		game.ui.cloud=false
 	else:game.ui.fields.address.text=OS.get_environment("ICS_WS") if OS.has_environment("ICS_WS") else "127.0.0.1"
@@ -62,6 +62,10 @@ func go():
 	if blades and !host:game.kit=[1,2,3,16,14]
 	if barrage and !host:game.kit=[17,2,3,5,14]
 	game.ui.validate()
+	check(game.screen=="lobby" and !game.net.roster[game.net.mine].ready,"validation locale avant prêt")
+	if OS.has_environment("ICS_SAME_SKIN"):
+		check(game.lobby_dye(game.net.mine,0)==(0 if host else 1),"teinte distincte")
+	game.ui.toggle_ready()
 	game.net.effect.connect(func(e):seen.append(e.kind))
 	if host:
 		await wait_for(func():return game.net.kits.size()==2,"sélection")
@@ -174,7 +178,7 @@ func go():
 	if blades:
 		check("shot" in seen and "impact" in seen and "cast" in seen, "lancer, ancrage et échange transmis")
 		if host:check(game.personal.kunai==0 and not game.personal.marked, "inventaire de l’hôte isolé")
-	# La notification de KO peut précéder le paquet de positions transmis à 20 Hz.
+	# La notification de KO peut précéder le paquet de positions transmis à 30 Hz.
 	await wait_for(func():return game.state.players[1].respawn>0,"mort")
 	if barrage:check(not game.state.players[1].barrage_locked,"libération au KO")
 	if audio:
@@ -186,7 +190,7 @@ func go():
 		check(game.personal.cd[17 if barrage else (0 if brawl else 1)]>0.,"recharge")
 		if brawl:check(game.damage_numbers[0][1]=="Coup de poing","affichage de la cause")
 		check(game.state.players[game.mine].kills==1,"élimination créditée")
-	print("KILL ",game.state.players[1].deaths," t=",game.remaining)
+	print("KILL ",game.state.players[1].deaths," t=",game.remaining," RTT ",game.net.ping_ms," ms")
 	await shot("kill")
 	await wait_for(func():return game.state.players[1].hp==100.,"réapparition")
 	print("RESPAWN ",game.state.players[1].hp," t=",game.remaining)

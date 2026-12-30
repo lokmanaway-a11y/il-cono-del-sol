@@ -134,7 +134,7 @@ func _check_rejection() -> void:
 
 func _check_repetition() -> void:
 	_results.clear()
-	_voice._last_spell = -1
+	_voice._reset_recognition()
 	var now := Time.get_ticks_msec()
 	for serial in [40, 41]:
 		_voice._pending[serial] = {"expires":now + 2500}

@@ -1,4 +1,12 @@
-# Il Cono del Sol · 0.3.12 · préversion
+# Il Cono del Sol · 0.3.13 · préversion
+
+- Protocole v9, hôte et invités sur la même version. Mesurer le ping du salon puis en combat si les à-coups persistent. La comparaison reproductible des tampons est dans net/test_latency.gd.
+- Les quatre GLB à 56 os sont les seules apparences jouables. Le modèle autonome Polly est exclu des exports. Conserver les crédits de Rei et Mika. Le salon valide séparément la sélection et la disponibilité. Les variantes sont figées au départ.
+- Sept clips de boxe dans art/boxing.res. Les coups réagissent au relâchement sur le client et seuls les dégâts confirmés déclenchent une réaction. Les portails suivent le temps restant de l’hôte.
+- Sur poste Windows, retester « iraye chine », « Téléportation » et « Frappe divine » au micro habituel. Recueillir le ressenti sur la tolérance de Barrage après une prise, le rayon de Paume et les trois projectiles.
+- [Tests et captures de la 0.3.13](preuves/0313/README.md)
+
+## Historique 0.3.12
 
 - Reprise des tentatives avant admission, DNS Cloudflare par HTTPS en secours et HTTP/2 sur le tunnel. Les deux PC doivent utiliser le ZIP 0.3.12. Contrôler les réseaux domestiques, les invitations copiées depuis une messagerie et les longues manches.
 - Rendu et cri de Barrage validés par le porteur du projet pour la publication de la préversion. L’extrait vocal de l’animé a été fourni pour le jeu. Aucune licence tierce indépendante fournie pour le cri. Même vigilance pour les autres extraits sans licence documentée et les modèles non commerciaux.

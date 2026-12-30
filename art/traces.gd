@@ -191,3 +191,46 @@ func draw_marks(eye:Vector3) -> void:
 		_vertex(c.pos-side,hue)
 		_vertex(c.pos-c.velocity*.053*fade,Color(c.color,fade*.21))
 	_batch.surface_end()
+
+# Un seul lot de triangles pour les appels, les traînées de gants et les éclats.
+# Les couleurs suivent les sceaux du HUD. Aucune ligne entre caméra et cible.
+func technique(id:int, start:Vector3, end:Vector3, color:Color, mine:bool):
+	var dir=start.direction_to(end)
+	if dir.length_squared()<.8:dir=Vector3.UP
+	var ult=id>=12 and id<=15
+	var mote=start-Vector3.UP*.28
+	if mine:pulse=maxf(pulse,4.2 if ult else (3.4 if id in [0,2,16] else 1.65))
+	match id:
+		0,3,4,16:
+			spray(mote,dir,-dir*2.,12,.83,color)
+			spray(end,-dir,dir*2.,13,.94,color)
+		1,5,6,8:
+			spray(mote,dir,dir*2.,9,.64,color)
+		7,9,10:
+			for side in [-1,1]:
+				spray(mote+Vector3.RIGHT*.24*side,Vector3.UP,Vector3.RIGHT*side,9,.72,color)
+		2,17:
+			spray(mote,dir,dir*3.,16,1.22,color)
+		11,12,13,14,15:
+			for i in 12:
+				var radial=Vector3.FORWARD.rotated(Vector3.UP,i*TAU/12.)
+				var pull=radial.cross(Vector3.UP)*2.-radial*6.
+				spray(end+radial*(2.45 if ult else 1.6),-radial,pull,3,.8,color)
+
+func impact(point:Vector3,dir:Vector3,col:Color,heavy:bool):
+	if dir.length_squared()<.8:dir=Vector3.UP
+	var axis=dir.cross(Vector3.UP if absf(dir.y)<.96 else Vector3.RIGHT).normalized()
+	spray(point,-dir,Vector3.UP*1.1,14 if heavy else 6,1.24 if heavy else .74,col)
+	for i in (12 if heavy else 6):
+		var r=axis.rotated(dir,i*2.39996)
+		var length=(1.03 if heavy else .67)*_random.randf_range(.55,1.)
+		_stroke(point+r*.08,point+r*length-dir*.14,col,.034 if heavy else .019,.13)
+
+func fist(actor,book:Dictionary):
+	if actor.punch_time<=0.:
+		book.erase("glove")
+		return
+	var edge=actor.elbows[actor.punch_fist].to_global(Vector3(0.,-.28,-.028))
+	if book.has("glove") and actor.punch_extension()>.1:
+		_stroke(book.glove,edge,Color("ff843d"),.035+.045*actor.punch_strength,.086)
+	book.glove=edge

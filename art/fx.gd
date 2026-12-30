@@ -157,8 +157,8 @@ func projectile(e,col,key):
 		g.bar(arm*.09-dir*.09,arm*.16-dir*(.46+.47*(j%2)),.037,col)
 		g.bar(arm*.09-dir*.09,dir*.122,.028,white)
 	var mesh=g.finish(self,false)
-	if e.spell==5:
-		mesh.scale=Vector3.ONE*1.95
+	if S.PROJECTILE_RADIUS.has(e.spell):
+		mesh.scale=Vector3.ONE*(S.PROJECTILE_RADIUS[e.spell]/.107)
 	shots[key]=mesh
 	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position=hand_origin(e.a,e.b)
@@ -247,7 +247,10 @@ func effect(e):
 				play_at(p,16,-1 if e.spell==-1 else -4)
 				burst(p,col,17,.92)
 				if e.msg=="Coup de poing":
-					ring(p,.5,col,axis,.135)
+					var contact=p+Vector3.UP*.33
+					ring(contact,.65,col,axis,.105)
+					ring(contact,.88,Color("ff6336"),axis,.16,0,.026)
+					cue(contact,"book_close",-5.,.66 if e.value>=26. else 1.04)
 			else:burst(p,Color("92bfff"),7,.45)
 		"punch":
 			play_at(e.a,15,-5)

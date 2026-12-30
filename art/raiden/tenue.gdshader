@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_toon, specular_disabled;
 
 // Le masque fait partie du maillage animé, les yeux et la peau sont
 // exclus par leur position dans le repère du crâne et leur couleur.
+#include "res://art/raiden/teinture.gdshaderinc"
 uniform mat4 skull;
 uniform vec3 pull = vec3(0.);
 void vertex(){
@@ -20,6 +21,7 @@ void fragment(){
 	vec3 dye=COLOR.rgb;
 	if(OUTPUT_IS_SRGB) dye=pow(dye,vec3(.45455));
 	float edge=pow(1.-abs(dot(NORMAL,VIEW)),3.);
+	dye=costume_color(COLOR.rgb,dye);
 	ALBEDO=dye*.63;
 	ROUGHNESS=.9;
 	EMISSION=dye*(.42+.13*edge);

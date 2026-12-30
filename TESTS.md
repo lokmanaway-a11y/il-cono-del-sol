@@ -1,4 +1,13 @@
-# Vérifications de la préversion 0.3.12
+# Vérifications de la préversion 0.3.13
+
+[Protocole, enregistrements et méthode](preuves/0313/README.md) · [Détail des 47 exécutions](preuves/0313/verification.txt)
+
+- Les 47 commandes locales ont rendu un code de sortie nul, dont une manche solo complète de six minutes avec 26 éliminations. Les cinq scénarios de déconnexion et d’admission ont réussi. Les tests accélérés signalent parfois des références encore présentes à la fermeture de Godot. Le contrôle final du délai de 20 secondes se termine proprement après libération des lecteurs audio.
+- Deux duels locaux supplémentaires avec gigue et délai injectés atteignent les résultats puis reviennent au salon. Le client mesurait 184 ms sur Barrage et 192 ms sur Effacement suivi d’un poing. La position adverse affichée passe de 176,3 à 115,9 ms de retard médian sur la trace simulée. [Essai Internet distinct par Cloudflare](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52673991411).
+- Hiraishin et Paume des mille mains ont réussi les 40 essais vocaux ciblés. Les huit commandes passées par le mixeur ont mis entre 272 et 488 ms après la fin du signal. Le jeu a consommé le kunai et la jauge une seule fois par mot sur micro virtuel Linux. Deux échecs en synthèse dans le lot général concernent Ricochet et Barrage.
+- L’EXE Windows reprend le moteur Godot déjà compilé. Le PCK a été testé en OpenGL sous Linux et en mode sans fenêtre. Restent à valider un micro physique et une partie entre deux foyers sous Windows.
+
+## Historique 0.3.12
 
 ## Connexion par invitation
 

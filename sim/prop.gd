@@ -136,16 +136,16 @@ static func local_box_size(model: int) -> Vector3:
 			return Vector3.ONE * SIZE
 
 # Pour les projectiles rapides et la caméra, même volume que la physique.
-static func intersect_local(model:int, start:Vector3, end:Vector3) -> Variant:
+static func intersect_local(model:int, start:Vector3, end:Vector3, padding:float=0.) -> Variant:
 	if model == Kind.CRATE or model == Kind.CAR:
 		var size := local_box_size(model)
-		return AABB(-size * 0.5, size).intersects_segment(start, end)
+		return AABB(-size * 0.5, size).grow(padding).intersects_segment(start, end)
 	var result:PackedVector3Array
 	if model==Kind.BALL:
-		result=Geometry3D.segment_intersects_sphere(start,end,Vector3.ZERO,BALL_RADIUS)
+		result=Geometry3D.segment_intersects_sphere(start,end,Vector3.ZERO,BALL_RADIUS+padding)
 	else:
 		# Geometry3D travaille selon Z, CylinderShape3D selon Y.
 		var turn:=Basis(Vector3.RIGHT,PI*.5)
-		result=Geometry3D.segment_intersects_cylinder(turn*start,turn*end,BARREL_HEIGHT,BARREL_RADIUS)
+		result=Geometry3D.segment_intersects_cylinder(turn*start,turn*end,BARREL_HEIGHT+2.*padding,BARREL_RADIUS+padding)
 		if not result.is_empty():return turn.transposed()*result[0]
 	return result[0] if not result.is_empty() else null
