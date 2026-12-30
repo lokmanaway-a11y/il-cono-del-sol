@@ -35,7 +35,7 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 12 | Rupture spatiale | 26 s | 23 m | Produit trois contractions de rayon décroissant dans une zone de 5,4 m de rayon initial. |
 | 13 | Sphère de l’espace infini | 28 s | 22 m | Aspire et expulse les cibles dans un rayon de 6,5 m. |
 | 14 | Boucle temporelle | 30 s | 22 m | Ramène périodiquement les cibles présentes dans 5,8 m à leur position et vitesse d’entrée dans la zone. |
-| 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts à la cible visée si elle reste visible à 2,15 m du point. Étourdit 0,65 s avant résistance. |
+| 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts au combattant visible le plus proche à 2,65 m du point de claquement. Étourdit 0,65 s avant résistance. |
 | 16 | Hiraishin | 6 s par kunai | 48 m | Technique classique. X lance le kunai à 30 m/s sans dégâts. La voix ou la touche du sort échange la place du joueur avec le dernier kunai, même en vol. De 1 à 3 en réserve avant utilisation. |
 | 17 | Barrage | 9 s | 3,8 m | Le double enchaîne 12 frappes de 3 PV puis un direct de 12 PV avec projection. La cible reste immobilisée tant que le lanceur la vise et que rien ne bloque les coups. |
 
@@ -45,13 +45,15 @@ Les quatre ultimes se déclenchent immédiatement avec une jauge pleine. Recharg
 
 ## Tirs et événements
 
-Barrage commence à 0,20 s, espace les directs de 85 ms et projette à 1,30 s. La prise interdit les déplacements, le dash, les sauts, les coups de poing et les sorts sans empêcher la victime de regarder autour d’elle. Si la visée dévie ou si la rafale est interrompue, la victime reprend le contrôle immédiatement. L’hôte décide des touches. Le double animé est purement visuel.
+Barrage commence à 0,20 s, espace les directs de 85 ms et projette à 1,30 s. La prise interdit les déplacements, le dash, les sauts, les coups de poing et les sorts sans empêcher la victime de regarder autour d’elle. Après un premier direct au viseur, les suivants bénéficient d’une marge de 38 cm autour de la capsule du combattant. Un écart hors de cette marge laisse 120 ms pour recentrer la visée et les directs manqués ne blessent pas. Un obstacle, la sortie de portée, un demi-tour ou l’interruption de la rafale libèrent la cible immédiatement. L’hôte décide des touches. Le double animé est purement visuel.
+
+Paume fixe son point de claquement au lancement. Si le rayon frôle une cible visible à moins de 64 cm de sa capsule, il peut prendre sa profondeur en conservant la direction visée. Au claquement, un combattant doit être visible depuis le point d’impact et depuis le point de lancement.
 
 Hiraishin est le sort 16. L’action 18 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
 
 Les sorts offensifs disponibles consomment leur recharge dès le tir, y compris dans le vide. Effacement, Paralysie et Permutation suivent le rayon de visée jusqu’au premier obstacle ou à la première cible. Répulsion couvre un cône. Ancrage s’applique au lanceur en l’absence de cible. Effacement peut être renvoyé par Ricochet ou bloqué par Ancrage. La résistance au contrôle ramène son étourdissement de 0,80 à 0,272 s.
 
-Gravité, Inversion et Silence avancent à chaque pas de simulation dans la direction du tir initial. Le serveur compare le segment parcouru au décor et aux trajectoires des joueurs, cubes et doubles. Une cible peut esquiver ou intercepter le projectile après le départ. `spells.gd` donne les recharges dans `CD`, les portées dans `RANGE` et les vitesses en m/s dans `SPEED`. Une vitesse nulle indique un pouvoir sans projectile.
+Gravité, Inversion et Silence avancent à chaque pas de simulation dans la direction du tir initial avec des rayons de 24, 18 et 16 cm. Le serveur compare le volume balayé au décor et aux trajectoires des joueurs, cubes et doubles. Une cible peut esquiver ou intercepter le projectile après le départ. `spells.gd` donne les recharges dans `CD`, les portées dans `RANGE` et les vitesses en m/s dans `SPEED`. Une vitesse nulle indique un pouvoir sans projectile.
 
 - `cast` indique la réussite d’un sort instantané, personnel ou de zone. Pour l’attraction d’Effacement, `b` est le centre initial et `a` le centre à l’arrivée après collision et `value` est la durée de l’étourdissement sur un combattant. Pour Retour, `a` est l’œil au départ, `b` l’œil à la destination prévue et `value` la durée du trajet en secondes.
 - `shot` indique le départ d’un projectile. `a` est l’origine, `b` est l’extrémité à portée maximale et `value` est la vitesse en m/s.
@@ -68,6 +70,8 @@ Depuis la racine du projet, lancer les vérifications avec Godot 4.7.2.
 ```sh
 godot --headless --path . --fixed-fps 60 --quit-after 6000 --script res://sim/test_sim.gd
 godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://sim/test_arena.gd
+godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://tests/barrage_sim.gd
+godot --headless --path . --fixed-fps 60 --quit-after 1500 --script res://tests/combat_aim.gd
 ```
 
-Le premier test couvre les tirs libres, les pouvoirs, le franchissement des rebords et les sauts entre toits dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie les pouvoirs équipés, les bots, les cubes et le trajet jusqu’au toit de la supérette.
+Le premier test couvre les tirs libres, les pouvoirs, le franchissement des rebords et les sauts entre toits dans un décor physique minimal. Le second lance l’entraînement sur la scène principale et vérifie les pouvoirs équipés, les bots, les cubes et le trajet jusqu’au toit de la supérette. Les deux derniers vérifient la prise de Barrage, la zone de Paume et la largeur des projectiles contre des cibles mobiles et derrière des murs.

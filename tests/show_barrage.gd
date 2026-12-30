@@ -81,7 +81,7 @@ func run():
 				check(echo.cri.position.distance_to(echo.actor.position)<2.1 and absf(echo.cri.stream.get_length()-1.34)<.03,"position et durée du cri")
 				check(echo.actor.scale.is_equal_approx(Vector3.ONE*1.4) and game.arena.actors[1].scale.is_equal_approx(Vector3.ONE),"double +40 %, lanceur inchangé")
 				check(echo.actor.skin==game.cfg.skin and echo.actor.visible,"identité du double")
-				check(echo.actor.rig.surface.mesh==game.arena.actors[1].rig.surface.mesh or game.cfg.skin==5,"même maillage")
+				check(echo.actor.rig.surface.mesh==game.arena.actors[1].rig.surface.mesh,"même maillage")
 				check(echo.materials[0].get_shader_parameter("opacity")<1.,"transparence")
 	check(impacts.size()==13 and enemy.hp==52.,"frappes et PV")
 	check(!enemy.barrage_locked and enemy.position.z<start.z-4.,"libération et projection")

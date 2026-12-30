@@ -6,7 +6,7 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	for skin in [0,1,2,3,5]:
+	for skin in [0,1,2,3]:
 		var avatar=Actor.new()
 		root.add_child(avatar)
 		avatar.build(skin)
@@ -27,6 +27,6 @@ func run():
 				surfaces+=1
 				materials[piece.get_active_material(i)]=true
 		var pivots=(avatar.limbs+avatar.elbows+avatar.knees+avatar.shoes).size()
-		print(["Rei","Sora","Kai","Mika","","Polly"][skin]," · ",total," triangles · ",surfaces," surfaces · ",materials.size()," matériaux · ",bones," os Skeleton3D · ",pivots," pivots corporels")
+		print(["Rei","Sora","Kai","Mika"][skin]," · ",total," triangles · ",surfaces," surfaces · ",materials.size()," matériaux · ",bones," os Skeleton3D · ",pivots," pivots corporels")
 		avatar.free()
 	quit()

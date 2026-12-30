@@ -26,6 +26,7 @@ func _run() -> void:
 	await _full_barrage()
 	await _empty_and_wall()
 	await _follow_and_release()
+	await _aim_tolerance()
 	await _interruptions()
 	print("Barrage · %d vérifications, %d échec(s)." % [checks, failures])
 	quit(failures)
@@ -127,6 +128,41 @@ func _follow_and_release() -> void:
 	await _frames(2)
 	_check(not victim.barrage_locked and _effects("impact").size() == 1,
 		"Un obstacle ajouté entre les combattants libère la cible avant le direct suivant")
+	screen.free()
+
+func _aim_tolerance() -> void:
+	await _setup(Vector3(0.55, 0.03, -2.8))
+	await _cast()
+	await _frames(35)
+	_check(victim.hp == 100.0 and not victim.barrage_locked, "La tolérance ne prend pas une cible hors du rayon du premier direct")
+	await _setup()
+	await _cast()
+	await _frames(12)
+	await _frames(6, {1: {"yaw": 0.17}, 2: {"jump": true, "dash": true, "move": Vector2(1, 0)}})
+	_check(victim.hp == 94.0 and victim.barrage_locked and absf(victim.position.x) < 0.01,
+		"Une légère dérive du regard après la prise laisse passer le direct suivant")
+	var impacts := _effects("impact").size()
+	await _frames(5, {1: {"yaw": 0.43}})
+	_check(victim.barrage_locked and _effects("impact").size() == impacts,
+		"Un bref décrochage conserve la prise sans infliger les directs qui ratent")
+	await _frames(6, {1: {"yaw": 0.05, "move": Vector2(1, 0), "run": true}})
+	_check(source.position.x > 0.1 and victim.barrage_locked and _effects("impact").size() > impacts,
+		"Le lanceur reprend les directs en corrigeant sa visée pendant son déplacement")
+	await _frames(8, {1: {"yaw": 0.55}})
+	_check(not victim.barrage_locked, "Une mauvaise visée prolongée libère la cible sans attendre la fin de la rafale")
+	await _setup()
+	await _cast()
+	await _frames(12)
+	await _frames(20, {1: {"move": Vector2(0, 1), "run": true}})
+	_check(not victim.barrage_locked and source.position.z > 1.4,
+		"Reculer hors des 3,8 m libère la cible même avec la visée bien alignée")
+	await _setup()
+	await _cast()
+	await _frames(12)
+	var screen := _box(Vector3(0, 1.5, -1.65), Vector3(0.45, 3.0, 0.15))
+	await _frames(2, {1: {"yaw": 0.18}})
+	_check(not victim.barrage_locked and _effects("impact").size() == 1,
+		"Le mur entre les joueurs rompt la prise bien que le rayon décalé passe à côté")
 	screen.free()
 
 func _interruptions() -> void:

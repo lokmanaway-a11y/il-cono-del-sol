@@ -1,0 +1,65 @@
+name: Kasumi 0.3.13 · duel par Cloudflare sur deux machines
+on:
+  push:
+    branches: [test-tunnel-0313]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  two-runners:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [host, guest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Installer les deux exécutables officiels
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 -o godot.zip 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          curl -fsSL --retry 2 -o cloudflared 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64'
+          echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum -c -
+          chmod +x godot cloudflared
+          echo "ICS_CLOUDFLARED=$RUNNER_TEMP/cloudflared" >> "$GITHUB_ENV"
+
+      - name: Importer Kasumi
+        run: |
+          python3 tools/extensions.py
+          godot --headless --import > "$RUNNER_TEMP/import.txt" 2>&1 || { tail -30 "$RUNNER_TEMP/import.txt"; exit 1; }
+      - name: Préparer une clé éphémère
+        if: matrix.role == 'guest'
+        run: python3 tests/remote-test.py key
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.role == 'guest'
+        with:
+          name: guest.pem
+          path: ${{ runner.temp }}/guest.pem
+          retention-days: 1
+      - name: Ouvrir le salon
+        if: matrix.role == 'host'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/remote-test.py host
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.role == 'host'
+        with:
+          name: invitation.bin
+          path: ${{ runner.temp }}/invitation.bin
+          retention-days: 1
+      - name: Accepter l’invité
+        if: matrix.role == 'host'
+        run: python3 tests/remote-test.py result
+      - name: Rejoindre à distance
+        if: matrix.role == 'guest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/remote-test.py guest

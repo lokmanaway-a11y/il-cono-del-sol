@@ -1,11 +1,22 @@
 extends Node3D
 const G=preload("res://art/geometry.gd")
 const Rig56=preload("res://art/rig56.gd")
-const POLLY=5
-const JACKETS=["f6dbac","233752","dc4b1f","432e46","d09358","bf975f"]
-const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929","efd7a7"]
-const HAIR=["191824","272038","ede0bf","723d52","d09358","362928"]
-const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361","eabcae"]
+const DYES=["","52b8ff","b1fb56","c07aff","fa973d","f6f7ff","ec42bc","13dac0"]
+var dye=-1
+var melee=preload("res://art/melee.gd").new()
+
+static func accent(index:int,slot:int)->Color:
+	return Color(DYES[slot] if slot>0 else ACCENTS[index])
+
+func recolor(slot:int):
+	if slot==dye or not scarf:return
+	dye=slot
+	scarf.set_shader_parameter("team_dye",Color(DYES[slot]) if slot else Color.TRANSPARENT)
+
+const JACKETS=["f6dbac","233752","dc4b1f","432e46","d09358"]
+const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929"]
+const HAIR=["191824","272038","ede0bf","723d52","d09358"]
+const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361"]
 var rig
 const DARK="191725"
 const TAPE="fff0c8"
@@ -197,10 +208,6 @@ func _runner():
 		elbows.append(_pivot(limbs[i+2],Vector3(.014*side,-.266,0)))
 		knees.append(_pivot(limbs[i+4],Vector3(.009*side,-.393,0)))
 		shoes.append(_pivot(knees[i],Vector3(0,-.393,.012)))
-	if skin==POLLY:
-		rig=preload("res://art/polly.gd").new()
-		add_child(rig)
-		return
 	rig=Rig56.new()
 	rig.setup(self,skin)
 	# Les trois surfaces texturées de Rei et Mika restent indépendantes.
@@ -364,6 +371,7 @@ func pose(s,dt):
 	var reverse=s.get("rewind",0.)>0
 	phase+=dt*(2.3+minf(13.5,speed*1.6))
 	update_windup(s, dt, pin or reverse or s.get("respawn", 0.) > 0. or s.get("mantle", 0.) > 0.)
+	if s.get("respawn",0.)>0 or pin or reverse:melee.reaction=""
 	if s.get("respawn",0.)>0:
 		history.clear()
 		motion.current=""
@@ -396,6 +404,7 @@ func pose(s,dt):
 					arm.basis=arm.basis.slerp(Basis(Vector3.RIGHT,1.52+s.pitch*.8),kick)
 					elbows[i].basis=elbows[i].basis.slerp(Basis(Vector3.RIGHT,.09),kick)
 			windup_pose(s)
+			melee.animate(self,s,dt)
 		if pin or s.get("respawn",0.)>0 or punch_time>0.:gesture=0.
 		if not pin:
 			var relative=limbs[0].basis.inverse()*limbs[1].basis

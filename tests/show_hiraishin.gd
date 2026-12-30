@@ -32,11 +32,11 @@ func run():
 	game.ui.choose(16)
 	game.ui.index=5
 	for i in 12:await process_frame
-	if game.cfg.skin!=5 or game.kit!=[16,3,2,5,15]:
+	if game.cfg.skin!=0 or game.kit!=[16,3,2,5,15]:
 		printerr("Erreur de sélection")
 		quit(1)
 		return
-	await picture("Polly.png")
+	await picture("Rei.png")
 	if OS.has_environment("ICS_FILM"):
 		for i in 66:await process_frame
 	game.ui.validate()
@@ -62,7 +62,7 @@ func run():
 		if frame==52:await picture("Saut.png")
 		if not OS.has_environment("ICS_FILM"):await picture("tp%03d.jpg"%frame)
 	var dist=game.sim.players[1].position.distance_to(start)
-	print("Polly / Hiraishin ",hits," déplacement ",snappedf(dist,.01)," m / vie ",game.sim.players[1].hp)
+	print("Rei / Hiraishin ",hits," déplacement ",snappedf(dist,.01)," m / vie ",game.sim.players[1].hp)
 	var ok=hits==["shot","cast"] and dist>6. and not game.personal.marked
 	game.leave()
 	await create_timer(.4).timeout

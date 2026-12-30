@@ -44,7 +44,7 @@ var title_bar=0.
 var title_halo=[0.,0.,0.,0.,0.]
 var parallax=Vector2.ZERO
 var avatar_age=0.
-var facing=1.
+const Portrait=preload("res://ui/portrait.gd")
 
 
 func _ready():
@@ -79,8 +79,8 @@ func show_page(dest):
 	if dest in ["join","create"]:
 		field("nick",game.cfg.nick,214,24)
 		if dest=="join":field("address",game.address,324,256)
-	if dest in ["loadout","gallery"]:
-		index=0 if dest=="gallery" else [0,3,4,10,16,1,6,7,8,2,5,9,11,17].find(game.kit[0])+1
+	if dest in ["loadout","gallery","lobby"]:
+		index=0 if dest!="loadout" else [0,3,4,10,16,1,6,7,8,2,5,9,11,17].find(game.kit[0])+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
@@ -113,6 +113,7 @@ func show_page(dest):
 		rim.light_color=Color("ff7343")
 		rim.light_energy=2.
 		new_doll()
+		if dest=="loadout" and entrance.visible:avatar_age=-.42
 	queue_redraw()
 
 func new_doll():
@@ -177,14 +178,10 @@ func _process(dt):
 		if game.screen=="gallery":show_movement(dt)
 		else:
 			avatar_age+=dt
-			var turn=1.-clampf(avatar_age/.4,0.,1.) if game.cfg.shake>.01 else 0.
-			doll.rotation.y=2.72+sin(clock*.84)*.31+facing*1.12*turn*turn
-			doll.position.x=.26*turn*turn*facing
-			if turn>0.:
-				doll.preview("Jump_Land",.22+.78*(1.-turn))
-			else:
-				doll.motion.sample(doll.pieces,"Idle_Loop",fposmod(clock/2.5,1.),dt,.17)
-				if doll.rig:doll.rig.follow(doll.pieces)
+			var slot=0 if game.solo else game.lobby_dye(game.net.mine,game.cfg.skin)
+			doll.recolor(slot)
+			var time=maxf(0.,avatar_age) if game.screen=="loadout" and game.cfg.shake>.01 else 2.
+			Portrait.pose(doll,time,clock,dt)
 	queue_redraw()
 
 func play_click():
@@ -463,24 +460,59 @@ func lobby():
 	elif net.hosting:
 		var ips=Array(IP.get_local_addresses()).filter(func(ip):return !ip.contains(":") and !ip.begins_with("127.") and !Invite.parse(ip).is_empty())
 		text("IP locale    /    "+("   ·   ".join(ips) if ips else "127.0.0.1"),88,717,19,GOLD,B,730)
-	var y=219
+	var ready=net.roster[net.mine].ready
+	var skin=game.cfg.skin
+	var own=game.lobby_dye(net.mine,skin)
+	var color=Actor.accent(skin,own)
+	if !net.hosting and net.ping_ms>=0:right("%d ms"%net.ping_ms,778,189,17,FADE)
+	var y=205
 	for id in net.roster:
 		var d=net.roster[id]
-		rect(88,y,690,51,PANEL)
-		rect(88,y,5,51,Color(Actor.ACCENTS[d.skin]))
-		text(d.nick+("  ·  HÔTE" if id==1 else ""),110,y+33,20,W,B,480)
-		right("PRÊT" if d.ready else "EN ATTENTE",757,y+33,17,GOLD if d.ready else FADE)
-		y+=56
-	var ready=net.roster[net.mine].ready
-	text("TON ÉQUIPEMENT",878,189,23,W,I)
-	text("Les autres joueurs ne voient pas tes choix.",878,222,18,FADE,R)
-	btn("MODIFIER MES CHOIX" if ready else "CHOISIR MES POUVOIRS",878,265,430,edit_kit,true)
+		var model=skin if id==net.mine else d.skin
+		var tone=Actor.accent(model,game.lobby_dye(id,model))
+		rect(88,y,690,47,PANEL if id!=net.mine else Color("313047"))
+		slash(96,y+7,7,33,tone,7.)
+		text(d.nick+("  ·  HÔTE" if id==1 else ""),130,y+30,19,W,B,305)
+		text(Actor.Rig56.NAMES[model].to_upper(),464,y+30,17,tone,I)
+		if d.ready:check_mark(665,y+23,Color("79f6ca"))
+		right("PRÊT" if d.ready else "EN ATTENTE",757,y+30,17,Color("79f6ca") if d.ready else FADE)
+		y+=53
+	slash(843,151,477,4,color,1.)
+	slash(843,161,478,259,Color("191b2aaf"),20.)
+	if preview:
+		draw_texture_rect(preview.get_texture(),Rect2(846,151,192,236),false)
+		mid(Actor.Rig56.NAMES[skin].to_upper(),943,403,23,color,I)
+	for i in 5:
+		var spell=game.kit[i]
+		var col=Color(P.COLORS[spell])
+		var line=189+i*47+(9 if i==4 else 0)
+		if i==4:rect(1050,line-28,266,1,Color(col,.55))
+		draw_circle(Vector2(1068,line),19,INK)
+		icon(spell,1068,line,17,col)
+		text(P.NAMES[spell],1096,line+6,16,col if i==4 else W,B,224)
+	var over=active(Rect2(845,441,478,56),toggle_ready)
+	var bg=Color("79f6ca") if ready else RED
+	slash(845,441,478,56,bg.lightened(.11) if over else bg)
+	var ink=INK if ready else W
+	draw_circle(Vector2(886,469),15.,ink,false,2.,true)
+	check_mark(886,469,ink)
+	text(("ANNULER" if over else "PRÊT") if ready else "JE SUIS PRÊT",918,478,25,ink,I)
+	btn("MODIFIER MES CHOIX",845,509,478,edit_kit)
 	if net.hosting:
-		btn("LANCER LA PARTIE",878,343,430,net.launch)
-		btn("AJOUTER 2 IA" if !net.bots else "RETIRER LES 2 IA",878,414,430,func():net.bots=!net.bots,net.bots)
-	elif ready:text("L’hôte lancera la partie.",878,386,19,GOLD)
-	btn("RÉGLAGES",878,486,430,options)
-	btn("QUITTER LE SALON",878,559,430,game.leave)
+		btn("LANCER LA PARTIE",845,577,278,net.launch,ready)
+		btn("RETIRER IA" if net.bots else "+ 2 IA",1147,577,176,func():net.bots=!net.bots,net.bots)
+	elif ready:text("En attente du lancement par l’hôte.",860,611,18,GOLD)
+	btn("RÉGLAGES",845,673,177,options)
+	btn("QUITTER LE SALON",1047,673,276,game.leave)
+
+func check_mark(x,y,color):
+	draw_polyline(PackedVector2Array([Vector2(x-8,y),Vector2(x-2,y+6),Vector2(x+9,y-6)]),color,3.,true)
+
+func toggle_ready():
+	var net=game.net
+	if net.roster.has(net.mine) and net.roster[net.mine].ready:net.unready()
+	else:net.ready_up(game.kit,game.cfg.skin,game.cfg.pact)
+
 func edit_kit():
 	game.net.unready()
 	game.go("loadout")
@@ -500,18 +532,17 @@ func choose(i):
 		select_slot=(select_slot+1)%4
 
 func change_skin(d):
-	facing=signf(d)
 	var skins=game.Session.SKINS
 	game.cfg.skin=skins[posmod(skins.find(game.cfg.skin)+d,skins.size())]
 	new_doll()
 func validate():
 	game.save()
 	if game.solo:game.begin(true)
-	elif game.net.ready_up(game.kit,game.cfg.skin,game.cfg.pact):game.go("lobby")
+	else:game.go("lobby")
 
 func loadout():
 	header("INCANTATIONS")
-	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
+	text("ENTRAÎNEMENT" if game.solo else "SALON PRIVÉ",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
 	text("En solo, les dix-huit incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
@@ -559,9 +590,11 @@ func loadout():
 	if id==16 and game.cfg.voice==0:
 		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
 	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
+	if game.cfg.voice>0 and id in [15,16]:
+		mid("« Iraye chine » ou « Téléportation »" if id==16 else "Aussi à la voix  /  « Frappe divine »",1155,340,16,col,B)
 	if preview:
-		var accent=Color(Actor.ACCENTS[game.cfg.skin])
-		var stage=Vector2(1157,574)
+		var accent=Actor.accent(game.cfg.skin,0 if game.solo else game.lobby_dye(game.net.mine,game.cfg.skin))
+		var stage=Vector2(1157+doll.position.x*116,574+doll.position.z*20)
 		draw_set_transform(stage,0.,Vector2(1.,.24))
 		draw_circle(Vector2.ZERO,83.,Color(accent,.075))
 		draw_arc(Vector2.ZERO,83.,0.,TAU,64,Color(accent,.42),2.,true)
@@ -570,8 +603,8 @@ func loadout():
 		draw_texture_rect(preview.get_texture(),Rect2(1036,311,242,297),false)
 	btn("‹",995,471,53,Callable(self,"change_skin").bind(-1),false,49)
 	btn("›",1264,471,53,Callable(self,"change_skin").bind(1),false,49)
-	mid(["REI","SORA","KAI","MIKA","","POLLY"][game.cfg.skin],1155,647,25,W,I)
-	btn("ENTRER À KASUMI" if game.solo else "VALIDER EN SECRET",966,691,373,validate,true)
+	mid(Actor.Rig56.NAMES[game.cfg.skin].to_upper(),1155,647,25,W,I)
+	btn("ENTRER À KASUMI" if game.solo else "VALIDER",966,691,373,validate,true)
 	btn("RETOUR",84,691,182,game.back)
 	var p=game.cfg.pact
 	btn(["SANS PACTE","SACRIFICE","DERNIER SOUFFLE","IMMOBILE"][p]+"   ›",297,691,231,func():game.cfg.pact=(game.cfg.pact+1)%4)
@@ -707,11 +740,25 @@ func hud():
 		for i in 10:draw_rect(SCREEN.grow(-i*7),Color(1,.08,.04,game.flash*(.52-.052*i)),false,7.)
 	slash(652,18,123,46,SHADE)
 	var sec=ceili(minf(game.remaining,game.MATCH_SECONDS))
-	if game.remaining>game.MATCH_SECONDS:
-		mid(ceili(game.remaining-game.MATCH_SECONDS),720,339,110,W,I)
+	var countdown=game.remaining-game.MATCH_SECONDS
+	if !game.solo and countdown>-.64:
+		var start=countdown<=0.
+		var age=-countdown if start else ceilf(countdown)-countdown
+		var strength=1.-smoothstep(.0,.32,age)
+		var size_px=roundi(77.+strength*27.*game.cfg.shake)
+		var c=Color(GOLD if start else W,1.-smoothstep(.28,.64,age) if start else 1.)
+		var label="GO !" if start else str(ceili(countdown))
+		for side in [-1,1]:
+			var x=718+side*(104+strength*22)
+			draw_line(Vector2(x-side*32,210),Vector2(x+side*54,210),Color(RED,c.a),4.)
+		mid(label,724,238,size_px,Color(INK,c.a),I)
+		mid(label,720,234,size_px,c,I)
 	mid("%02d:%02d"%[sec/60,sec%60],720,52,29,W if sec>30 else HOT,I)
 	slash(30,27,269,36,SHADE)
 	text("KASUMI    /    "+("ENTRAÎNEMENT" if game.solo else "MÊLÉE"),55,51,15,W)
+	if !game.solo and !game.net.hosting and game.net.ping_ms>=0:
+		var ms=game.net.ping_ms
+		text("%d ms"%ms,315,51,14,W if ms<115 else GOLD)
 	for j in game.feed.size():
 		var line=game.feed[j]
 		if now<line[1]:

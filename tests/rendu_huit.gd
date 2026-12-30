@@ -16,7 +16,7 @@ func _run():
 	root.add_child(sun)
 	sun.rotation_degrees=Vector3(-42,-30,0)
 	var base=await measure([])
-	for entry in [["8 Mika",[3,3,3,3,3,3,3,3]],["8 Polly",[5,5,5,5,5,5,5,5]],["2 Rei, 2 Sora, Kai, Mika et 2 Polly",[0,1,2,3,5,0,1,5]]]:
+	for entry in [["8 Mika",[3,3,3,3,3,3,3,3]],["2 × 4 tenues",[0,1,2,3,0,1,2,3]]]:
 		var group=[]
 		for skin in entry[1]:
 			var actor=Actor.new()

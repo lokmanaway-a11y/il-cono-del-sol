@@ -50,6 +50,7 @@ func _run() -> void:
 	game.ui.edit_kit()
 	game.kit = [0, 2, 4, 5, 13] if is_host else [1, 3, 5, 7, 14]
 	game.ui.validate()
+	game.ui.toggle_ready()
 	if is_host:
 		for id: int in game.net.roster:
 			if id != HOST:

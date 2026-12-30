@@ -4,7 +4,6 @@ extends RefCounted
 # points de l'animation en coordonnées monde, main gauche 0, main droite 1.
 const KNUCKLES=Vector3(0.,-.308,-.009)
 const HEIGHTS=[.16,.045,-.025,.22,.115,-.04,.195,.02,.165,.075,.026,.172]
-static var _polly_index:ArrayMesh
 
 static func fist(actor,side:int)->Vector3:
 	return actor.elbows[side].to_global(KNUCKLES)
@@ -48,36 +47,8 @@ static func _body(actor,hips:Vector3,chest:Basis,look:Basis,weight:float):
 	skull.position=skull.position.lerp(neck+look.y*.18-look.z*.024,weight)
 	skull.basis=skull.basis.slerp(look,weight)
 
-# Polly partage deux articulations entre ses quatre doigts. Dans la variante
-# de commande, rattacher uniquement les sommets de l'index droit au poignet.
-# Le maillage source et ses matériaux restent inchangés.
-static func _point_polly(rig,point:bool):
-	if not point:
-		if _polly_index and rig.surface.mesh==_polly_index:rig.surface.mesh=rig.MODEL
-		return
-	if not _polly_index:
-		var mesh=rig.MODEL
-		_polly_index=ArrayMesh.new()
-		for i in mesh.get_surface_count():
-			var arrays=mesh.surface_get_arrays(i)
-			if i==0:
-				var vertices=arrays[Mesh.ARRAY_VERTEX]
-				var joints=arrays[Mesh.ARRAY_BONES]
-				for v in vertices.size():
-					if vertices[v].z<.292:continue
-					for j in 4:
-						var k=v*4+j
-						if joints[k] in [13,15]:joints[k]=7
-				arrays[Mesh.ARRAY_BONES]=joints
-			_polly_index.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-			_polly_index.surface_set_material(i,mesh.surface_get_material(i))
-	if rig.surface.mesh!=_polly_index:rig.surface.mesh=_polly_index
-
 static func _point(actor,amount:float):
 	if not actor.rig:return
-	if actor.rig is Skeleton3D:
-		_point_polly(actor.rig,amount>.39)
-		return
 	var skeleton=actor.rig.skeleton
 	for i in 3:
 		var joint=12+i # RightHandIndex1 à RightHandIndex3.
@@ -93,7 +64,6 @@ static func _point(actor,amount:float):
 static func command(actor,age:float)->void:
 	var weight=smoothstep(.0,.069,age)*(1.-smoothstep(1.30,1.60,age))
 	if weight<=0.:
-		if actor.rig is Skeleton3D:_point_polly(actor.rig,false)
 		return
 	var lift=smoothstep(.066,.2,age)
 	var brace=1.-lift
@@ -135,7 +105,6 @@ static func _legs(actor,hips:Vector3,twist:float,kick:float,weight:float):
 
 # L'appelant fournit une pose neutre via preview("Idle_Loop",0.) à chaque image.
 static func rush(actor,age:float)->void:
-	if actor.rig is Skeleton3D:_point_polly(actor.rig,false)
 	var weight=smoothstep(.0,.12,age)*(1.-smoothstep(1.34,1.55,age))
 	if weight<=0.:return
 	var reach=[0.,0.]

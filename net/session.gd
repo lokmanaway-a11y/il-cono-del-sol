@@ -28,9 +28,11 @@ const INPUT_TIMEOUT_MS := 350
 const INPUT_BUDGET := Vector2(90.0, 15.0)
 const VOICE_BUDGET := Vector2(50.0, 5.0)
 const CONTROL_BUDGET := Vector2(8.0, 6.0)
+const STATE_BACKLOG_LIMIT := 8192
+const VOICE_BACKLOG_LIMIT := 4096
 const ID_LIMIT := 2147483647
 # L’index 4 est réservé au mannequin d’entraînement.
-const SKINS := [0, 1, 2, 3, 5]
+const SKINS := [0, 1, 2, 3]
 const INPUT_FLAGS := ["jump", "run", "crouch", "punch", "alt", "dash"]
 const EMPTY_TICKS := {"serial": 0, "jump": 0, "dash": 0, "cast": 0, "punch": 0, "spell": -1}
 const IDLE_INPUT := {
@@ -45,6 +47,8 @@ var roster := {}
 var kits := {}
 var pacts := {}
 var phase := "idle"
+var ping_ms: int:
+	get: return 0 if hosting else roundi(_ping_ms)
 
 var _peer: WebSocketMultiplayerPeer
 var _standby: WebSocketMultiplayerPeer
@@ -53,6 +57,9 @@ var match_seed := 0
 var bots := false
 var _heard := {}
 var _heartbeat_at := 0
+var _ping_token := 0
+var _ping_at := 0
+var _ping_ms := -1.0
 var _lost := ""
 var tunnel = preload("res://net/tunnel.gd").new()
 
@@ -81,6 +88,7 @@ var _state_serial := 0
 var _bot_serial := 0
 var _enemies := {}
 var _send_ticks := EMPTY_TICKS.duplicate()
+var _previous_input := {}
 var _punch_down := false
 var _inputs := {}
 var _limits := {}
@@ -90,6 +98,7 @@ var serial: int:
 func _ready() -> void:
 	name = "Session"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_physics_priority = -100
 	add_child(tunnel)
 	multiplayer.server_relay = false
 	multiplayer.allow_object_decoding = false
@@ -292,7 +301,7 @@ func rematch() -> bool:
 	returned.emit()
 	return true
 
-func send_input(data: Dictionary, position := Vector3.ZERO, velocity := Vector3.ZERO) -> void:
+func send_input(data: Dictionary, _position := Vector3.ZERO, _velocity := Vector3.ZERO) -> void:
 	if phase != "game" or not roster.has(mine):
 		return
 	var input := _validated_input(data)
@@ -313,13 +322,14 @@ func send_input(data: Dictionary, position := Vector3.ZERO, velocity := Vector3.
 		_send_ticks.punch = _send_ticks.serial
 	elif _send_ticks.serial - int(_send_ticks.punch) >= Wire.RETRY_TICKS:
 		_send_ticks.punch = 0
-	var release: bool = _punch_down and not input.punch
 	_punch_down = input.punch
 	if hosting:
 		_apply_input(mine, input, _send_ticks)
-	elif serial % 3 == 0 or input.cast >= 0 or input.jump or input.dash or _send_ticks.punch == serial or release:
-		# 20 Hz pour le mouvement, départ immédiat des actions brèves.
-		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks, position, velocity), CHANNEL_STATE)
+	elif input != _previous_input or serial % 2 == 0:
+		# Les changements partent sur le pas courant. Les commandes stables
+		# sont répétées à 30 Hz pour tenir l’état et rafraîchir l’accusé.
+		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks), CHANNEL_STATE)
+	_previous_input = input
 
 func take_inputs() -> Dictionary:
 	var result := {}
@@ -410,6 +420,12 @@ func send_voice(bytes: PackedByteArray) -> void:
 	else:
 		_send(SERVER, packet, CHANNEL_VOICE)
 
+func _physics_process(_delta: float) -> void:
+	# Le scrutage automatique de Godot a lieu sur l’image de rendu. Lire aussi
+	# avant la simulation pour que la réception ne dépende pas de sa cadence.
+	if _peer != null and phase == "game":
+		multiplayer.poll()
+
 func _process(_delta: float) -> void:
 	if _standby != null:_standby.poll()
 	var now := Time.get_ticks_msec()
@@ -449,7 +465,12 @@ func _process(_delta: float) -> void:
 					return
 				_disconnect(id)
 			elif id in multiplayer.get_peers():
-				_heartbeat.rpc_id(id)
+				if hosting:
+					_heartbeat.rpc_id(id)
+				elif _ping_at == 0 or now - _ping_at >= 3000:
+					_ping_token = (_ping_token + 1) & 0xFFFFFFFF
+					_ping_at = now
+					_send(id, Wire.probe(Wire.PING, _ping_token), CHANNEL_CONTROL)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _heartbeat() -> void:
@@ -509,6 +530,10 @@ func _reset() -> void:
 	_roster_dirty = false
 	_limits.clear()
 	_heard.clear()
+	_heartbeat_at = 0
+	_ping_token = 0
+	_ping_at = 0
+	_ping_ms = -1.0
 	_join_deadline = 0
 	_join_address = ""
 	_hello_sent = false
@@ -519,6 +544,7 @@ func _reset() -> void:
 
 func _clear_match() -> void:
 	_send_ticks = EMPTY_TICKS.duplicate()
+	_previous_input.clear()
 	_punch_down = false
 	_state_serial = 0
 	_bot_serial = 0
@@ -536,8 +562,10 @@ func _send(id: int, bytes: PackedByteArray, channel: int) -> void:
 	var socket := _peer.get_peer(id)
 	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
-	if channel != CHANNEL_CONTROL and socket.get_current_outbound_buffered_amount() > 65536:
-		return
+	if channel != CHANNEL_CONTROL:
+		var limit := VOICE_BACKLOG_LIMIT if channel == CHANNEL_VOICE else STATE_BACKLOG_LIMIT
+		if socket.get_current_outbound_buffered_amount() >= limit:
+			return
 	if hosting:
 		_from_host.rpc_id(id, bytes)
 	else:
@@ -566,6 +594,9 @@ func _control_all(values: Array) -> void:
 
 func _receive(source: int, packet: PackedByteArray) -> void:
 	var kind := int(packet[0])
+	if kind in [Wire.PING, Wire.PONG]:
+		_receive_probe(source, kind, packet)
+		return
 	if kind == Wire.CONTROL:
 		if hosting:
 			if (roster.has(source) or _pending.has(source)) and _allow(source, kind, CONTROL_BUDGET):
@@ -582,8 +613,7 @@ func _receive(source: int, packet: PackedByteArray) -> void:
 			if _allow(source, kind, INPUT_BUDGET):
 				var parsed := Wire.read_input(packet, _epoch)
 				if not parsed.is_empty():
-					# La position prédite est indicative. Seule la simulation de l’hôte
-					# déplace le corps et résout les collisions et les touches.
+					# Seul l’hôte applique les commandes et résout les collisions et les touches.
 					_apply_input(source, parsed.data, parsed.ticks)
 		elif kind == Wire.VOICE:
 			if _allow(source, kind, VOICE_BUDGET):
@@ -594,6 +624,20 @@ func _receive(source: int, packet: PackedByteArray) -> void:
 					speech.emit(source, voice.bytes)
 	elif source == SERVER:
 		_receive_host_game(kind, packet)
+
+func _receive_probe(source: int, kind: int, packet: PackedByteArray) -> void:
+	if packet.size() != Wire.PROBE_SIZE or not _heard.has(source):
+		return
+	var token := packet.decode_u32(1)
+	var now := Time.get_ticks_msec()
+	if hosting and kind == Wire.PING and _allow(source, kind, Vector2(2, 3)):
+		_heard[source] = now
+		_send(source, Wire.probe(Wire.PONG, token), CHANNEL_CONTROL)
+	elif not hosting and source == SERVER and kind == Wire.PONG and _ping_at > 0 and token == _ping_token:
+		var elapsed := float(now - _ping_at)
+		_ping_ms = elapsed if _ping_ms < 0.0 else lerpf(_ping_ms, elapsed, 0.25)
+		_ping_at = 0
+		_heard[source] = now
 
 func _receive_client_control(source: int, values: Array) -> void:
 	if _pending.has(source):
@@ -903,7 +947,7 @@ func _integer(value: Variant, lower: int, upper: int) -> int:
 	return int(value)
 
 func _skin(value: Variant) -> int:
-	var id := _integer(value, 0, 5)
+	var id := _integer(value, 0, 3)
 	return id if id in SKINS else -1
 
 func _check_profile(nick: String, skin: int) -> bool:
