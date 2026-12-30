@@ -14,6 +14,7 @@ const MIN_SEND_INTERVAL_US := 22000
 const PRE_ROLL_FRAMES := 4
 # Une courte pause entre deux groupes de mots reste dans la même incantation.
 const VAD_TRAILING_FRAMES := 8
+const PREVIEW_FRAMES := 5
 const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
 const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
@@ -91,6 +92,8 @@ var _silence := PackedVector2Array()
 var _browser
 var _worker: PacketPeerUDP
 var _worker_port := 0
+var _worker_context := false
+var _preview := -1
 var _worker_pid := -1
 var _worker_started := 0
 var _worker_last_seen := 0
@@ -108,6 +111,7 @@ var _utterance := -1
 var _voiced_frames := 0
 var _utterance_frames := 0
 var _quiet_frames := 0
+var _pause_min_rms := 0.0
 var _wait_for_quiet := false
 var _vad_gate := 0.0
 var _utterance_peak_rms := 0.0
@@ -518,6 +522,10 @@ func _finish_calibration(now: int) -> void:
 
 func _current_gate() -> float:
 	var sensitivity_floor := lerpf(0.0007, 0.012, (1.0 - _sensitivity) ** 2.9)
+	# Un micro propre à faible gain peut rester sous le seuil absolu pendant
+	# les premières syllabes. La marge de bruit reste prioritaire.
+	var quiet_input := 1.0 - smoothstep(0.00018, 0.00053, _ambient_floor)
+	sensitivity_floor *= 1.0 - 0.66 * quiet_input * smoothstep(0.3,0.65,_sensitivity)
 	return maxf(sensitivity_floor, _ambient_floor * lerpf(2.9, 1.55, _sensitivity))
 
 func _observe_ambient(rms: float) -> void:
@@ -525,6 +533,8 @@ func _observe_ambient(rms: float) -> void:
 	if _ambient.size() > 20:
 		_ambient.pop_front()
 	_ambient_tick = (_ambient_tick + 1) & 3
+	if _ambient.size() == 4 and _ambient.max() < 0.00035 and _ambient_floor <= DEFAULT_NOISE_FLOOR:
+		_ambient_floor = maxf(0.00015, _ambient.max())
 	if _ambient.size() < 12 or _ambient_tick != 0:
 		return
 	var history := _ambient.duplicate()
@@ -547,7 +557,11 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 	var gate := _current_gate() if _utterance < 0 else _vad_gate
 	var quiet_gate := maxf(gate * 0.38, _ambient_floor * 1.23)
 	if _utterance >= 0:
-		quiet_gate = maxf(quiet_gate, _utterance_peak_rms * 0.09)
+		# Après une pause, une consonne douce (le « c » de « céleste »)
+		# peut reprendre sous le seuil relatif de la première voyelle.
+		# Exiger aussi une remontée franche au-dessus du bruit de la pause.
+		var resuming := _quiet_frames >= PREVIEW_FRAMES and rms > maxf(_pause_min_rms, _ambient_floor) * 2.6
+		quiet_gate = maxf(quiet_gate, _utterance_peak_rms * (0.045 if resuming else 0.09))
 	if _wait_for_quiet:
 		_observe_ambient(rms)
 		# Steady background becomes the new baseline after a long rejected signal.
@@ -592,11 +606,14 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 			_utterance_pcm.clear()
 			return
 	if rms >= quiet_gate:
+		_cancel_preview()
 		_voiced_frames += 1
 		_quiet_frames = 0
 	else:
+		_pause_min_rms = rms if _quiet_frames == 0 else minf(_pause_min_rms, rms)
 		_quiet_frames += 1
 	if _utterance_frames >= MAX_UTTERANCE_FRAMES:
+		_cancel_preview()
 		_wait_for_quiet = true
 		_utterance = -1
 		_utterance_pcm.clear()
@@ -604,6 +621,25 @@ func _recognition_audio(pcm: PackedByteArray, rms: float) -> void:
 		_report("Signal continu")
 	elif _quiet_frames >= VAD_TRAILING_FRAMES:
 		_finish_utterance()
+	elif _quiet_frames == PREVIEW_FRAMES and _worker_port > 0 and _voiced_frames >= 3:
+		_predecode()
+
+# Lancer l’inférence pendant la fin du silence. Aucun résultat n’est émis
+# avant la fin d’énoncé. « Répulsion … céleste » garde ainsi son suffixe.
+func _predecode() -> void:
+	if not _pending.is_empty():
+		return
+	_serial = (_serial + 1) & 0x7fffffff
+	_preview = _serial
+	var clip := _utterance_pcm.duplicate()
+	clip.resize(clip.size() + (VAD_TRAILING_FRAMES - PREVIEW_FRAMES) * Codec.FRAME * 2)
+	_pending[_preview] = {"expires": Time.get_ticks_msec() + RECOGNITION_TIMEOUT_MS, "pcm": clip}
+	_dispatch(_preview)
+
+func _cancel_preview() -> void:
+	if _preview >= 0:
+		_pending.erase(_preview)
+		_preview = -1
 
 func _send_recognition_frame(pcm: PackedByteArray) -> void:
 	_utterance_pcm.append_array(pcm)
@@ -617,6 +653,17 @@ func _finish_utterance() -> void:
 	var pcm := _utterance_pcm
 	_utterance_pcm = PackedByteArray()
 	if _voiced_frames < 3 or _worker == null:
+		_cancel_preview()
+		return
+	var candidate := _preview
+	_preview = -1
+	if _pending.has(candidate):
+		var now := Time.get_ticks_msec()
+		var attempt: Dictionary = _pending[candidate]
+		attempt.pcm = pcm
+		attempt.expires = now + RECOGNITION_TIMEOUT_MS
+		if attempt.has("answer"):
+			_handle_recognition(attempt.answer, now)
 		return
 	# Conserver brièvement la première incantation pendant le chargement du modèle.
 	_pending[serial] = {"expires": Time.get_ticks_msec() + RECOGNITION_TIMEOUT_MS, "pcm": pcm}
@@ -635,9 +682,15 @@ func _dispatch(serial: int) -> void:
 			return
 	var ending := PackedByteArray([69,0,0,0,0])
 	ending.encode_u32(1,serial)
-	_worker.put_packet(ending)
+	var weight: int = _pending[serial].get("context",0)
+	if _worker_context and weight>0:
+		ending.append(weight)
+	if _worker.put_packet(ending) != OK:
+		_pending.erase(serial)
+		_report("Fin de trame perdue")
 
 func _reset_recognition() -> void:
+	_preview = -1
 	_pending.clear()
 	_clear_preroll()
 	_utterance_pcm.clear()
@@ -716,6 +769,7 @@ func _poll_worker(now: int) -> void:
 			_worker_last_seen = now
 			if message.get("kind") == "ready" and _worker_port == 0:
 				_worker_port = port
+				_worker_context = message.get("context",false) == true
 				_worker.set_dest_address("127.0.0.1", port)
 				_expire_recognition(now)
 				for serial: int in _pending.keys():
@@ -753,6 +807,9 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	if message.get("kind") != "transcript" or not _pending.has(serial):
 		return
 	var attempt: Dictionary = _pending[serial]
+	if serial == _preview:
+		attempt.answer = message
+		return
 	_pending.erase(serial)
 	var expiry: int = attempt.expires
 	if now >= expiry:
@@ -765,6 +822,10 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
 	if not first_pass:
 		var spell := Incantations.identify(raw)
+		if spell < 0 and Incantations.confirms_variant(raw, attempt.expected_spell):
+			# Ces prononciations ambiguës exigent deux lectures concordantes.
+			spell = attempt.expected_spell
+			raw = WORDS[spell]
 		if spell < 0 or (attempt.expected_spell >= 0 and spell != attempt.expected_spell):
 			if attempt.confirming:
 				_report("Barrage incertain" if raw.is_empty() else "Entendu « %s »" % raw.left(74))
@@ -789,10 +850,13 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int, confirming: 
 	var rate := 1.12 if raw.is_empty() else Incantations.retry_rate(raw)
 	if confirming:
 		rate = 1.05
-	var samples := _resample_retry(pcm, rate, raw.is_empty())
+	var samples := pcm
+	if rate != 1.0 or raw.is_empty():
+		samples = _resample_retry(pcm, rate, raw.is_empty())
 	_serial = (_serial + 1) & 0x7fffffff
 	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
-		"expected_spell": expected_spell, "confirming": confirming}
+		"expected_spell": expected_spell, "confirming": confirming,
+		"context": 0 if confirming else Incantations.context_weight(raw)}
 	_dispatch(_serial)
 	return true
 

@@ -1,0 +1,144 @@
+Formules, délais simulés et relectures
+Vérifications de la reconnaissance : 0 échec(s)
+
+Barrage
+CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+
+Rika
+Rayon minimal 2.07999992370605 m, 24 segments de traînée
+Rika — 18 impacts, 18 contacts visuels, 0 échecs
+
+Répulsion
+Contact (-6.46, 1.153735, 12.0) · durée 1.0 s
+Répulsion · 60 pas au mur · 1 impact · hauteur 0.83428174257278 · PV 65.3012398041619 · 0 échecs
+
+Répulsion céleste
+Céleste · contacts { -3: 0.75, -2: 0.78333333333333, -1: 0.85 } · plaquage 1 · 0 échecs
+
+WebRTC
+WebRTC direct — OK (deux pairs locaux)
+
+Délai en temps réel · 0.3.16
+DELAI	0	tom/5-medite Gravité	[5]	455
+DELAI	0	tom/15-medite Paume des mille mains	[15]	504
+DELAI	0	siwis/0-medite Effacement	[0]	504
+DELAI	0	siwis/17-medite Barrage	[17]	891
+DELAI	0	siwis/18-medite Rika aide-moi	[18]	498
+DELAI	0	tom/repulsion-normal Répulsion	[2]	489
+DELAI	0	tom/celeste-normal Répulsion céleste	[19]	504
+DELAI	0	siwis/shinra-normal Shinra Tensei	[19]	608
+DELAI	1	tom/5-medite Gravité	[5]	495
+DELAI	1	tom/15-medite Paume des mille mains	[15]	479
+DELAI	1	siwis/0-medite Effacement	[0]	491
+DELAI	1	siwis/17-medite Barrage	[17]	587
+DELAI	1	siwis/18-medite Rika aide-moi	[18]	383
+DELAI	1	tom/repulsion-normal Répulsion	[2]	455
+DELAI	1	tom/celeste-normal Répulsion céleste	[19]	545
+DELAI	1	siwis/shinra-normal Shinra Tensei	[19]	439
+DELAI	2	tom/5-medite Gravité	[5]	441
+DELAI	2	tom/15-medite Paume des mille mains	[15]	472
+DELAI	2	siwis/0-medite Effacement	[0]	464
+DELAI	2	siwis/17-medite Barrage	[17]	623
+DELAI	2	siwis/18-medite Rika aide-moi	[18]	486
+DELAI	2	tom/repulsion-normal Répulsion	[2]	401
+DELAI	2	tom/celeste-normal Répulsion céleste	[19]	497
+DELAI	2	siwis/shinra-normal Shinra Tensei	[19]	586
+
+Délai en temps réel · 0.3.17
+DELAI	0	tom/5-medite Gravité	[5]	318
+DELAI	0	tom/15-medite Paume des mille mains	[15]	353
+DELAI	0	siwis/0-medite Effacement	[0]	382
+DELAI	0	siwis/17-medite Barrage	[17]	494
+DELAI	0	siwis/18-medite Rika aide-moi	[18]	367
+DELAI	0	tom/repulsion-normal Répulsion	[2]	317
+DELAI	0	tom/celeste-normal Répulsion céleste	[19]	366
+DELAI	0	siwis/shinra-normal Shinra Tensei	[19]	352
+DELAI	1	tom/5-medite Gravité	[5]	320
+DELAI	1	tom/15-medite Paume des mille mains	[15]	401
+DELAI	1	siwis/0-medite Effacement	[0]	331
+DELAI	1	siwis/17-medite Barrage	[17]	538
+DELAI	1	siwis/18-medite Rika aide-moi	[18]	353
+DELAI	1	tom/repulsion-normal Répulsion	[2]	340
+DELAI	1	tom/celeste-normal Répulsion céleste	[19]	450
+DELAI	1	siwis/shinra-normal Shinra Tensei	[19]	395
+DELAI	2	tom/5-medite Gravité	[5]	325
+DELAI	2	tom/15-medite Paume des mille mains	[15]	466
+DELAI	2	siwis/0-medite Effacement	[0]	318
+DELAI	2	siwis/17-medite Barrage	[17]	427
+DELAI	2	siwis/18-medite Rika aide-moi	[18]	365
+DELAI	2	tom/repulsion-normal Répulsion	[2]	325
+DELAI	2	tom/celeste-normal Répulsion céleste	[19]	324
+DELAI	2	siwis/shinra-normal Shinra Tensei	[19]	352
+
+Micro virtuel · celeste
+Micro siwis-celeste-normal.wav « Répulsion céleste. »   →   Répulsion céleste · cible 46.0 PV · mur 0.6 s · lancements [19] · OK
+
+Micro virtuel · shinra
+Micro siwis-shinra-normal.wav « Chara tensait »   →   Répulsion céleste · cible 46.0 PV · mur 0.6 s · lancements [19] · OK
+
+Micro virtuel · repulsion
+OK  Lecture micro de répulsion0.wav
+Résultat « La répulsion. »   →   Répulsion · début de lecture à déclenchement 3316 ms · décodage 255 ms
+OK  Une seule Répulsion hors sélection
+OK  Projection et dégâts mesurés 7.01 m, 90.3 PV restants
+OK  Lecture micro de répulsion1.wav
+Résultat « Répulsion. »   →   Répulsion · début de lecture à déclenchement 2067 ms · décodage 31 ms
+OK  Une seule Répulsion équipée
+OK  Projection et dégâts mesurés 7.01 m, 90.3 PV restants
+OK  Lecture de la nouvelle formule longue par synthèse
+« Sphère de l'espace infini. »   →   Sphère de l’espace infini
+OK  Préparation puis activation de la sphère
+
+Hiraishin · contrôle initial
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+ÉCHEC  Hiraishin vocal téléporte le joueur · Sort non reconnu
+ÉCHEC  La formule reconnue déplace le joueur jusqu’au marqueur · Sort non reconnu
+ÉCHEC  Un lancer, une téléportation et un marqueur consommé · Sort non reconnu
+
+Hiraishin · nouveau contrôle 1
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé
+
+Hiraishin · nouveau contrôle 2
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé
+
+Hiraishin · nouveau contrôle 3
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé
+
+Film · celeste
+ASR 116 19 Répulsion céleste « Répulsion céleste. »   →   Répulsion céleste
+Céleste · contacts { -3: 2.05, -2: 2.08333333333333, -1: 2.15 } · plaquage 1 · 0 échecs
+
+Film · shinra
+ASR 102 19 Répulsion céleste « Chara tensait »   →   Répulsion céleste
+Céleste · contacts { -3: 1.81666666666667, -2: 1.85, -1: 1.91666666666666 } · plaquage 1 · 0 échecs
+
+Démarrage · OpenGL
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+Completed load for: 'res://world/kasumi_static.scn' remapped 'res://world/kasumi_static.scn' at thread 0
+Completed load for: 'res://main.tscn' remapped 'res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn' at thread 0
+Completed load for: 'res://world/kasumi_static.scn' remapped 'res://world/kasumi_static.scn' at thread 0

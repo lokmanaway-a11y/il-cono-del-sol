@@ -9,6 +9,7 @@ const JP=preload("res://art/Signs.otf")
 const Cover=preload("res://art/cover.png")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
+const SPELL_ORDER=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18]
 const Motion=preload("res://art/motion.gd")
 const Actor=preload("res://art/actor.gd")
 const W=Color("fff1d2")
@@ -82,7 +83,7 @@ func show_page(dest):
 		field("nick",game.cfg.nick,214,24)
 		if dest=="join":field("address",game.address,324,256)
 	if dest in ["loadout","gallery","lobby"]:
-		index=0 if dest!="loadout" else [0,3,4,10,16,1,6,7,8,2,5,9,11,17].find(game.kit[0])+1
+		index=0 if dest!="loadout" else SPELL_ORDER.find(game.kit[0])+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
@@ -570,7 +571,7 @@ func loadout():
 	text("En solo, les vingt incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	var order=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18]
+	var order=SPELL_ORDER
 	for n in order.size():
 		var i=order[n]
 		var ult=i in [12,13,14,15,S.RIKA]
@@ -611,7 +612,11 @@ func loadout():
 	if id==16 and game.cfg.voice==0:
 		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
 	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
-	if game.cfg.voice>0 and id in [15,16]:
+	if id==S.CELESTIAL:
+		# La carte et le HUD gardent le nom français, même pour l'autre incantation.
+		slash(970,304,365,36,Color(col,.12),8.)
+		mid("« Répulsion céleste » ou « Shinra Tensei »",1156,328,16,col,B,364)
+	elif game.cfg.voice>0 and id in [15,16]:
 		mid("« Iraye chine » ou « Téléportation »" if id==16 else "Aussi à la voix  /  « Frappe divine »",1155,340,16,col,B)
 	if preview:
 		var accent=Actor.accent(game.cfg.skin,0 if game.solo else game.lobby_dye(game.net.mine,game.cfg.skin))

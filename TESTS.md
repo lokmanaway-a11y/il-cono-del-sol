@@ -1,3 +1,11 @@
+# Vérifications de la préversion 0.3.17
+
+[Rapport et mesures](preuves/0317/README.md) · [Toutes les formules](preuves/0317/Voix.md) · [Essais individuels](preuves/0317/voix.tsv) · [Vidéo](preuves/0317/Incantations.mp4)
+
+Sur 932 commandes audio, le bon sort est reconnu seul 873 fois, contre 835 auparavant. Les 1 262 extraits témoins sont rejetés, contre 1 261. Répulsion céleste passe sur 20 prises sur 20 et Shinra Tensei sur 19 sur 24. Ces formules ont été synthétisées. Sur le dernier lot réservé à deux voix de synthèse, le taux de réussite est plus faible, 60 commandes sur 92, dont une seule des quatre prises de Shinra Tensei.
+
+La capture via un microphone virtuel valide les deux incantations de Répulsion céleste et le plaquage. Un micro Windows réel reste à vérifier. Les vérifications locales de simulation comprennent Rika, Barrage, les deux Répulsions et deux pairs WebRTC. Aucun nouvel essai du tunnel Internet dans cette mise à jour.
+
 # Vérifications de la préversion 0.3.16
 
 [Rapport, vidéo et mesures](preuves/0316/README.md) · [Détail par mot](preuves/0316/Voix.md) · [Traces](preuves/0316/verification.txt)

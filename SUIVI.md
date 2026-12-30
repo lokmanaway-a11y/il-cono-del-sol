@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.17 · préversion
+
+- Protocole réseau 12 inchangé. Le paquet doit contenir le nouvel auxiliaire local sol-voice. Le message ready indique la disponibilité du contexte de décodage. Conserver le filtrage des formules complètes et le partage de la recharge entre les noms du sort 19.
+- [Comparaison par mot](preuves/0317/Voix.md). Priorité aux essais avec consentement sur plusieurs micros Windows et plusieurs voix françaises. Refaire en particulier Shinra Tensei, Paralysie, Retour, Ricochet, Hiraishin et Barrage, avec des témoins ressemblants. Les séries Jessica et Gilles sont désormais connues. Réserver de nouvelles prises pour le prochain contrôle indépendant.
+- Chronométrer capture physique, reconnaissance et effet affiché sous charge. Contrôler les chevauchements du chat acoustique sans réinjecter la sortie du jeu dans le décodeur.
+
 # Il Cono del Sol · 0.3.16 · préversion
 
 - Protocole 12 pour tous. Sort classique 19 et commande de lancer 20. Surveiller la durée du plaquage des deux Répulsions et le contre par Ancrage. [Tests en jeu](preuves/0316/README.md).

@@ -10,7 +10,7 @@
 /* The Rust adapter links tinyASR statically. */
 void *sol_tiny_load(void);
 void sol_tiny_free(void *models);
-char *sol_tiny_recognize(const void *models, const float *pcm, size_t count);
+char *sol_tiny_recognize(const void *models, const float *pcm, size_t count, uint32_t bias);
 void sol_tiny_free_text(char *text);
 
 #ifdef _WIN32
@@ -81,8 +81,8 @@ static int temporary_receive_error(void) {
 }
 
 static void reply(Socket channel, const char *kind) {
-    char message[64];
-    int size = snprintf(message, sizeof(message), "{\"kind\":\"%s\",\"protocol\":2}", kind);
+    char message[96];
+    int size = snprintf(message, sizeof(message), "{\"kind\":\"%s\",\"protocol\":2,\"context\":true}", kind);
     if (size > 0 && (size_t)size < sizeof(message)) send(channel, message, size, 0);
 }
 
@@ -117,19 +117,21 @@ static void reply_transcript(Socket channel, uint32_t serial, const char *text) 
     free(message);
 }
 
-static void transcribe(Socket channel, const void *models, uint32_t serial, float *samples, int count) {
+static void transcribe(Socket channel, const void *models, uint32_t serial, float *samples, int count, uint32_t bias) {
     float peak = 0.0f;
     for (int i = 0; i < count; ++i) {
         float magnitude = samples[i] < 0.0f ? -samples[i] : samples[i];
         if (magnitude > peak) peak = magnitude;
     }
+    /* Scale quiet utterances only, after the game's speech gate. The proximity
+       chat stream is never routed through this worker. */
     if (peak > 0.0f && peak < 0.10f) {
         float gain = 0.10f / peak;
-        if (gain > 3.0f) gain = 3.0f;
+        if (gain > 24.0f) gain = 24.0f;
         for (int i = 0; i < count; ++i) samples[i] *= gain;
     }
 
-    char *text = sol_tiny_recognize(models, samples, (size_t)count);
+    char *text = sol_tiny_recognize(models, samples, (size_t)count, bias);
     reply_transcript(channel, serial, text ? text : "");
     sol_tiny_free_text(text);
 }
@@ -177,8 +179,8 @@ static void serve(Socket channel, const void *models) {
                 if (sample >= 32768) sample -= 65536;
                 samples[count++] = sample / 32768.0f;
             }
-        } else if (request[0] == 'E' && !audio && serial == utterance) {
-            if (count <= MAX_SAMPLES) transcribe(channel, models, serial, samples, count);
+        } else if (request[0] == 'E' && (audio == 0 || (audio == 1 && request[5] <= 18)) && serial == utterance) {
+            if (count <= MAX_SAMPLES) transcribe(channel, models, serial, samples, count, audio ? request[5] : 0);
             else reply_transcript(channel, serial, "");
             utterance = -1;
             count = 0;

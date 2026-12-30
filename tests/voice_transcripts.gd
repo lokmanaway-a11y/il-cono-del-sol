@@ -9,6 +9,13 @@ const BARRAGE := 17
 const REPULSION := 2
 const CELESTIAL_REPULSION := 19
 
+# Contrôle unitaire du calendrier, sans moteur audio. Les vrais WAV passent
+# séparément dans voix_banc.gd, voix_delai.gd et les essais PulseAudio.
+class Schedule extends Voice:
+	var dispatched: Array[int] = []
+	func _dispatch(serial: int) -> void:
+		dispatched.append(serial)
+
 var _failures := 0
 
 func _initialize() -> void:
@@ -69,6 +76,7 @@ func _initialize() -> void:
 	_check_recognized_signal()
 	_check_repulsion_signals()
 	_check_short_pause()
+	_check_schedule()
 	print("Vérifications de la reconnaissance : %d échec(s)" % _failures)
 	quit(int(_failures > 0))
 
@@ -164,3 +172,54 @@ func _check(condition: bool, description: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("ÉCHEC : " + description)
+
+func _check_schedule() -> void:
+	var voice := Schedule.new()
+	var events: Array = []
+	voice.recognized.connect(func(id, word): events.append([id,word]))
+	voice._worker=PacketPeerUDP.new()
+	voice._worker_port=1
+	voice._kit=[2,19]
+	var frame := PackedByteArray()
+	frame.resize(Codec.FRAME * 2)
+	for i in 4:voice._recognition_audio(frame,.00013)
+	_check(voice._current_gate()<.0006,"adaptation au faible gain")
+	for i in 6:voice._recognition_audio(frame,.025)
+	for i in 5:voice._recognition_audio(frame,0.)
+	_check(voice.dispatched.size()==1,"décodage dès 200 ms de silence")
+	var first:=voice._preview
+	var reply:={"kind":"transcript","utterance":first,"text":"Répulsion."}
+	voice._handle_recognition(reply,Time.get_ticks_msec())
+	for i in 2:voice._recognition_audio(frame,0.)
+	_check(events.is_empty(),"aucune activation anticipée pendant une pause")
+	voice._recognition_audio(frame,.00155)
+	_check(voice._preview==-1 and voice._utterance>=0,"une consonne faible prolonge la formule")
+	for i in 5:voice._recognition_audio(frame,.02)
+	voice._handle_recognition(reply,Time.get_ticks_msec())
+	_check(events.is_empty() and not voice._pending.has(first),"réponse obsolète ignorée à la reprise")
+	for i in 5:voice._recognition_audio(frame,0.)
+	var next:={"kind":"transcript","utterance":voice._preview,"text":"Répulsion céleste."}
+	voice._handle_recognition(next,Time.get_ticks_msec())
+	for i in 3:voice._recognition_audio(frame,0.)
+	voice._handle_recognition(next,Time.get_ticks_msec())
+	_check(events==[[19,"Répulsion céleste"]],"un seul sort céleste après la pause")
+	voice._reset_recognition()
+	for i in 6:voice._recognition_audio(frame,.024)
+	for i in 8:voice._recognition_audio(frame,0.)
+	voice._handle_recognition({"kind":"transcript","utterance":voice.dispatched.back(),"text":"Shinra Tensei"},Time.get_ticks_msec())
+	_check(events==[[19,"Répulsion céleste"],[19,"Répulsion céleste"]],"réponse tardive et nom français canonique")
+	voice._reset_recognition()
+	for i in 5:voice._recognition_audio(frame,.02)
+	for i in 5:voice._recognition_audio(frame,0.)
+	var dropped:=voice._preview
+	voice._reset_recognition()
+	voice._handle_recognition({"kind":"transcript","utterance":dropped,"text":"Répulsion"},Time.get_ticks_msec())
+	_check(events.size()==2 and voice._pending.is_empty(),"aucun lancement après changement de scène")
+	for raw in ["Parage","Chara t’enseigne","Par mutation","Prita aide-moi","Ricard aide-moi"]:
+		_check(Incantations.identify(raw)==-1 and Incantations.context_weight(raw)>0,"confirmation préalable pour "+raw)
+	for raw in ["Taume des mille mains","Ritochet","Vépulsion","Chara dansait","Shinra dansait"]:
+		_check(Incantations.identify(raw)==-1, "aucun déclenchement direct pour "+raw)
+	_check(Incantations.retry_spell("Ritochet")==9 and Incantations.retry_spell("Ritochet maintenant")==-1, "relecture limitée au mot entier")
+	_check(Incantations.confirms_variant("Shinra dansait",19) and not Incantations.confirms_variant("Shinra dansait",2), "confirmation du même sort uniquement")
+	voice._worker_port=0
+	voice.free()

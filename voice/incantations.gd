@@ -28,21 +28,27 @@ const RETRY_TRANSCRIPTS := {
 	"recattemoi": 18, "pommedesmillemasques": 15, "ilrachine": 16,
 	"paralysique": 1, "requeteaidemoi": 18,
 	"parrepulsion": 2, "paralysez": 1, "encrash": 7,
-	"britaaidemoi": 18, "regardeaidemoi": 18,
+	"britaaidemoi": 18, "regardeaidemoi": 18, "pritaaidemoi": 18, "caraidemoi": 18,
+	"parmutation": 3, "parage": 17, "pauldesmillemorts": 15, "oncrache": 7,
+	"recoucher": 9, "rickochef": 9, "ricochef": 9, "ricardaidemoi": 18, "pommedesmillemorts": 15,
+	"charadansait": 19, "cheradansait": 19, "charatenseigne": 19, "charatels": 19, "chartenseigne": 19,
 }
 const RETRY_RATES := {
 	"paralysique": 1.17, "parrepulsion": 1.11, "encrash": 1.11,
+	"recoucher": 1.0, "parage": 1.02, "ricardaidemoi": 1.08, "pommedesmillemorts": 1.0,
+	"rickochef": 1.0, "ricochef": 1.0, "charadansait": 1.08, "cheradansait": 1.08,
+	"charatenseigne": 1.0, "charatels": 1.0, "chartenseigne": 1.0,
 	"pommedesmillemasques": 1.11, "regardeaidemoi": 1.11,
 }
 
 # Le décodeur produit du français libre. Un seul nom entier est accepté,
 # même si le modèle a séparé ses syllabes ou ajouté un article.
 const TRANSCRIPTS = {
-	"effacement":0, "paralysie":1, "paralysies":1, "paralyici":1,
+	"effacement":0, "effasement":0, "paralysie":1, "paralysies":1, "paralyici":1,
 	"repulsion":2, "repulsions":2, "repulssion":2, "repution":2, "prepulsion":2,
 	"permutation":3, "retour":4, "gravite":5, "inversion":6,
 	"ancrage":7, "antrage":7, "entrage":7, "encrage":7, "accrage":7, "accrache":7, "silence":8,
-	"ricochet":9, "ricochets":9, "ricocher":9, "recocher":9, "recochet":9, "retoche":9,
+	"ricochet":9, "ricochets":9, "ricocher":9, "recocher":9, "recochet":9, "retoche":9, "recoche":9,
 	"duplication":10, "compression":11, "rupturespatiale":12,
 	"rupturespatial":12, "spheredelespaceinfini":13, "spheredelespaceinfinie":13,
 	# Variantes de transcription observées sur la formule entière.
@@ -64,7 +70,7 @@ const TRANSCRIPTS = {
 	"barrage":17,
 	"repulsionceleste":19,
 	# Variantes de Shinra Tensei sur la formule entière.
-	"shinratensei":19, "shinratense":19, "shinratensait":19, "chinratensei":19, "chinratense":19,
+	"charatensi":19, "shinratensi":19, "shinratensei":19, "shinratense":19, "shinratensait":19, "chinratensei":19, "chinratense":19,
 	"charatensei":19, "charatense":19, "charatensait":19, "charatanse":19, "chartense":19,
 }
 
@@ -77,11 +83,46 @@ static func _normalize(raw: String) -> String:
 		normalized = normalized.replace(ch," ")
 	return normalized.strip_edges()
 
+static func confirms_variant(raw: String, expected: int) -> bool:
+	match _normalize(raw).replace(" ", ""):
+		"ancrache": return expected == 7
+		"ricademoi", "rikademoi": return expected == 18
+		"shinradansait", "chinradansait": return expected == 19
+	return false
+
 static func retry_spell(raw: String) -> int:
-	return RETRY_TRANSCRIPTS.get(_normalize(raw).replace(" ", ""), -1)
+	var compact := _normalize(raw).replace(" ", "")
+	if RETRY_TRANSCRIPTS.has(compact):
+		return RETRY_TRANSCRIPTS[compact]
+	# Une consonne ou une voyelle mal entendue autorise une vérification
+	# acoustique. Ne jamais lancer un sort sur cette ressemblance seule.
+	if compact.length() < 7 or compact.length() > 25 or identify(raw) >= 0:
+		return -1
+	for id in WORDS.size():
+		var name := _normalize(WORDS[id]).replace(" ", "")
+		if name.length() != compact.length():
+			continue
+		var differences := 0
+		for i in name.length():
+			if name[i] != compact[i]:
+				differences += 1
+				if differences > 1:break
+		if differences == 1:
+			return id
+	return -1
+
+# Poids en dixièmes de point dans la recherche de tinyASR. Toujours exiger
+# une nouvelle transcription complète du sort pressenti, jamais un préfixe.
+static func context_weight(raw: String) -> int:
+	match _normalize(raw).replace(" ", ""):
+		"ritaaidemoi", "pritaaidemoi", "caraidemoi": return 18
+		"recoucher", "parage", "ricardaidemoi", "pommedesmillemorts", "rickochef", "ricochef": return 18
+		"", "parmutation", "charadansait", "cheradansait", "charatenseigne", "charatels", "chartenseigne", "pauldesmillemorts", "oncrache": return 13
+	return 18 if not RETRY_TRANSCRIPTS.has(_normalize(raw).replace(" ", "")) else 0
 
 static func retry_rate(raw: String) -> float:
-	return RETRY_RATES.get(_normalize(raw).replace(" ", ""), 1.14)
+	var key := _normalize(raw).replace(" ", "")
+	return RETRY_RATES.get(key, 1.14 if RETRY_TRANSCRIPTS.has(key) else 1.0)
 
 static func identify(raw: String) -> int:
 	var normalized := _normalize(raw)

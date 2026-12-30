@@ -40,7 +40,14 @@ secondes.
 Chaque paquet audio commence par `A` et un identifiant non signé sur
 quatre octets en ordre little-endian, suivi d’au plus 1 280 octets de
 PCM mono 16 kHz signé sur 16 bits little-endian. `E` suivi du même
-identifiant termine la phrase. Le moteur traite jusqu’à quatre secondes
+identifiant termine la phrase. Si le message `ready` annonce `"context":true`,
+Godot peut ajouter à `E` un octet pour le poids des incantations en dixièmes,
+de 0 à 18. Le premier passage reste libre. Le jeu ne demande le contexte
+que pour relire un passage ambigu. Les anciennes commandes de cinq octets
+restent compatibles. Sur les entrées de crête inférieure à 0,10, le gain
+est limité à 24 et vise une crête de 0,10.
+
+Le moteur traite jusqu’à quatre secondes
 de PCM en contexte complet sur un seul cœur. Une transcription vide
 déclenche un réessai en mode glouton, puis un dernier passage sur le segment
 capté par Godot si nécessaire. La réponse contient le texte UTF-8 du modèle.

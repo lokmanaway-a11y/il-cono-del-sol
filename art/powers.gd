@@ -19,7 +19,7 @@ const DESC=[
 "Ramène les cibles dans la boucle à intervalles réguliers. Bloque leur fuite.",
 "Un gardien doré surgit derrière toi et referme ses mains sur le point visé.","X lance le kunai. Dis « Hiraishin » pour rejoindre le dernier lancé, même en vol. Réserve de trois.","Ton double bloque la cible dès le premier coup. Garde-la en joue pour la projeter au treizième.",
 "Pendant 6 s, Rika te suit et griffe l’ennemi visible le plus proche à moins de 5 m. Six rafales de 3 coups.",
-"Repousse à 360° en 0,5 s. Un choc au mur plaque 1 s. Dis aussi « Shinra Tensei »."]
+"Repousse à 360° en 0,5 s. Les ennemis projetés contre un mur y restent plaqués 1 s."]
 
 # Dégâts directs hors pacte. Les chutes et les impacts sont comptés séparément.
 const DAMAGE=["0 PV  ·  ATTRACTION","6 PV  ·  ÉTOURDIT","8–16 PV  +  IMPACT","0 PV  ·  ÉCHANGE","0 PV  ·  REPLI","24–50 PV · PLAQUE","0 PV  +  CHUTE","0 PV  ·  DÉFENSE","0 PV  ·  ENTRAVE","0 PV  ·  RENVOI","0 PV  ·  LEURRE","8 PV  +  IMPACT","11 + 14 + 24 PV","36 PV  +  IMPACT","3 × 10 PV","46 PV · ÉTOURDIT","0 PV  ·  KUNAI","12 × 3 + 12 PV","18 × 5 PV","15 PV  +  IMPACT"]

@@ -1,6 +1,14 @@
-# Il Cono del Sol · Aperçu 0.3.16 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.17 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.16](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.16/Il-Cono-del-Sol-0316.zip) · [Vidéo de la mise à jour](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0316/Voix.md) · [Performances et tests](preuves/0316/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.17](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.17/Il-Cono-del-Sol-0317.zip) · [Vidéo des deux incantations](preuves/0317/Incantations.mp4) · [Sélection des sorts](preuves/0317/Selection.png) · [Vidéo de Répulsion](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0317/Voix.md) · [Performances et tests](preuves/0317/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.17
+
+**Répulsion céleste** garde son nom dans la sélection et en partie. Sa fiche indique les deux incantations, « Répulsion céleste » et « Shinra Tensei ». Tu peux alterner entre elles, elles partagent les mêmes 13 secondes de recharge. « Répulsion » seule reste le sort en cône.
+
+Sur l’écran des incantations, choisis **Voix / Auto** pour lancer tes sorts sans touche. Laisse la détection terminer une formule avant d’en dire une autre. Le jeu commence à décoder pendant la fin de la phrase et annule ce premier résultat si tu reprends la parole. Un signal très faible est amplifié localement. En cas de doute sur un mot, une seconde écoute peut confirmer la formule.
+
+**Extrais tout le ZIP dans un nouveau dossier.** Cette mise à jour remplace aussi le moteur de reconnaissance dans `voice_runtime`. Le jeu fonctionne hors ligne en entraînement, sans profil de prononciation.
 
 ## Aperçu 0.3.16
 
@@ -60,7 +68,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. La version 12 du protocole exige la 0.3.16 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Utilisez la 0.3.17 chez l’hôte et les invités. Le protocole réseau reste en version 12. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
