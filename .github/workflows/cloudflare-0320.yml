@@ -1,0 +1,71 @@
+name: Vérifier le lien public et l’admission WSS 0.3.20
+on:
+  push:
+    branches: [windows-alpha-0.3.20]
+    paths: [.github/workflows/cloudflare-0320.yml]
+permissions:
+  contents: read
+jobs:
+  tunnel:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            package/scene.pck
+            tests/cloudflare_direct.gd
+      - name: Tester le véritable tunnel Cloudflare avec deux processus Windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -fsSL --retry 3 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319.zip' -o base.zip
+          if ((Get-FileHash base.zip -Algorithm SHA256).Hash -ne '4857fdf5d89bf1ea8680f41e291b487e4a0cd7bbfba8643c036729e0b974d5e6') {throw 'Intégrité du ZIP'}
+          Expand-Archive base.zip -DestinationPath Jeu
+          Copy-Item package/scene.pck 'Jeu/Il Cono del Sol.pck' -Force
+          $dir = (Resolve-Path Jeu).Path
+          # Le binaire de distribution démarre sa scène. Godot standard permet le chargement du script de test externe.
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o godot.zip
+          if ((Get-FileHash godot.zip -Algorithm SHA512).Hash -ne '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993') { throw 'Intégrité de Godot' }
+          Expand-Archive godot.zip -DestinationPath Jeu
+          $exe = Join-Path $dir 'Godot_v4.7.2-stable_win64.exe'
+          $pack = (Join-Path $dir 'Il Cono del Sol.pck').Replace('\','/')
+          # L'éditeur utilise les noms debug. Exercer les DLL distribuées, bit pour bit, par des alias dans cette copie de test.
+          Copy-Item Jeu/libwebrtc_native.windows.template_release.x86_64.dll Jeu/libwebrtc_native.windows.template_debug.x86_64.dll
+          Copy-Item Jeu/libvoxel.windows.template_release.x86_64.dll Jeu/libvoxel.windows.editor.x86_64.dll
+          Copy-Item Jeu/libterrain.windows.release.x86_64.dll Jeu/libterrain.windows.debug.x86_64.dll
+          $test = (Resolve-Path "tests/cloudflare_direct.gd").Path.Replace('\','/')
+          function Start-KasumiTest([string] $role) {
+            $argsGame = "--headless --max-fps 60 --main-pack `"$pack`" --script `"$test`" --log-file user://tunnel-$role.log -- $role"
+            return Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList $argsGame -RedirectStandardOutput "$role-out.txt" -RedirectStandardError "$role-err.txt" -PassThru
+          }
+          for ($i=1; $i -le 3; $i++) {
+            $env:ICS_TEST_INVITATION = (Join-Path $env:RUNNER_TEMP "invite-$i.txt").Replace('\','/')
+            $server = $null
+            $client = $null
+            try {
+              $server = Start-KasumiTest 'host'
+              $timer = [Diagnostics.Stopwatch]::StartNew()
+              while (-not $server.HasExited -and $timer.Elapsed.TotalSeconds -lt 160 -and -not (Test-Path $env:ICS_TEST_INVITATION)) {Start-Sleep -Milliseconds 100}
+              if (-not (Test-Path $env:ICS_TEST_INVITATION)) {throw 'Aucun lien validé dans le délai'}
+              Write-Host "Invitation $i prête en $($timer.ElapsedMilliseconds) ms"
+              $client = Start-KasumiTest 'guest'
+              if (-not $client.WaitForExit(30000) -or -not $server.WaitForExit(5000)) {throw 'Délai admission'}
+              $client.WaitForExit()
+              $server.WaitForExit()
+              if ($server.ExitCode -ne 0 -or $client.ExitCode -ne 0) {throw 'Admission non confirmée'}
+              Write-Host "INVITATION WSS OK, deux joueurs. Total $($timer.ElapsedMilliseconds) ms"
+            } finally {
+              foreach ($proc in @($client,$server)) {if ($proc -and -not $proc.HasExited) { $proc.Kill() }}
+              foreach ($role in @('host','guest')) {
+                $log = Join-Path $env:APPDATA "Godot\app_userdata\Il Cono del Sol\tunnel-$role.log"
+                foreach ($path in @("$role-out.txt","$role-err.txt",$log)) {
+                  if (Test-Path $path) {
+                    Get-Content $path | Where-Object { $_ -match 'DNS et tunnel|SCRIPT ERROR|Parse Error|^ERROR|Cloudflared s.est|tunnel non enregistr|sortie TCP|Erreur|connection refused|Registered tunnel connection|répond pas encore|limite les créations|Vérifie ton réseau|introuvable' } | ForEach-Object { ($_ -replace '(?i)[a-z0-9-]+\.trycloudflare\.com','[lien]') -replace '(?i)https?://\S+','[url]' } | Select-Object -Last 5
+                  }
+                }
+              }
+              Start-Sleep 2
+            }
+          }

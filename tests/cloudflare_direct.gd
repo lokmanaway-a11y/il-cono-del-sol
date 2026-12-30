@@ -3,6 +3,7 @@ extends SceneTree
 func _initialize():run.call_deferred()
 
 func run():
+	var start=Time.get_ticks_msec()
 	var session=preload("res://net/session.gd").new()
 	root.add_child(session)
 	var server=OS.get_cmdline_user_args()[0]=="host"
@@ -15,7 +16,7 @@ func run():
 			printerr(problem)
 			quit(1)
 			return
-	var end=Time.get_ticks_msec()+1560000
+	var end=Time.get_ticks_msec()+191000
 	var opened=false
 	while Time.get_ticks_msec()<end:
 		await process_frame
@@ -30,7 +31,7 @@ func run():
 				var handle=FileAccess.open(file,FileAccess.WRITE)
 				handle.store_string(session.tunnel.link)
 				handle.close()
-				print("DNS et tunnel prêts ",session.tunnel.dns_method, " + WSS, joueurs avant invitation ",session.roster.size())
+				print("DNS et tunnel prêts ",session.tunnel.dns_method, " + WSS, joueurs avant invitation ",session.roster.size(), " / ",Time.get_ticks_msec()-start," ms")
 				opened=true
 			elif not server and FileAccess.file_exists(file):
 				opened=session.join_room(FileAccess.get_file_as_string(file),"Invité",1)
