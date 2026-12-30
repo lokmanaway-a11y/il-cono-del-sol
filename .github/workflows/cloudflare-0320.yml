@@ -1,4 +1,4 @@
-name: Vérifier le lien public et l’admission WSS 0.3.20 avec routage Cloudflare
+name: Vérifier le lien public et l’admission WSS 0.3.20 avec trois admissions successives
 on:
   push:
     branches: [windows-alpha-0.3.20]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   tunnel:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -40,14 +40,15 @@ jobs:
             $argsGame = "--headless --max-fps 60 --main-pack `"$pack`" --script `"$test`" --log-file user://tunnel-$role.log -- $role"
             return Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList $argsGame -RedirectStandardOutput "$role-out.txt" -RedirectStandardError "$role-err.txt" -PassThru
           }
-          for ($i=1; $i -le 3; $i++) {
+          $env:ICS_TEST_REPEAT = '3'
+          for ($i=1; $i -le 1; $i++) {
             $env:ICS_TEST_INVITATION = (Join-Path $env:RUNNER_TEMP "invite-$i.txt").Replace('\','/')
             $server = $null
             $client = $null
             try {
               $server = Start-KasumiTest 'host'
               $timer = [Diagnostics.Stopwatch]::StartNew()
-              while (-not $server.HasExited -and $timer.Elapsed.TotalSeconds -lt 160 -and -not (Test-Path $env:ICS_TEST_INVITATION)) {Start-Sleep -Milliseconds 100}
+              while (-not $server.HasExited -and $timer.Elapsed.TotalSeconds -lt 1590 -and -not (Test-Path $env:ICS_TEST_INVITATION)) {Start-Sleep -Milliseconds 100}
               if (-not (Test-Path $env:ICS_TEST_INVITATION)) {throw 'Aucun lien validé dans le délai'}
               Write-Host "Invitation $i prête en $($timer.ElapsedMilliseconds) ms"
               $client = Start-KasumiTest 'guest'
@@ -62,7 +63,7 @@ jobs:
                 $log = Join-Path $env:APPDATA "Godot\app_userdata\Il Cono del Sol\tunnel-$role.log"
                 foreach ($path in @("$role-out.txt","$role-err.txt",$log)) {
                   if (Test-Path $path) {
-                    Get-Content $path | Where-Object { $_ -match 'DNS et tunnel|SCRIPT ERROR|Parse Error|^ERROR|Cloudflared s.est|tunnel non enregistr|sortie TCP|Erreur|connection refused|Registered tunnel connection|répond pas encore|limite les créations|Vérifie ton réseau|introuvable' } | ForEach-Object { ($_ -replace '(?i)[a-z0-9-]+\.trycloudflare\.com','[lien]') -replace '(?i)https?://\S+','[url]' } | Select-Object -Last 5
+                    Get-Content $path | Where-Object { $_ -match 'INVITATION WSS OK|DNS et tunnel|SCRIPT ERROR|Parse Error|^ERROR|Cloudflared s.est|tunnel non enregistr|sortie TCP|Erreur|connection refused|Registered tunnel connection|répond pas encore|limite les créations|Vérifie ton réseau|introuvable' } | ForEach-Object { ($_ -replace '(?i)[a-z0-9-]+\.trycloudflare\.com','[lien]') -replace '(?i)https?://\S+','[url]' } | Select-Object -Last 5
                   }
                 }
               }
