@@ -1,0 +1,34 @@
+name: Joindre le ZIP Windows complet à la préversion 0.3.8
+on:
+  push:
+    branches:
+      - windows-alpha-0.3.8
+    paths:
+      - .github/workflows/portable-038.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Vérifier le paquet et inclure le modèle français
+        run: |
+          set -eu
+          sha256sum -c ICS-038-SHA256.txt
+          mkdir -p voice_runtime/kroko-fr
+          curl --retry 2 -fsSL "https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/encoder.onnx" -o voice_runtime/kroko-fr/encoder.onnx
+          echo "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b  voice_runtime/kroko-fr/encoder.onnx" | sha256sum -c -
+          cp README.md LIRE-MOI.txt
+          zip -q Il-Cono-del-Sol-038.zip LIRE-MOI.txt voice_runtime/kroko-fr/encoder.onnx
+          unzip -tq Il-Cono-del-Sol-038.zip
+          sha256sum Il-Cono-del-Sol-038.zip > ICS-038-SHA256.txt
+      - name: Ajouter les pièces jointes au brouillon GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.8 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.8 Il-Cono-del-Sol-038.zip ICS-038-SHA256.txt
