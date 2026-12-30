@@ -100,7 +100,7 @@ func prepare_cloud() -> void:
 	if ws.create_server(PORT, "127.0.0.1") != OK:return
 	_standby = ws
 	_standby.refuse_new_connections = true
-	tunnel.start(PORT)
+	tunnel.start(PORT, true)
 
 func stop_preparation() -> void:
 	tunnel.stop()
@@ -133,6 +133,8 @@ func host(nick: String, skin: int, cloud := true, lan := false) -> bool:
 	_bind(ws)
 	if cloud and tunnel.link.is_empty() and tunnel.status.is_empty():
 		tunnel.start(PORT)
+	if cloud:
+		tunnel.activate()
 	phase = "lobby"
 	roster[mine] = {"nick": nick.strip_edges(), "skin": skin, "ready": false}
 	changed.emit()

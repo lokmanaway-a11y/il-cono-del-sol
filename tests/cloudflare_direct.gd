@@ -30,7 +30,7 @@ func run():
 				var handle=FileAccess.open(file,FileAccess.WRITE)
 				handle.store_string(session.tunnel.link)
 				handle.close()
-				print("DNS et tunnel prêts")
+				print("DNS et tunnel prêts ",session.tunnel.dns_method, " + WSS, joueurs avant invitation ",session.roster.size())
 				opened=true
 			elif not server and FileAccess.file_exists(file):
 				opened=session.join_room(FileAccess.get_file_as_string(file),"Invité",1)
