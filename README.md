@@ -1,6 +1,26 @@
-# Il Cono del Sol · Aperçu 0.3.18 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.19 · Windows et Linux x64
 
-[Télécharger le ZIP Windows 0.3.18](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.18/Il-Cono-del-Sol-0318.zip) · [Roue des danses](preuves/0318/Roue.jpg) · [Vidéo des six ultimes avec flashs](preuves/0318/Ultimes.mp4) · [Vidéo des deux incantations](preuves/0317/Incantations.mp4) · [Sélection des sorts](preuves/0317/Selection.png) · [Vidéo de Répulsion](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0318/Voix.md) · [Délai vocal et tests](preuves/0318/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger pour Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319.zip) · [Télécharger pour Linux](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319-Linux.zip) · [Vidéo de combat](preuves/0319/Combat.mp4) · [Quatre postures](preuves/0319/postures-repos.jpg) · [Tests et captures](preuves/0319/README.md) · [Mesures vocales](preuves/0319/Voix.md)
+
+Extrais tout le ZIP dans un **nouveau dossier**. Ouvre **Il Cono del Sol.exe** sous Windows ou exécute **./Lancer.sh** sous Linux. Si ton extracteur a perdu les droits d’exécution, utilise **sh Lancer.sh**. Garde le PCK, les bibliothèques et le répertoire voice_runtime à côté du jeu. Rendu OpenGL 3, sans Vulkan obligatoire. Solo hors ligne. Tous les membres du salon doivent utiliser la 0.3.19.
+
+## Deux techniques normales
+
+- **Rasengan**. Une sphère bleue tourbillonne au-dessus de ta paume pendant 5 s. Clique une fois pour frapper immédiatement, même sans charge. Portée de 2,85 m, 72 PV au contact et projection à 24 m/s. Un choc au mur peut immobiliser la cible pendant 1 s. Le mur et la chute consécutive n’ajoutent aucun dégât. Le coup est consommé même à vide. Recharge de 16 s dès l’armement.
+- **Tusk** se prononce « Teusk ». La main présente cinq ongles en rotation pendant 8 s. Tire au clic gauche, une pointe à la fois, jusqu’à 30 m. Chaque projectile parcourt 38 m/s et inflige 11 PV. Intervalle de 0,20 s, recharge de 12 s dès l’activation.
+- Arme une seule technique à la fois. Passer de l’une à l’autre abandonne les charges restantes. Les recharges continuent. Si tu tenais déjà le bouton, relâche-le et clique à nouveau.
+
+## Combat, son et commandes
+
+Les quatre personnages respirent à l’arrêt. Leurs bras restent légèrement allongés et leurs coudes souples. Ces poses sont purement visuelles. Les directs transfèrent le poids vers la jambe avant et laissent un trait qui déforme brièvement l’image près du gant. Les tirs tiennent compte de la caméra à l’épaule, de la visée au clic droit et de la position accroupie. Le viseur reste libre.
+
+Dans **Réglages**, sélectionne **Touche d’incantation**, puis presse une touche, la molette ou un bouton latéral de la souris. Échap annule. V reste la touche initiale. En mode manuel, maintiens la touche pour parler et relâche après la dernière syllabe. Le chat de proximité reste distinct. Évite de choisir une commande de mouvement déjà utilisée.
+
+La musique de fond, les danses et les effets ont chacun un volume sauvegardé. Les valeurs initiales sont de 65 %, 25 % et 80 %. F8 coupe ou réactive la musique et les danses. La nouvelle ambiance instrumentale dure six minutes. Les coups au contact, la Paume et l’Astre reprennent les sons fournis. Rika perd son flash d’impact et son attaque sonore métallique. Les cinq autres ultimes gardent leurs images d’impact désactivables.
+
+Les matériaux du décor, les vêtements et les ombres de contact ont été retravaillés. Une partie des effets est dessinée pendant la préparation de Kasumi pour limiter les à-coups lors de leur première apparition.
+
+## Historique
 
 ## Aperçu 0.3.18
 
@@ -82,7 +102,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Jouer à plusieurs
 
-Utilisez la 0.3.18 chez l’hôte et les invités. Le protocole réseau passe en version 13. Les anciennes versions sont incompatibles. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Utilisez la 0.3.19 chez l’hôte et les invités. Le protocole réseau passe en version 14. Les anciennes versions sont incompatibles. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe** sous Windows ou **Lancer.sh** sous Linux. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
@@ -98,7 +118,7 @@ Aucune redirection de port sur le routeur n’est nécessaire. L’hôte utilise
 
 **Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les vingt noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les vingt-trois noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
 ## Bruitages de la 0.3.10
 
@@ -131,7 +151,7 @@ Le ZIP complet inclut le modèle français. La reconnaissance locale utilise [ti
 
 Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Extrais le ZIP entier, y compris le nouveau dossier voice_runtime. Garde le dossier du jeu et son modèle vocal ensemble.
 
-Le chat de proximité est indépendant et désactivé par défaut. En mode automatique, un nom de sort isolé dit en conversation peut déclencher le sort. Pour bluffer, active le chat avec le mode « Tenir V » et parle sans V. Seule ta propre entrée micro sert au déclenchement.
+Le chat de proximité est indépendant et désactivé par défaut. En mode automatique, un nom de sort isolé dit en conversation peut déclencher le sort. Pour bluffer, active le chat avec le mode manuel et parle sans enfoncer la touche d’incantation. Seule ta propre entrée micro sert au déclenchement.
 
 ## Parcours et brèches
 
@@ -182,7 +202,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 | S’accroupir ou glisser en course | Ctrl ou C |
 | Coup de poing, 18 à 36 PV sur 2,20 à 2,85 m | Clic gauche, maintenir jusqu’à 0,65 s puis relâcher pour charger |
 | Sorts et ultime en mode automatique | Prononcer le nom sans appuyer |
-| Incantation manuelle, émission du chat | Maintenir V, M |
+| Incantation manuelle, émission du chat | Maintenir V par défaut, M pour le chat |
 | Mode Clavier seul | Rangée 1 à 4 sans Maj, F pour l’ultime |
 | Lancer le kunai | X, puis la voix ou la touche du sort pour le rejoindre |
 | Forcer Ancrage sur soi en visant un adversaire | Maintenir Alt pendant Ancrage |

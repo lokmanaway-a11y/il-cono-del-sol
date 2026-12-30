@@ -35,6 +35,36 @@ const Kunai=preload("res://art/kunai.gd")
 var held_kunai:MeshInstance3D
 const Dance=preload("res://art/danse.gd")
 var dance:=Dance.new()
+const TuskPose=preload("res://art/tusk_pose.gd")
+var tusk_pose:=TuskPose.new()
+const RasenganPose=preload("res://art/rasengan_pose.gd")
+var rasengan_pose:=RasenganPose.new()
+
+func tusk_active() -> bool:
+	return tusk_pose.active()
+
+func tusk_hands(mesh:MeshInstance3D,side:int,enabled:bool) -> bool:
+	if side!=0:return false
+	if tusk_pose.active():rasengan_pose.first_person(self,mesh,side,false)
+	return tusk_pose.first_person(self,mesh,enabled)
+
+static func prewarm_rasengan(parent:Node3D) -> Node3D:
+	return RasenganPose.prewarm(parent,SKIN,JACKETS,ACCENTS)
+
+func rasengan_hands(mesh:MeshInstance3D,side:int,enabled:bool) -> bool:
+	return rasengan_pose.first_person(self,mesh,side,enabled)
+
+func rasengan_active() -> bool:
+	return rasengan_pose.active()
+
+func rasengan_contact(hand:MeshInstance3D=null) -> Vector3:
+	return rasengan_pose.contact(hand)
+
+func tusk_muzzle(rounds:int) -> Vector3:
+	return tusk_pose.muzzle(rounds)
+
+func tusk_fps_muzzle(hand:MeshInstance3D,rounds:int) -> Vector3:
+	return tusk_pose.view_muzzle(hand,rounds)
 
 func set_dance(id:int,serial:int,elapsed:float):
 	dance.set_state(id,serial,elapsed)
@@ -246,6 +276,7 @@ func build(index:int):
 	skin=index
 	if skin==4:_dummy()
 	else:_runner()
+	rasengan_pose.build(self)
 	pieces=limbs+elbows+knees+shoes
 	preview("Idle_Loop",0.)
 	var ring=TorusMesh.new()
@@ -265,16 +296,19 @@ func preview(id: String,ratio: float):
 	if rig:rig.follow(pieces,0.,held_kunai!=null and held_kunai.visible)
 
 const PunchCharge = preload("res://art/punch_charge.gd")
+const PunchPose = preload("res://art/punch_pose.gd")
 const PUNCH_DURATION = .24
 var next_fist := 1
 var punch_fist := 1
 var punch_time := 0.
 var punch_strength := 0.
 var windup := 0.
+var combat_idle := 0.
+var combat_clock := 0.
 var waiting_for_clear_charge := false
 var punch_glow: Node3D
 
-func release_punch(side: int, strength: float):
+func release_punch(side: int, strength: float, rasengan:=false):
 	punch_fist = side
 	next_fist = 1 - side
 	punch_strength = strength
@@ -282,10 +316,11 @@ func release_punch(side: int, strength: float):
 	waiting_for_clear_charge = true
 	windup = 0.
 	strike = 0.
+	rasengan_pose.release(rasengan,side)
 
 func punch_extension() -> float:
 	var progress := 1. - punch_time / PUNCH_DURATION
-	return smoothstep(0., .33, progress) * (1. - smoothstep(.44, 1., progress))
+	return PunchPose.extension(progress)
 
 func punch_windup() -> float:
 	if punch_time <= 0.:
@@ -293,11 +328,13 @@ func punch_windup() -> float:
 	return (1. - smoothstep(0., .34, 1. - punch_time / PUNCH_DURATION)) * lerpf(.14, 1., punch_strength)
 
 func punch_charge_light() -> float:
+	if rasengan_active():return 0.
 	if punch_time <= 0.:
 		return windup
 	return punch_strength * (1. - smoothstep(.18, .27, 1. - punch_time / PUNCH_DURATION))
 
 func punch_burst() -> float:
+	if rasengan_active():return 0.
 	var progress := 1. - punch_time / PUNCH_DURATION
 	if punch_strength < .42 or progress < .24 or progress >= .86:
 		return 0.
@@ -317,41 +354,6 @@ func update_windup(s, dt: float, interrupted: bool):
 		windup = 0.
 	else:
 		windup = lerpf(windup, charge, 1. - exp(-dt * (30. if charge > 0. else 38.)))
-
-func windup_pose(s):
-	var reach := punch_extension()
-	var loaded := punch_windup()
-	var active := punch_fist if punch_time > 0. else next_fist
-	if loaded <= .001 and reach <= .001:
-		return
-	var side := float(active * 2 - 1)
-	var hips: Vector3 = (limbs[4].position + limbs[5].position) * .5
-	var running=clampf(Vector2(s.vel.x,s.vel.z).length()/7.,0.,1.)
-	var torso := Basis.from_euler(Vector3(.17 * loaded - .14 * reach,
-		-side * (.56 * loaded - .49 * reach), -side * (.16 * loaded - .08 * reach)))
-	var lean := Vector3(side * (.043 * loaded - .021 * reach), -.073 * loaded, .066 * loaded - .052 * reach)
-	# Le pivot suit la ceinture pendant la foulée, sans translation du bassin.
-	var waist:Vector3=body.position-body.basis.y*.225
-	hips=hips.lerp(waist,running)
-	lean*=1.-running
-	torso=Basis.IDENTITY.slerp(torso,1.-running*.56)
-	for i in 4:
-		limbs[i].position = hips + torso * (limbs[i].position - hips) + lean
-	limbs[0].basis = torso * limbs[0].basis
-	# La tête suit le déplacement des épaules tout en gardant la cible en vue.
-	limbs[1].basis = Basis(Vector3.BACK, -side * .10 * loaded) * limbs[1].basis
-	var swing := maxf(loaded, reach)
-	var armed = limbs[active + 2]
-	var guard = limbs[3 - active]
-	var cocked := Basis.from_euler(Vector3(-.43, 0., side * .69))
-	var extended := Basis.from_euler(Vector3(1.48 + s.pitch * .83, 0., side * .07))
-	var raised := Vector3(side * .32, .94, -.12).normalized()
-	var folded := cocked.inverse() * Basis(Quaternion(Vector3.DOWN, raised)) * Basis(Vector3.UP, side * .32)
-	armed.basis = armed.basis.slerp(cocked, loaded).slerp(extended, reach)
-	elbows[active].basis = elbows[active].basis.slerp(folded, loaded)
-	elbows[active].basis = elbows[active].basis.slerp(Basis(Vector3.RIGHT, .12), reach)
-	guard.basis = guard.basis.slerp(Basis.from_euler(Vector3(.66, 0., -side * .38)), swing * .91)
-	elbows[1 - active].basis = elbows[1 - active].basis.slerp(Basis.from_euler(Vector3(1.48, 0., side * .30)), swing)
 
 func show_punch_glow():
 	var burst := punch_burst()
@@ -390,7 +392,7 @@ func rewind_pose(time):
 	for i in pieces.size():
 		pieces[i].transform=a[i+1].interpolate_with(b[i+1],t)
 
-func pose(s,dt):
+func pose(s,dt,other_hand_pose:=false):
 	var speed=Vector2(s.vel.x,s.vel.z).length()
 	var pin=s.get("pin",0.)>0
 	var reverse=s.get("rewind",0.)>0
@@ -403,6 +405,23 @@ func pose(s,dt):
 			ultimate_time=-1.
 	phase+=dt*(2.3+minf(13.5,speed*1.6))
 	update_windup(s, dt, pin or reverse or s.get("respawn", 0.) > 0. or s.get("mantle", 0.) > 0.)
+	var hand_blocked:bool=other_hand_pose or pin or reverse or s.stun>0. or s.get("respawn",0.)>0. \
+		or s.get("mantle",0.)>0. or s.get("barrage_locked",false) or s.get("astre_locked",false) \
+		or ultimate_time>=0. or dance.active()
+	rasengan_pose.advance(self,s,dt,hand_blocked)
+	var tusk_blocked:bool=hand_blocked or rasengan_active() or punch_time>0. or s.charge>.04
+	tusk_pose.advance(s,dt,tusk_blocked)
+	var idle_allowed:bool=rig!=null and s.get("hp",0.)>0. and s.get("grounded",true) and not s.crouch \
+		and not pin and not reverse and s.stun<=0. and s.get("respawn",0.)<=0. and s.get("mantle",0.)<=0. \
+		and not s.get("dashing",false) and not s.get("sliding",false) and s.get("wall_mode",0)==0 \
+		and not other_hand_pose and not s.get("barrage_locked",false) and not s.get("astre_locked",false) \
+		and ultimate_time<0. and gesture<=0. and not dance.active() and melee.reaction=="" \
+		and not rasengan_active() and not tusk_pose.active() and s.get("tusk",0)<=0 \
+		and (held_kunai==null or not held_kunai.visible)
+	var idle_target:=1.-smoothstep(.06,.72,speed)
+	combat_idle=move_toward(combat_idle,idle_target,dt*5.6) if idle_allowed else 0.
+	combat_idle=minf(combat_idle,1.-smoothstep(.72,1.20,speed))
+	combat_clock+=dt
 	if s.get("respawn",0.)>0 or pin or reverse:melee.reaction=""
 	if s.get("respawn",0.)>0:
 		history.clear()
@@ -435,8 +454,8 @@ func pose(s,dt):
 				if kick>0.:
 					arm.basis=arm.basis.slerp(Basis(Vector3.RIGHT,1.52+s.pitch*.8),kick)
 					elbows[i].basis=elbows[i].basis.slerp(Basis(Vector3.RIGHT,.09),kick)
-			windup_pose(s)
-			melee.animate(self,s,dt)
+			PunchPose.apply(self,s)
+			melee.animate(self,dt)
 		if pin or s.get("respawn",0.)>0 or punch_time>0.:gesture=0.
 		if not pin:
 			var relative=limbs[0].basis.inverse()*limbs[1].basis
@@ -450,9 +469,11 @@ func pose(s,dt):
 			if celestial:CelestialPose.body(self,ultimate_time)
 			else:UltimatePose.body(self,ultimate_time)
 		if dance.active():dance.apply(pieces,dt,speed)
+		tusk_pose.body(self,s.pitch)
+		rasengan_pose.body(self,s.pitch)
 		if s.get("respawn",0.)<=0:remember(dt)
 	if rig:
-		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
+		var grip=maxf(combat_idle*.16,maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time)))
 		rig.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
 		if ultimate_time>=0.:
 			if celestial:CelestialPose.fingers(rig,ultimate_time)
@@ -460,6 +481,12 @@ func pose(s,dt):
 		if dance.active():dance.hands(rig)
 		if scarf and gesture>0.:
 			scarf.set_shader_parameter("skull",rig.skeleton.get_bone_global_pose(5))
+	if rasengan_active():
+		tusk_pose.world_hand(self,s.pitch)
+		rasengan_pose.world_hand(self,s.pitch)
+	else:
+		rasengan_pose.world_hand(self,s.pitch)
+		tusk_pose.world_hand(self,s.pitch)
 	show_punch_glow()
 	strike=move_toward(strike,0.,dt*4.45)
 	recoil=move_toward(recoil,0.,dt*5)
@@ -557,6 +584,7 @@ static func hand(parent,side,skin_id):
 	var shader=ShaderMaterial.new()
 	shader.shader=preload("res://art/fists.gdshader")
 	hand_mesh.material_override=shader
+	RasenganPose.prepare_view(hand_mesh,skin_id,int(side>0),Color(SKIN[skin_id]),Color(JACKETS[skin_id]),Color(ACCENTS[skin_id]))
 	return hand_mesh
 
 static func sculpt_hand(parent,side,skin_id):

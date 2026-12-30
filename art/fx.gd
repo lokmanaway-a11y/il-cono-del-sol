@@ -7,7 +7,7 @@ const BANK=preload("res://art/reserve.res")
 const COMBAT_BUS := &"Combat"
 const AMBIENT_VOICE_LIMIT := 15
 const VOICE_LIMIT := 22
-const CUE_PRIORITY := {"rika_bague": 2, "rika_eveil": 3, "rika_griffe": 1, "rika_impact": 3,
+const CUE_PRIORITY := {"rika_eveil": 3, "rika_griffe": 1, "rika_impact": 3,
 	"poing_charge": 3, "sort_impact": 2, "parkour_propulsion": 0, "cloth_belt": 0}
 const CUE_INTERVAL_MS := {"sort_impact": 50, "poing_charge": 30, "rika_griffe": 32, "rika_impact": 35}
 var rng=RandomNumberGenerator.new()
@@ -24,6 +24,7 @@ func _ready():
 		AudioServer.add_bus()
 		var index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, COMBAT_BUS)
+		AudioServer.set_bus_send(index,&"Effets")
 		var limiter := AudioEffectHardLimiter.new()
 		limiter.ceiling_db = -4.5
 		limiter.release = 0.06
@@ -123,6 +124,7 @@ func emit_at(p: Vector3, stream: AudioStream, vol: float, pitch: float, variatio
 	voices[player] = priority
 	player.finished.connect(_release_sound.bind(player))
 	player.play()
+	return player
 
 func _release_sound(player: AudioStreamPlayer3D) -> void:
 	voices.erase(player)
@@ -130,6 +132,7 @@ func _release_sound(player: AudioStreamPlayer3D) -> void:
 	player.queue_free()
 
 static var hoop:TorusMesh
+static var ring_colors:Dictionary={}
 static func make_hoop():
 	var torus=TorusMesh.new()
 	torus.rings=46
@@ -142,9 +145,12 @@ func ring(p,r,col,axis,duration,mode=0,delay=0.):
 	var m=MeshInstance3D.new()
 	if not hoop:hoop=make_hoop()
 	m.mesh=hoop
-	m.material_override=StandardMaterial3D.new()
-	m.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material_override.albedo_color=col
+	if not ring_colors.has(col):
+		var mat=StandardMaterial3D.new()
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color=col
+		ring_colors[col]=mat
+	m.material_override=ring_colors[col]
 	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	m.position=p
@@ -158,13 +164,43 @@ func ring(p,r,col,axis,duration,mode=0,delay=0.):
 	tween.tween_property(m,"scale",Vector3.ONE*(.03 if mode==1 else r),duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(m.queue_free)
 
+# Les rayons partagent une primitive. Chaque impact fournit uniquement
+# ses transformations et ses couleurs, sans rebâtir les triangles.
+static var rod:BoxMesh
+
+func rods(count:int)->MultiMeshInstance3D:
+	if not rod:
+		rod=BoxMesh.new()
+		var mat=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.vertex_color_is_srgb=true
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		rod.material=mat
+	var batch=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.use_colors=true
+	batch.mesh=rod
+	batch.instance_count=count
+	var rays=MultiMeshInstance3D.new()
+	rays.multimesh=batch
+	rays.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rays)
+	return rays
+
+static func segment(batch:MultiMesh,index:int,a:Vector3,b:Vector3,width:float,tint:Color):
+	var axis=b-a
+	var rot=Basis(Quaternion(Vector3.UP,axis.normalized())) if axis.length_squared()>.000001 else Basis()
+	var size=Vector3(width,axis.length(),width)
+	batch.set_instance_transform(index,Transform3D(rot.scaled_local(size),(a+b)*.5))
+	batch.set_instance_color(index,tint)
+
 func burst(point,color,count,radius,reverse=false):
-	var g=G.new()
+	var rays=rods(count)
 	for i in count:
 		var d=Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1)).normalized()
 		var p=d*randf_range(.25,1.)
-		g.bar(p,p+d*randf_range(.08,.38),.017,Color("fffddb") if i%3==0 else color)
-	var rays=g.finish(self,false)
+		segment(rays.multimesh,i,p,p+d*randf_range(.08,.38),.017,Color("fffddb") if i%3==0 else color)
 	rays.position=point
 	rays.scale=Vector3.ONE*(radius if reverse else .05)
 	var tw=rays.create_tween()
@@ -172,15 +208,16 @@ func burst(point,color,count,radius,reverse=false):
 	tw.tween_callback(rays.queue_free)
 
 func bolt(a,b,color,ragged,width:=1.):
-	var g=G.new()
-	for n in (3 if ragged else 1):
-		var last=a
-		for i in range(1,14):
-			var p=a.lerp(b,i/13.)
-			if ragged and i!=13:p+=Vector3(randf_range(-.34,.34),randf_range(-.25,.25),randf_range(-.34,.34))
-			g.bar(last,p,(.041 if !n else .016)*width,color if n!=1 else Color.WHITE)
-			last=p
-	var beam=g.finish(self,false)
+	var beam=rods(39 if ragged else 1)
+	if ragged:
+		for n in 3:
+			var last=a
+			for i in range(1,14):
+				var p=a.lerp(b,i/13.)
+				if i!=13:p+=Vector3(randf_range(-.34,.34),randf_range(-.25,.25),randf_range(-.34,.34))
+				segment(beam.multimesh,n*13+i-1,last,p,(.041 if !n else .016)*width,color if n!=1 else Color.WHITE)
+				last=p
+	else:segment(beam.multimesh,0,a,b,.041*width,color)
 	var tween=beam.create_tween()
 	tween.tween_interval(.12)
 	tween.tween_callback(beam.queue_free)
@@ -280,7 +317,7 @@ func _astre(e):
 		astres[e.id]=orb
 		add_child(orb)
 		orb.setup(e.a,e.b,e.value)
-		emit_at(e.a,preload("res://art/audio/choc_levee.ogg"),-5.,1.,0.,12.,2)
+		emit_at(e.a,preload("res://art/audio/astre_attraction.ogg"),-5.,1.,0.,12.,2)
 	elif e.kind=="impact":
 		if is_instance_valid(orb):orb.explode()
 		astres.erase(e.id)
@@ -292,6 +329,9 @@ func _astre(e):
 		burst(e.b,Color("f8c892"),12,.7)
 
 func effect(e):
+	if e.spell==S.RASENGAN and e.kind in ["cast","hit","punch","impact"]:
+		_rasengan_event(e)
+		return
 	if e.spell==S.ASTRE and e.kind in ["cast","impact","miss"]:
 		_astre(e)
 		return
@@ -328,16 +368,14 @@ func effect(e):
 					var contact=p+Vector3.UP*.33
 					ring(contact,.65,col,axis,.105)
 					ring(contact,.88,Color("ff6336"),axis,.16,0,.026)
-					if e.value >= 26.0:
-						cue(contact, "poing_charge", -4.5)
-					else:
-						play_at(p, 16, -6.0)
-						cue(contact, "book_close", -9.0, 1.04)
-				elif e.spell not in [13, 15]:
+					var heavy:bool=e.value>=26.
+					var sample=preload("res://art/audio/contact_2.ogg") if heavy else preload("res://art/audio/contact_1.ogg")
+					emit_at(contact,sample,-6. if heavy else -8.,.92 if heavy else 1.,.04,9.,3)
+				elif e.spell not in [13, 15, S.TUSK, S.ASTRE]:
 					cue(p, "sort_impact", -9.0 if e.spell >= 0 else -12.0)
 			else:burst(p,Color("92bfff"),7,.45)
 		"punch":
-			play_at(e.a,15,-9.0 if e.value >= .62 else -5.0)
+			cue(e.a,"cloth_1",-16. if e.value>=.62 else -20.,1.17)
 			if e.value>=.62:Efx.shockwave(self,p,axis,.6+e.value*.44,Color("ffc169"))
 		"kill":
 			play_at(p,17)
@@ -350,8 +388,6 @@ func effect(e):
 				var guardian=preload("res://art/palms.gd").new()
 				add_child(guardian)
 				guardian.summon(e.a,p,e.value)
-				cue(e.a,"bong_001",-5.,.61)
-				cue(e.a,"apparition",-8.,1.64)
 				return
 			if id in [2,S.CELESTIAL] and e.msg=="Plaqué au mur":
 				cue(p,"poing_charge",-3.5,.84)
@@ -424,3 +460,117 @@ func infinite_space(center:Vector3, radius:float):
 	var effect=Sphere.new()
 	add_child(effect)
 	effect.open(center,radius,distortion)
+
+# Plusieurs ongles du même lanceur peuvent être en vol. Le numéro fourni
+# par l’hôte rattache l’impact au projectile qui l’a réellement déclenché.
+func tusk_event(e,muzzle:Vector3):
+	const ICE=Color("69dfff")
+	const CORE=Color("f4ffff")
+	if e.kind=="cast":
+		emit_at(e.a,preload("res://art/audio/tusk_armement.ogg"),-9.,1.,.01,8.,2)
+		return
+	var key=Vector3i(e.id,S.TUSK,str(e.msg).get_slice("|",0).to_int())
+	if e.kind!="shot":
+		stop_shot(key)
+		if e.kind=="impact" or e.a.distance_to(e.b)<S.RANGE[S.TUSK]-.01:
+			burst(e.b,ICE,11,.57)
+			ring(e.b,.38,CORE,e.b-e.a,.135)
+			emit_at(e.b,preload("res://art/audio/tusk_contact.ogg"),-13.,1.,.07,6.,2)
+		return
+	var dir:Vector3=e.a.direction_to(e.b)
+	var start:Vector3=muzzle if muzzle.is_finite() and muzzle.distance_to(e.a)<1.9 else hand_origin(e.a,e.b)
+	var side=dir.cross(Vector3.UP).normalized()
+	var up=side.cross(dir)
+	var g=G.new()
+	g.taper(-dir*.33,dir*.15,.059,.009,CORE,.66)
+	for j in 2:
+		var previous=Vector3.ZERO
+		for i in 12:
+			var a=PI*j+i*.45
+			var point=(side*cos(a)+up*sin(a))*(.084+i*.003)-dir*(i*.072)
+			if i>0:g.bar(previous,point,.023,ICE if i<8 else Color("498ecf"))
+			previous=point
+	var mesh=g.finish(self,false)
+	shots[key]=mesh
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position=start
+	var dur:float=e.a.distance_to(e.b)/e.value
+	var tw=mesh.create_tween()
+	# Rattraper le rayon autoritaire en deux mètres, sans dévier le tir.
+	tw.tween_property(mesh,"position",e.a+dir*2.,2./e.value)
+	tw.tween_property(mesh,"position",e.b,maxf(.01,dur-2./e.value))
+	tw.tween_callback(stop_shot.bind(key))
+	mesh.create_tween().tween_method(func(t:float):mesh.basis=Basis(dir,t),0.,TAU*13.*dur,dur)
+	ring(start+dir*.23,.21,ICE,dir,.12)
+	emit_at(start,preload("res://art/audio/tusk_tir.ogg"),-8.,1.,.06,9.,2)
+
+# Le souffle suit son propriétaire, y compris si le message d'armement
+# arrive un peu avant le premier état répliqué. Aucun son de contact à vide.
+var spirals:Dictionary={}
+
+func advance_spirals(players:Dictionary,dt:float):
+	if spirals.is_empty():return
+	for id in spirals.keys():
+		var entry=spirals[id]
+		var state=players.get(id,{})
+		if not is_instance_valid(entry.audio) or not voices.has(entry.audio):
+			spirals.erase(id)
+		elif state.get("rasengan",0.)>0.:
+			entry.grace=0.
+			entry.audio.position=state.pos+Vector3.UP*(.83 if state.crouch else 1.24)
+		else:
+			entry.grace-=dt
+			if entry.grace<=0.:_end_spiral(id)
+
+func _end_spiral(id:int):
+	if spirals.has(id):
+		var player=spirals[id].audio
+		spirals.erase(id)
+		if is_instance_valid(player) and voices.has(player):_release_sound(player)
+
+func _rasengan_event(e):
+	var blue=Color(P.COLORS[S.RASENGAN])
+	match e.kind:
+		"cast":
+			_end_spiral(e.id)
+			var sound_node=emit_at(e.a,preload("res://art/audio/rasengan_souffle.ogg"),-12.,1.,0.,6.,2)
+			if sound_node:spirals[e.id]={"audio":sound_node,"grace":.35}
+		"punch":
+			_end_spiral(e.id)
+			if e.target==0:
+				ring(e.a.lerp(e.b,.46),.42,blue,e.b-e.a,.16)
+				cue(e.a,"cloth_1",-16.,1.21)
+		"hit":
+			if e.value<=0.:return
+			var contact:Vector3=e.b+Vector3.UP*.27
+			var axis:Vector3=e.a.direction_to(contact)
+			if axis.is_zero_approx():axis=Vector3.FORWARD
+			emit_at(contact,preload("res://art/audio/rasengan_contact.ogg"),-6.,1.,.015,10.,3)
+			# Trois filets hélicoïdaux se déploient dans l’axe du direct.
+			var coil=rods(3*18)
+			coil.position=contact
+			coil.basis=Basis(Quaternion(Vector3.BACK,axis))
+			for j in 3:
+				var prior=Vector3.ZERO
+				for i in range(1,19):
+					var t=i/18.
+					var angle=TAU*(j/3.+t*.88)
+					var tip=Vector3(.80*t*cos(angle),.80*t*sin(angle),t*1.12)
+					segment(coil.multimesh,j*18+i-1,prior,tip,.029*(1.-t*.82),Color("e2ffff") if j==0 else blue)
+					prior=tip
+			var alignment=coil.basis
+			coil.scale=Vector3.ONE*.15
+			var tw=coil.create_tween()
+			tw.tween_method(func(t:float):
+				var size=Vector3.ONE.lerp(Vector3(1.,1.,1.45),t)*lerpf(.15,1.,1.-(1.-t)*(1.-t))
+				coil.basis=alignment*Basis(Vector3.BACK,t*PI)*Basis.from_scale(size)
+				,0.,1.,.17)
+			tw.tween_callback(coil.queue_free)
+			burst(contact,blue,24,1.08)
+			ring(contact,.81,Color("d9ffff"),axis,.14)
+			ring(contact+axis*.44,1.05,blue,axis,.18,0,.035)
+		"impact":
+			if e.msg=="Plaqué au mur":
+				burst(e.b,blue,18,1.34)
+				ring(e.b,.92,blue,e.b-e.a,.23)
+				cue(e.b,"poing_charge",-8.,.85)

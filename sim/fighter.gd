@@ -52,6 +52,14 @@ var charge := 0.0
 var charging := false
 var punch_delay := 0.0
 var release_charge := -1.0
+var primary_held := false
+var primary_pressed := false
+var primary_used_armament := false
+var tusk := 0
+var tusk_time := 0.0
+var tusk_delay := 0.0
+var rasengan := 0.0
+var rasengan_impact_protected := false
 var ult := 0.0
 var cd: Array[float] = []
 var kunai_stock := 0
@@ -138,7 +146,10 @@ func eye() -> Vector3:
 	return position + up_direction * (height() - 0.16)
 
 func aim() -> Vector3:
-	return Vector3.FORWARD.rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw)
+	return aim_direction(Vector2(yaw, pitch))
+
+static func aim_direction(angles: Vector2) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.RIGHT, clampf(angles.y, -1.54, 1.54)).rotated(Vector3.UP, angles.x)
 
 func move_direction(move: Vector2) -> Vector3:
 	return Vector3(move.x, 0.0, move.y).rotated(Vector3.UP, yaw).limit_length()
@@ -168,6 +179,14 @@ func update_timers(dt: float) -> void:
 	stagger = maxf(0.0, stagger - dt)
 	slide = maxf(0.0, slide - dt)
 	punch_delay = maxf(0.0, punch_delay - dt)
+	if tusk > 0:
+		tusk_time -= dt
+		tusk_delay = maxf(0.0, tusk_delay - dt)
+		if tusk_time <= 0.00001:
+			clear_tusk()
+	rasengan = maxf(0.0, rasengan - dt)
+	if rasengan < 0.00001:
+		rasengan = 0.0
 	jump_buffer = maxf(0.0, jump_buffer - dt)
 	coyote = maxf(0.0, coyote - dt)
 	hop_window = maxf(0.0, hop_window - dt)
@@ -200,6 +219,29 @@ func cancel_traversal() -> void:
 	_leave_wall(false)
 	rewind = 0.0
 	rewind_path.clear()
+
+func equip_tusk() -> void:
+	rasengan = 0.0
+	tusk = Spells.TUSK_MAX
+	tusk_time = Spells.TUSK_TIME
+	tusk_delay = 0.0
+	_cancel_melee_for_armament()
+
+func equip_rasengan() -> void:
+	clear_tusk()
+	rasengan = Spells.RASENGAN_TIME
+	_cancel_melee_for_armament()
+
+func _cancel_melee_for_armament() -> void:
+	primary_used_armament = primary_held
+	charging = false
+	charge = 0.0
+	release_charge = -1.0
+
+func clear_tusk() -> void:
+	tusk = 0
+	tusk_time = 0.0
+	tusk_delay = 0.0
 
 func hold_barrage() -> void:
 	barrage_locked = true
@@ -320,6 +362,12 @@ func reset_to(spawn: Vector3) -> void:
 	punch_delay = 0.0
 	charge = 0.0
 	release_charge = -1.0
+	primary_held = false
+	primary_pressed = false
+	primary_used_armament = false
+	clear_tusk()
+	rasengan = 0.0
+	rasengan_impact_protected = false
 	bot_charge = 0.0
 	bot_punch_cd = 0.0
 	bot_think = 0.0
@@ -338,6 +386,10 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	non_floor_impact_speed = 0.0
 	wall_impact_normal = Vector3.ZERO
 	release_charge = -1.0
+	var holding_primary: bool = input.get("punch", false)
+	primary_pressed = holding_primary and not primary_held
+	primary_held = holding_primary
+	primary_used_armament = primary_held and (tusk > 0 or rasengan > 0.0 or primary_used_armament)
 	if astre_locked:
 		velocity = Vector3.ZERO
 		return
@@ -364,7 +416,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if mantle > 0.0:
 		_move_mantle(dt)
 		return
-	_track_punch(dt, input)
+	_track_punch(dt)
 	var grounded := is_on_floor() and not suppress_floor
 	suppress_floor = false
 	var up := up_direction
@@ -749,12 +801,12 @@ func _air_control(flat: Vector3, direction: Vector3, speed: float, dt: float) ->
 		return flat
 	return (flat + wish * gain).limit_length(maxf(speed * 1.18, flat.length()))
 
-func _track_punch(dt: float, input: Dictionary) -> void:
-	if stun > 0.0:
+func _track_punch(dt: float) -> void:
+	if stun > 0.0 or tusk > 0 or rasengan > 0.0 or primary_used_armament:
 		charging = false
 		charge = 0.0
 		return
-	if input.get("punch", false) and punch_delay <= 0.0:
+	if primary_held and punch_delay <= 0.0:
 		charging = true
 		charge = minf(1.0, charge + dt / PUNCH_CHARGE_TIME)
 	elif charging:

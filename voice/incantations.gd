@@ -1,7 +1,15 @@
 extends RefCounted
 
 const WORDS = preload("res://art/powers.gd").NAMES
+const TUSK := preload("res://sim/spells.gd").TUSK
+const RASENGAN := preload("res://sim/spells.gd").RASENGAN
 const SHORT_INCANTATIONS = {
+	"rasengan": RASENGAN, "rasengane": RASENGAN, "rasangan": RASENGAN,
+	"razangan": RASENGAN, "razengan": RASENGAN,
+	# Même prononciation courte, transcrite de plusieurs façons par tinyASR.
+	"tusk": TUSK, "teusk": TUSK, "teusque": TUSK, "teusques": TUSK, "teusc": TUSK, "teusq": TUSK,
+	"tusque": TUSK, "tusques": TUSK, "teuske": TUSK, "kiusk": TUSK, "dusk": TUSK,
+	"thiosque": TUSK, "tiosk": TUSK, "tesque": TUSK, "tosc": TUSK,
 	# Les confusions de Barrage sont des formules entières. « Rage » seul
 	# et une phrase qui contient ces mots ne doivent pas déclencher le sort.
 	"parage": 17, "par age": 17, "la rage": 17, "a l age": 17,
@@ -98,6 +106,7 @@ static func confirms_variant(raw: String, expected: int) -> bool:
 		"ancrache": return expected == 7
 		"ricademoi", "rikademoi": return expected == 18
 		"shinradansait", "chinradansait": return expected == 19
+		"diusc", "busque": return expected == TUSK
 	return false
 
 static func retry_spell(raw: String) -> int:

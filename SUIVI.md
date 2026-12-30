@@ -1,3 +1,10 @@
+# Il Cono del Sol · 0.3.19 · préversion
+
+- Protocole 14. Tusk et Rasengan sont les sorts normaux 21 et 22. Le lancer du kunai passe à 23. Le serveur valide les coups et réplique les armements, avec une recharge privée.
+- Les paquets x64 Windows et Linux conservent le moteur précompilé. Utiliser le lanceur du système correspondant. Les deux ZIP incluent le modèle vocal français.
+- Visée, nouvelles poses visuelles, effets du direct, ombres de contact et préparation des shaders. Mixage indépendant de la musique, des danses et des effets. Touche d’incantation personnalisable.
+- [Rapport de contrôle](preuves/0319/README.md) et [voix](preuves/0319/Voix.md).
+
 # Il Cono del Sol · 0.3.18 · préversion
 
 - Protocole 13 obligatoire. Le lancer du kunai passe à 21. L’astre occupe le numéro 20. Pactes supprimés. Les six ultimes déclenchent un son et une image d’impact désactivable.

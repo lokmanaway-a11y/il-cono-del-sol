@@ -1,18 +1,20 @@
 extends RefCounted
 
-const CD := [3.8, 6.5, 5.2, 8.5, 9.0, 7.5, 8.0, 6.0, 8.5, 7.2, 8.0, 8.8, 26.0, 28.0, 30.0, 29.0, 6.0, 9.0, 29.0, 13.0, 30.0]
+const CD := [3.8, 6.5, 5.2, 8.5, 9.0, 7.5, 8.0, 6.0, 8.5, 7.2, 8.0, 8.8, 26.0, 28.0, 30.0, 29.0, 6.0, 9.0, 29.0, 13.0, 30.0, 12.0, 16.0]
 const PULL_RANGE := 16.0
-const RANGE := [PULL_RANGE, 20.0, 9.0, 23.0, 0.0, 22.0, 20.0, 18.0, 18.0, 0.0, 0.0, 24.0, 23.0, 22.0, 22.0, 23.0, 48.0, 3.8, 5.0, 15.0, 24.0]
-const SPEED := [0.0, 0.0, 0.0, 0.0, 0.0, 34.0, 24.0, 0.0, 43.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 0.0, 0.0, 0.0, 0.0]
+const PUNCH_MIN_RANGE := 2.20
+const PUNCH_MAX_RANGE := 2.85
+const RANGE := [PULL_RANGE, 20.0, 9.0, 23.0, 0.0, 22.0, 20.0, 18.0, 18.0, 0.0, 0.0, 24.0, 23.0, 22.0, 22.0, 23.0, 48.0, 3.8, 5.0, 15.0, 24.0, 30.0, PUNCH_MAX_RANGE]
+const SPEED := [0.0, 0.0, 0.0, 0.0, 0.0, 34.0, 24.0, 0.0, 43.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 0.0, 0.0, 0.0, 0.0, 38.0, 0.0]
 const PROJECTILE_RADIUS := {5: 0.24, 6: 0.18, 8: 0.16}
+# Tolérance à la manche du vêtement et au bord visible des bras.
+const RAY_MARGIN := 0.16
 const PULL_STOP := 1.55
 const PULL_STUN := 0.80
 const PARALYSIS_STUN := 0.68
 const PARALYSIS_DAMAGE := 6.0
 const PUNCH_MIN_DAMAGE := 18.0
 const PUNCH_MAX_DAMAGE := 36.0
-const PUNCH_MIN_RANGE := 2.20
-const PUNCH_MAX_RANGE := 2.85
 const ULT_RADIUS := [5.4, 6.5, 5.8]
 const CORE_RATIO := 0.23
 const PALM := 15
@@ -46,6 +48,16 @@ const ASTRE_RADIUS := 10.0
 const ASTRE_AIM_MARGIN := 0.48
 const ASTRE_DAMAGE := 70.0
 const ASTRE_EDGE_DAMAGE := 15.0
+const TUSK := 21
+const TUSK_TIME := 8.0
+const TUSK_MAX := 5
+const TUSK_INTERVAL := 0.20
+const TUSK_DAMAGE := 11.0
+const TUSK_RADIUS := 0.14
+const RASENGAN := 22
+const RASENGAN_TIME := 5.0
+const RASENGAN_DAMAGE := 2.0 * PUNCH_MAX_DAMAGE
+const RASENGAN_PUSH := 24.0
 const ULTIMATES := [12, 13, 14, PALM, RIKA, ASTRE]
-const THROW_KUNAI := 21
+const THROW_KUNAI := 23
 const KUNAI_MAX := 3

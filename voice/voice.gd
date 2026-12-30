@@ -20,6 +20,8 @@ const RECOGNITION_TIMEOUT_MS := 2500
 const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
 const RETRY_MIN_REMAINING_MS := 500
 const RETRY_LEVEL_WINDOW := Codec.FRAME >> 1
+const TUSK_RETRY_MAX_PCM_BYTES := Codec.RATE * 2
+const TUSK_RETRY_RATES := [0.76, 0.90]
 const SAME_WORD_INTERVAL_MS := 650
 const DEFAULT_NOISE_FLOOR := 0.0007
 const MIC_CHECK_INTERVAL_MS := 500
@@ -830,6 +832,8 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	var first_pass := not attempt.has("first_transcript")
 	if first_pass and _retry_recognition(attempt, raw, now):
 		return
+	if raw.is_empty() and _retry_tusk(attempt, now):
+		return
 	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
 	if not first_pass:
 		var spell := Incantations.identify(raw)
@@ -860,6 +864,25 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int) -> bool:
 	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
 		"expected_spell": expected_spell,
 		"context": Incantations.context_weight(raw)}
+	if raw.is_empty() and Incantations.TUSK in _kit and pcm.size() <= TUSK_RETRY_MAX_PCM_BYTES:
+		_pending[_serial].tusk_pcm = pcm
+	_dispatch(_serial)
+	return true
+
+func _retry_tusk(attempt: Dictionary, now: int) -> bool:
+	if _worker_port == 0 or not attempt.has("tusk_pcm") or now + RETRY_MIN_REMAINING_MS >= attempt.expires:
+		return false
+	# Une lecture ralentie préserve les consonnes finales d’un appel très court.
+	# La tentative ordinaire a déjà terminé sans produire de transcription.
+	var index: int = attempt.get("tusk_retry", 0)
+	var pcm: PackedByteArray = attempt.tusk_pcm
+	var samples := _resample_retry(pcm, TUSK_RETRY_RATES[index], index == 0)
+	_serial = (_serial + 1) & 0x7fffffff
+	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": "",
+		"expected_spell": Incantations.TUSK, "context": Incantations.context_weight("")}
+	if index + 1 < TUSK_RETRY_RATES.size():
+		_pending[_serial].tusk_pcm = pcm
+		_pending[_serial].tusk_retry = index + 1
 	_dispatch(_serial)
 	return true
 

@@ -22,7 +22,11 @@ void fragment(){
 	if(OUTPUT_IS_SRGB) dye=pow(dye,vec3(.45455));
 	float edge=pow(1.-abs(dot(NORMAL,VIEW)),3.);
 	dye=costume_color(COLOR.rgb,dye);
-	ALBEDO=dye*.63;
+	// Liseré chaud sur le côté éclairé, rebond froid dans les plis.
+	vec3 world_normal=mat3(INV_VIEW_MATRIX)*NORMAL;
+	float warmth=smoothstep(-.1,.64,dot(world_normal,normalize(vec3(.31,.56,-.92))));
+	vec3 reflected=mix(vec3(.28,.39,.66),vec3(1.,.66,.35),warmth);
+	ALBEDO=dye*.68;
 	ROUGHNESS=.9;
-	EMISSION=dye*(.42+.13*edge);
+	EMISSION=dye*vec3(.365,.371,.4)+edge*(.09*dye+.16*reflected);
 }

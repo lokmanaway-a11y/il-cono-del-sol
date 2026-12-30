@@ -25,6 +25,7 @@ func _ready() -> void:
 		AudioServer.add_bus()
 		var bus_index := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(bus_index, bus)
+		AudioServer.set_bus_send(bus_index,&"Danses")
 		AudioServer.add_bus_effect(bus_index, panner)
 		AudioServer.add_bus_effect(bus_index, filter)
 		var player := AudioStreamPlayer.new()
@@ -52,7 +53,7 @@ func is_audible() -> bool:
 func update(arena: Node3D, dancers: Dictionary, dt: float) -> void:
 	if _voices.is_empty():
 		return
-	if not arena.game.cfg.music:
+	if not arena.game.cfg.music or arena.game.cfg.get("dance_gain",.25)<=0.:
 		clear()
 		return
 	var now := Time.get_ticks_msec() * 0.001

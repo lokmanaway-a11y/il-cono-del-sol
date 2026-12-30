@@ -103,10 +103,19 @@ func step(dt: float, inputs: Dictionary) -> void:
 		if not alive(player):
 			continue
 		var input: Dictionary = commands[id]
-		if player.release_charge >= 0.0 and player.stun <= 0.0:
-			combat.punch(player, player.release_charge)
 		var spell: int = input.get("cast", -1)
-		if spell >= 0:
+		var arming := spell in [Spells.TUSK, Spells.RASENGAN]
+		if arming:
+			combat.cast(player, spell, input.get("alt", false))
+		if player.tusk > 0 or player.rasengan > 0.0:
+			var angles: Vector2 = input.get("punch_angles", Vector2(player.yaw, player.pitch))
+			if player.rasengan > 0.0:
+				combat.strike_rasengan(player, angles)
+			else:
+				combat.fire_tusk(player, angles)
+		elif player.release_charge >= 0.0 and player.stun <= 0.0:
+			combat.punch(player, player.release_charge)
+		if spell >= 0 and not arming:
 			combat.cast(player, spell, input.get("alt", false))
 	combat.tick(dt)
 	for cube in props:
@@ -147,6 +156,7 @@ func snapshot() -> Dictionary:
 			"hp": p.hp, "kills": p.kills, "deaths": p.deaths, "respawn": p.respawn,
 			"crouch": p.crouch, "stun": p.stun, "anchor": p.anchor, "silence": p.silence,
 			"reflect": p.reflect, "inv": p.inv, "shield": maxf(p.shield, p.spawn_guard), "charge": p.charge,
+			"tusk": p.tusk, "tusk_time": p.tusk_time, "rasengan": p.rasengan,
 			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "pin_normal": p.pin_normal, "rewind": p.rewind,
 			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
 			"grounded": p.is_on_floor() and not p.suppress_floor,
@@ -214,6 +224,9 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.collision_mask = 0
 	target.charging = false
 	target.charge = 0.0
+	target.clear_tusk()
+	target.rasengan = 0.0
+	target.rasengan_impact_protected = false
 	target.cancel_traversal()
 	target.gravity_pending = false
 	target.pin = 0.0
@@ -267,6 +280,7 @@ func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bo
 			target.impact_owner = source
 			target.impact_spell = spell
 			target.impact_time = 0.95
+			target.rasengan_impact_protected = spell == Spells.RASENGAN
 		if direction.length_squared() >= 90.0:
 			target.shield = maxf(target.shield, 0.58)
 	if source != 0 and source != target.id:
@@ -418,8 +432,10 @@ func _check_impact(player: Fighter) -> void:
 			player.pin_normal = Vector3.ZERO
 		return
 	var protected_landing := player.landing_protected
+	var protected_rasengan := player.rasengan_impact_protected
 	if player.is_on_floor() and not player.suppress_floor:
 		player.landing_protected = false
+		player.rasengan_impact_protected = false
 	if player.gravity_pending:
 		if player.is_on_floor():
 			player.gravity_pending = false
@@ -436,7 +452,7 @@ func _check_impact(player: Fighter) -> void:
 	if player.impact_speed < 8.25 and not wall_hit:
 		return
 	if player.impact_time > 0.0:
-		if player.impact_speed >= 8.25:
+		if player.impact_speed >= 8.25 and not protected_rasengan and player.impact_spell != Spells.RASENGAN:
 			var impact_damage := clampf((player.impact_speed - 7.1) * 2.15, 3.0, 39.0)
 			damage(player, impact_damage, player.impact_owner, player.impact_spell, "Impact")
 		player.impact_time = 0.0
@@ -449,7 +465,7 @@ func _check_impact(player: Fighter) -> void:
 				point + player.pin_normal, point, player.pin, "Plaqué au mur")
 	else:
 		var fall_speed := player.non_floor_impact_speed if protected_landing else player.impact_speed
-		if fall_speed > 13.4:
+		if fall_speed > 13.4 and not protected_rasengan:
 			var attacker := player.last_attacker if player.attacker_time > 0.0 else 0
 			damage(player, minf(42.0, (fall_speed - 13.4) * 2.5), attacker, -1, "Chute")
 

@@ -1,4 +1,5 @@
 extends Node3D
+const Materials=preload("res://world/matieres.gd")
 const G=preload("res://art/geometry.gd")
 const JP=preload("res://art/Signs.otf")
 var shutters
@@ -40,8 +41,11 @@ func _ready():
 	if ResourceLoader.exists(DECOR):
 		var environment=load(DECOR).instantiate()
 		ground=environment.get_node("Sol")
+		Materials.city(environment)
 		add_child(environment)
-	else:construct()
+	else:
+		construct()
+		Materials.city(self)
 	shutters=preload("res://world/shutters.gd").new()
 	add_child(shutters)
 	add_child(preload("res://world/fuji.gd").new())
@@ -209,10 +213,10 @@ func light():
 	mat.shader=preload("res://world/sunset.gdshader")
 	env.sky.sky_material=mat
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("c4b8ea")
-	env.ambient_light_energy=.56
+	env.ambient_light_color=Color("bebdea")
+	env.ambient_light_energy=.54
 	env.fog_enabled=true
-	env.fog_density=.006
+	env.fog_density=.0047
 	env.fog_light_color=Color("ffb590")
 	env.fog_light_energy=1.0
 	env.fog_sky_affect=.07
@@ -224,8 +228,11 @@ func light():
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance=58
-	sun.shadow_bias=.085
-	sun.shadow_normal_bias=1.95
+	sun.shadow_bias=.13
+	sun.shadow_normal_bias=2.1
+	sun.directional_shadow_split_1=.24
+	sun.directional_shadow_blend_splits=true
+	sun.shadow_opacity=.93
 	add_child(sun)
 
 func collide(p,s,body=ground):

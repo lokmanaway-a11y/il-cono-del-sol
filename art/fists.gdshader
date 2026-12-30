@@ -10,5 +10,6 @@ void fragment(){
 	float shade=dot(n,normalize(vec3(-.4,.85,-.35)));
 	vec3 col=COLOR.rgb;
 	if(!OUTPUT_IS_SRGB)col=pow(col,vec3(2.2));
-	ALBEDO=col*(shade>.38? vec3(1.09,.95,.79) : shade>-.08? vec3(.82,.77,.85) : vec3(.54,.51,.7));
+	float edge=pow(1.-abs(dot(n,VIEW)),3.);
+	ALBEDO=col*(shade>.38? vec3(1.09,.95,.79) : shade>-.08? vec3(.82,.77,.85) : vec3(.54,.51,.7))+edge*vec3(.11,.086,.055);
 }

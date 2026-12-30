@@ -1,0 +1,117 @@
+série	attendu	activations	voix et phrase	transcription	décodage_ms
+Rasengan	22	[22]	tom normal / Rasengan	« Rasangan. »   →   Rasengan	312
+Rasengan	22	[22]	tom vite / Rasengan	« Razangan. »   →   Rasengan	160
+Rasengan	22	[22]	tom lent / Rasengan	« Razangan. »   →   Rasengan	192
+Rasengan	22	[22]	tom normal / Rasèngane	« Rasengan. »   →   Rasengan	398
+Rasengan	22	[22]	tom vite / Rasèngane	« Rasengan. »   →   Rasengan	111
+Rasengan	22	[22]	tom lent / Rasèngane	« Rasengan. »   →   Rasengan	172
+Rasengan	-1	[]	tom normal / Race humaine	Entendu « Race humaine. »	212
+Rasengan	-1	[]	tom normal / Reste calme	Entendu « Reste calme. »	121
+Rasengan	-1	[]	tom normal / Razegan maintenant	Entendu « Rasgan maintenant. »	113
+Rasengan	-1	[]	tom normal / Le Rasengan	Entendu « Le rasangan. »	177
+Rasengan	-1	[]	tom normal / Je lance Rasengan	Entendu « Je lance Rasangan. »	163
+Rasengan	-1	[]	tom normal / Engane	Entendu « Engagne »	130
+Rasengan	-1	[]	tom normal / Rase en grand	Entendu « Race en grand. »	156
+Rasengan	22	[22]	siwis normal / Rasengan	« Razangan. »   →   Rasengan	210
+Rasengan	22	[22]	siwis vite / Rasengan	« Razangan. »   →   Rasengan	181
+Rasengan	22	[22]	siwis lent / Rasengan	« Razangan. »   →   Rasengan	87
+Rasengan	22	[22]	siwis normal / Rasèngane	« Razengan. »   →   Rasengan	89
+Rasengan	22	[22]	siwis vite / Rasèngane	« Razengan. »   →   Rasengan	88
+Rasengan	22	[22]	siwis lent / Rasèngane	« Razengan. »   →   Rasengan	96
+Rasengan	-1	[]	siwis normal / Race humaine	Entendu « Race humaine. »	242
+Rasengan	-1	[]	siwis normal / Reste calme	Entendu « Reste calme. »	125
+Rasengan	-1	[]	siwis normal / Razegan maintenant	Entendu « Rasga maintenant. »	122
+Rasengan	-1	[]	siwis normal / Le Rasengan	Entendu « Le rasangan. »	143
+Rasengan	-1	[]	siwis normal / Je lance Rasengan	Entendu « Je lancerai Zangan. »	127
+Rasengan	-1	[]	siwis normal / Engane	Entendu « Angane. »	89
+Rasengan	-1	[]	siwis normal / Rase en grand	Entendu « Raz en grand. »	100
+Tusk	21	[21]	tom normal / Teusk	« Tusk »   →   Tusk	839
+Tusk	21	[]	tom vite / Teusk	Sort non reconnu	1630
+Tusk	21	[21]	tom lent / Teusk	« Kiusk »   →   Tusk	130
+Tusk	21	[21]	tom normal / Teusque	« Dusk. »   →   Tusk	105
+Tusk	21	[21]	tom vite / Teusque	« Tusk »   →   Tusk	373
+Tusk	21	[21]	tom lent / Teusque	« Dusk. »   →   Tusk	171
+Tusk	21	[21]	tom normal / Tusk	« Tusque »   →   Tusk	799
+Tusk	21	[21]	tom vite / Tusk	« Dusk. »   →   Tusk	667
+Tusk	21	[21]	tom lent / Tusk	« Dusk. »   →   Tusk	56
+Tusk	-1	[]	tom normal / Tous	Sort non reconnu	737
+Tusk	-1	[]	tom normal / Tu sais	Entendu « Tu sais »	123
+Tusk	-1	[]	tom normal / Le casque	Entendu « Le casque. »	153
+Tusk	-1	[]	tom normal / Une tâche	Entendu « Une tâche. »	87
+Tusk	-1	[]	tom normal / Presque	Entendu « Presque. »	96
+Tusk	-1	[]	tom normal / Pouce	Sort non reconnu	596
+Tusk	-1	[]	tom normal / Le disque	Entendu « Le disque »	110
+Tusk	-1	[]	tom normal / Tu risques	Entendu « Tu risques. »	90
+Tusk	-1	[]	tom normal / Le bus	Entendu « Le bus. »	95
+Tusk	-1	[]	tom normal / Un test	Entendu « Un test. »	118
+Tusk	-1	[]	tom normal / Tu te caches	Entendu « Tu te caches. »	118
+Tusk	-1	[]	tom normal / Tusques en groupe	Entendu « Tusk en groupe. »	172
+Tusk	21	[21]	siwis normal / Teusk	« Thiosque. »   →   Tusk	302
+Tusk	21	[21]	siwis vite / Teusk	« Tiosk. »   →   Tusk	128
+Tusk	21	[21]	siwis lent / Teusk	« Thiosque. »   →   Tusk	105
+Tusk	21	[21]	siwis normal / Teusque	« Tusk. »   →   Tusk	80
+Tusk	21	[21]	siwis vite / Teusque	« Tesque »   →   Tusk	62
+Tusk	21	[21]	siwis lent / Teusque	« Tusk. »   →   Tusk	163
+Tusk	21	[21]	siwis normal / Tusk	« Tusk. »   →   Tusk	104
+Tusk	21	[21]	siwis vite / Tusk	« Tusk. »   →   Tusk	105
+Tusk	21	[21]	siwis lent / Tusk	« Tosc. »   →   Tusk	106
+Tusk	-1	[]	siwis normal / Tous	Entendu « Tous »	131
+Tusk	-1	[]	siwis normal / Tu sais	Entendu « Tu sais »	77
+Tusk	-1	[]	siwis normal / Le casque	Entendu « Le casque. »	198
+Tusk	-1	[]	siwis normal / Une tâche	Entendu « Une tâche. »	93
+Tusk	-1	[]	siwis normal / Presque	Entendu « Presque. »	99
+Tusk	-1	[]	siwis normal / Pouce	Entendu « Pousse. »	70
+Tusk	-1	[]	siwis normal / Le disque	Entendu « Le disque. »	97
+Tusk	-1	[]	siwis normal / Tu risques	Entendu « Tu risques. »	68
+Tusk	-1	[]	siwis normal / Le bus	Entendu « Le bus. »	88
+Tusk	-1	[]	siwis normal / Un test	Entendu « Un test. »	96
+Tusk	-1	[]	siwis normal / Tu te caches	Entendu « Tu te caches. »	124
+Tusk	-1	[]	siwis normal / Tusques en groupe	Entendu « Tuscan group. »	126
+Barrage	17	[17]	tom normal / Barrage	« Barrage. »   →   Barrage	122
+Barrage	17	[17]	tom vite / Barrage	« Parage. »   →   Barrage	128
+Barrage	17	[17]	tom lent / Barrage	« Barrage. »   →   Barrage	203
+Barrage	17	[17]	tom normal / Parage	« Par rache. »   →   Barrage	154
+Barrage	17	[17]	tom vite / Parage	« Parage. »   →   Barrage	102
+Barrage	17	[17]	tom lent / Parage	« Par hash. »   →   Barrage	236
+Barrage	17	[17]	tom normal / Par âge	« Par h. »   →   Barrage	201
+Barrage	17	[17]	tom vite / Par âge	« Par âge. »   →   Barrage	123
+Barrage	17	[17]	tom lent / Par âge	« Par âge. »   →   Barrage	348
+Barrage	17	[17]	tom normal / La rage	« La rage. »   →   Barrage	328
+Barrage	17	[17]	tom vite / La rage	« La rage. »   →   Barrage	103
+Barrage	17	[17]	tom lent / La rage	« La rage. »   →   Barrage	126
+Barrage	17	[17]	tom normal / À l’âge	« À l'âge. »   →   Barrage	87
+Barrage	17	[17]	tom vite / À l’âge	« À l'âge. »   →   Barrage	148
+Barrage	17	[17]	tom lent / À l’âge	« À l'âge. »   →   Barrage	112
+Barrage	-1	[]	tom normal / Rage	Entendu « Rage. »	136
+Barrage	-1	[]	tom normal / La rage de gagner	Entendu « La rage de gagner. »	193
+Barrage	-1	[]	tom normal / Un barrage	Entendu « Un barrage. »	259
+Barrage	-1	[]	tom normal / Le garage	Entendu « Le garage. »	130
+Barrage	-1	[]	tom normal / Je suis de passage	Entendu « Je suis de passage. »	366
+Barrage	-1	[]	tom normal / À l’âge de vingt ans	Entendu « À l'âge de vingt ans. »	137
+Barrage	-1	[]	tom normal / Un classement par âge	Entendu « Un classement par âge. »	212
+Barrage	-1	[]	tom normal / Les parages	Entendu « Les parages. »	160
+Barrage	-1	[]	tom normal / Barrage routier	Entendu « Barrage routier. »	149
+Barrage	17	[17]	siwis normal / Barrage	« Barrage. »   →   Barrage	138
+Barrage	17	[17]	siwis vite / Barrage	« Barrage. »   →   Barrage	106
+Barrage	17	[17]	siwis lent / Barrage	« Barrage. »   →   Barrage	146
+Barrage	17	[17]	siwis normal / Parage	« Parage. »   →   Barrage	72
+Barrage	17	[17]	siwis vite / Parage	« Parage. »   →   Barrage	118
+Barrage	17	[17]	siwis lent / Parage	« Parage. »   →   Barrage	131
+Barrage	17	[17]	siwis normal / Par âge	« Par rage. »   →   Barrage	249
+Barrage	17	[17]	siwis vite / Par âge	« Arage. »   →   Barrage	140
+Barrage	17	[17]	siwis lent / Par âge	« Par âge. »   →   Barrage	113
+Barrage	17	[17]	siwis normal / La rage	« La rage. »   →   Barrage	117
+Barrage	17	[17]	siwis vite / La rage	« La rage. »   →   Barrage	106
+Barrage	17	[17]	siwis lent / La rage	« La rage. »   →   Barrage	123
+Barrage	17	[17]	siwis normal / À l’âge	« À l'âge. »   →   Barrage	162
+Barrage	17	[17]	siwis vite / À l’âge	« À l'âge. »   →   Barrage	146
+Barrage	17	[17]	siwis lent / À l’âge	« À l'âge. »   →   Barrage	171
+Barrage	-1	[]	siwis normal / Rage	Entendu « Rage. »	69
+Barrage	-1	[]	siwis normal / La rage de gagner	Entendu « La rage de gagner. »	78
+Barrage	-1	[]	siwis normal / Un barrage	Entendu « Un barrage. »	111
+Barrage	-1	[]	siwis normal / Le garage	Entendu « Le garage. »	100
+Barrage	-1	[]	siwis normal / Je suis de passage	Entendu « Je suis de passage. »	102
+Barrage	-1	[]	siwis normal / À l’âge de vingt ans	Entendu « À l'âge de 20 ans. »	193
+Barrage	-1	[]	siwis normal / Un classement par âge	Entendu « Un classement par âge. »	120
+Barrage	-1	[]	siwis normal / Les parages	Entendu « Les parages. »	118
+Barrage	-1	[]	siwis normal / Barrage routier	Entendu « Barrage routier. »	117

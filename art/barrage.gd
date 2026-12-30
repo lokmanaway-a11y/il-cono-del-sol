@@ -30,6 +30,7 @@ func summon(skin:int,who:int):
 	caster_id=who
 	# Une source par invocation. Le double porte son cri même si ses coups ratent.
 	add_child(cri)
+	cri.bus=&"Effets"
 	cri.stream=CRI
 	cri.unit_size=9.
 	cri.max_distance=38.

@@ -1,0 +1,68 @@
+Il Cono del Sol 0.3.19 · Godot 4.7.2 · Linux x64
+Les contrôles des scripts utilisent le paquet exporté avec Godot standard. Le lanceur du jeu a chargé la scène principale en mode headless.
+
+arsenal    Arsenal · 18 vérifications · 0 échecs
+astre_art    Astre · 2130 vérifications, 0 échecs
+astre_sim    Astre · 32 vérifications, 0 échec(s).
+barrage_sim    Barrage · 32 vérifications, 0 échec(s).
+boxing    Direct de boxe, garde et appuis : 0 échec(s)
+capacity    capacity OK / overflow OK / seat1 OK / seat2 OK / seat3 OK / seat4 OK / seat5 OK / seat6 OK / seat7 OK
+celeste    Céleste · contacts { -3: 0.75, -2: 0.78333333333333, -1: 0.85 } · plaquage 1 · 0 échecs
+chocs    Ultimes · 6 techniques · 0 échecs
+combat_aim    Visée de combat · 15 vérifications, 0 échec(s).
+danse_rig    Danses · 6106 poses × 4 tenues · 88808 vérifications · 0 échecs
+direct    Direct · déplacement des deux traits et extinction · 0 échecs
+fondu1    Danses audio · 39 vérifications, 0 échec(s).
+fondu2    Danses audio · 39 vérifications, 0 échec(s).
+fondu3    Danses audio · 39 vérifications, 0 échec(s).
+motion    41 mouvements, 1770 poses, 28 états de jeu ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Jump_Start", "Jump_Loop", "Jump_Land", "NinjaJump_Start", "NinjaJump_Idle_Loop", "NinjaJump_Land", "Slide_Start", "Slide_Loop", "Slide_Exit", "Crouch_Idle_Loop", "Crouch_Fwd_Loop", "ClimbUp_1m", "Roll", "Shield_Dash", "Hit_Knockback", "LayToIdle", "WallRun_R_Loop", "WallRun_Jump_R", "DoubleJump", "WallRun_L_Loop", "WallRun_Jump_L", "NinjaJump_Double", "SafetyVault", "ClimbUp_2m"] / 0 échec(s)
+punch    4 tenues et mannequin, charge en vue subjective et à distance / 0 échec(s)
+rasengan_network-direct    Rasengan réseau (WebRTC direct) — OK
+rasengan_network-direct1    Rasengan réseau (WebRTC direct) — OK
+rasengan_network-direct2    Rasengan réseau (WebRTC direct) — OK
+rasengan_network-direct3    Rasengan réseau (WebRTC direct) — OK
+rasengan_network    Rasengan réseau (WebSocket) — OK
+rasengan_pose    Rasengan, paume, sphère et impact : 0 échec(s)
+rasengan_sim    Rasengan · 16 vérifications, 0 échec(s).
+repulsion_mur    Répulsion · 60 pas au mur · 1 impact · hauteur 0.83428174257278 · PV 65.3012398041619 · 0 échecs
+rika_sim    Rika · 0 échec(s).
+roue    Roue · 57 vérifications · 0 échecs
+session    a OK / b OK / host OK / late OK / malformed OK / outdated OK
+show_barrage    CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+show_rika    Rika — 18 impacts, 18 contacts visuels, 0 échecs
+sim-fixed    Il Cono del Sol · Simulation : 149 vérifications réussies.
+spirale    Rasengan en jeu · 12 vérifications · 0 échecs
+teams_sim    Équipes et Vie unique · 42 vérifications, 0 échec(s).
+test_direct    WebRTC direct — OK (deux pairs locaux)
+test_latency    Latence — OK
+test_stream    Flux d’états OK
+traces    Appuis · 228 vérifications · 0 échecs
+tusk_network-direct1    Tusk réseau (WebRTC direct) — OK
+tusk_network-direct2    Tusk réseau (WebRTC direct) — OK
+tusk_network-direct3    Tusk réseau (WebRTC direct) — OK
+tusk_network    Tusk réseau (WebSocket) — OK
+tusk_pose    Tusk, pose et doigts : 0 échec(s)
+ultimate_pose    Deux techniques ultimes, quatre tenues, 2744 vérifications, 0 échec(s)
+visee_jeu    Visée · 44/44
+voice_transcripts    Vérifications de la reconnaissance : 0 échec(s)
+
+Avant correction des répétitions du clic, le scénario Tusk WebRTC a échoué sur la direction après relâchement. Les scénarios direct1 à direct3 ci-dessus correspondent aux trois répétitions après correction.
+
+Simulation complète rejouée à pas fixe après dépassement du délai de 60 s au premier essai en temps réel.
+Essai audio pendant le rendu logiciel en parallèle, puis trois essais isolés :
+result-dance_audio    Danses audio · 37 vérifications, 1 échec(s).
+dance-seul1    Danses audio · 37 vérifications, 0 échec(s).
+dance-seul2    Danses audio · 37 vérifications, 1 échec(s).
+dance-seul3    Danses audio · 37 vérifications, 0 échec(s).
+Les résultats fondu1 à fondu3 ci-dessus concernent le test révisé avec un pas mesuré et trois échantillons de la pente.
+
+Contrôles du rendu OpenGL en jeu
+gl-direct    Direct · déplacement des deux traits et extinction · 0 échecs
+gl-arsenal    Arsenal · 18 vérifications · 0 échecs
+gl-spirale    Rasengan en jeu · 12 vérifications · 0 échecs
+gl-boxing    Direct de boxe, garde et appuis : 0 échec(s)
+
+Séries vocales synthétiques
+pack-cas    BILAN ASR 12/12 commandes, 14/14 refus corrects
+pack-tusk    BILAN ASR 17/18 commandes, 24/24 refus corrects
+voicetest/ancienne-final    BILAN ASR 30/30 commandes, 18/18 refus corrects

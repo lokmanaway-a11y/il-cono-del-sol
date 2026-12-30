@@ -9,7 +9,7 @@ const JP=preload("res://art/Signs.otf")
 const Cover=preload("res://art/cover.png")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
-const SPELL_ORDER=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18,S.ASTRE]
+const SPELL_ORDER=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,S.TUSK,S.RASENGAN,12,13,14,15,18,S.ASTRE]
 const Motion=preload("res://art/motion.gd")
 const Actor=preload("res://art/actor.gd")
 const W=Color("fff1d2")
@@ -53,6 +53,7 @@ func _ready():
 	size=SCREEN.size
 	add_child(entrance)
 	add_child(music)
+	music.bus=&"Musique"
 	music.stream=preload("res://art/audio/kasumi.ogg")
 	music.stream.loop=true
 	music.volume_db=-17.
@@ -60,6 +61,7 @@ func _ready():
 		music.play()
 		music.stream_paused=not game.cfg.music
 	sound=AudioStreamPlayer.new()
+	sound.bus=&"Effets"
 	add_child(sound)
 	sound.volume_db=-17
 	sound.stream=preload("res://art/audio/select_003.ogg")
@@ -200,6 +202,10 @@ func play_click():
 
 func _input(e):
 	if game.opening:return
+	if game.binding_voice:
+		game.bind_voice(e)
+		get_viewport().set_input_as_handled()
+		return
 	if game.screen=="game":return
 	if game.screen=="title" and e is InputEventKey and e.pressed and e.keycode==KEY_F3:
 		open_gallery()
@@ -567,19 +573,19 @@ func validate():
 func loadout():
 	header("INCANTATIONS")
 	text("ENTRAÎNEMENT" if game.solo else "SALON PRIVÉ",569,89,17,GOLD)
-	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
-	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les vingt et une techniques sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	btn(["CLAVIER SEUL","VOIX   /   "+game.ptt_name().to_upper(),"VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
+	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens "+game.ptt_name()+" et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
+	text("En solo, les vingt-trois techniques sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
 	var order=SPELL_ORDER
 	for n in order.size():
 		var i=order[n]
 		var ult=i in S.ULTIMATES
-		var w=134 if ult else 159
+		var w=134 if ult else (113 if n>=10 else 159)
 		var h=83 if ult else 97
-		var x=84+((n-15)*140 if ult else (n%5)*169)
-		var y=575 if ult else 196+floori(n/5.)*119
+		var x=84+((n-17)*140 if ult else ((n-10)*120 if n>=10 else (n%5)*169))
+		var y=575 if ult else 196+mini(2,floori(n/5.))*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
 		var slot=game.kit.find(i)
@@ -596,13 +602,13 @@ func loadout():
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
 			icon(i,x+20,y+33,16,c)
-			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains","Rika\naide-moi","Naissance de\nl’astre divin"][n-15]
+			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains","Rika\naide-moi","Naissance de\nl’astre divin"][n-17]
 			draw_multiline_string(I,Vector2(x+39,y+30),title,HORIZONTAL_ALIGNMENT_LEFT,w-41,13,2,W)
 			mid(P.DAMAGE[i],x+w*.5,y+72,12,c,B,w-5)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,13 if i==S.CELESTIAL else 16,W,I,w)
-			mid(P.DAMAGE[i],x+w*.5,y+91,12,c,B,w)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,10 if i==S.CELESTIAL else (15 if n>=10 else 16),W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+91,10 if n>=10 else 12,c,B,w)
 		if over:game.selection=i
 	for n in 3:text(["DÉPLACEMENT ET LEURRE","ENTRAVE","DÉGÂTS ET RENVOI"][n],85,191+n*119,14,GOLD,B)
 	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
@@ -617,7 +623,11 @@ func loadout():
 	if id==16 and game.cfg.voice==0:
 		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
 	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
-	if id==S.ASTRE:
+	if id==S.TUSK:
+		mid("Prononce « Teusk »   /   Clic gauche pour tirer",1155,340,15,col,B,380)
+	elif id==S.RASENGAN:
+		mid("Clic gauche   /   Frappe sans charger",1155,340,15,col,B,380)
+	elif id==S.ASTRE:
 		slash(970,312,365,33,Color(col,.12),8.)
 		mid("Aussi à la voix   /   « Chibaku Tensei »",1156,334,16,col,B,364)
 	elif id==S.CELESTIAL:
@@ -644,6 +654,9 @@ func loadout():
 
 func adjust(k,d):
 	var c=game.cfg
+	if k=="ptt":
+		game.binding_voice=true
+		return
 	match k:
 		"device":
 			var devices=AudioServer.get_input_device_list()
@@ -656,24 +669,32 @@ func adjust(k,d):
 			if game.arena!=null:game.arena.quality(c.shadow)
 		"azerty","chat","talk","ink":c[k]=!c[k]
 		_:c[k]=clampf(c[k]+d*.05,0.,1.)
+	if k in ["bgm","dance_gain","sfx"]:
+		game.mix_levels()
+		return
 	if k in ["voice","device"]:game.word=""
 	game.mic()
 
 func settings():
 	header("RÉGLAGES","F11    /    PLEIN ÉCRAN")
 	var c=game.cfg
-	var names=["Clavier","Sensibilité souris","Secousses et déformation","Qualité du décor","Microphone","Incantations","Sensibilité micro","Chat de proximité","Émettre ma voix","Volume des voix","Images d’impact"]
-	var keys=["azerty","speed","shake","shadow","device","voice","sens","chat","talk","volume","ink"]
-	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Clavier seul","Maintenir V","Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100),toggle(c.ink)]
+	var names=["Clavier","Sensibilité souris","Secousses et déformation","Qualité du décor","Microphone","Incantations","Sensibilité micro","Chat de proximité","Émettre ma voix","Volume des voix","Images d’impact","Musique de fond","Volume des danses","Volume des effets","Touche d’incantation"]
+	var keys=["azerty","speed","shake","shadow","device","voice","sens","chat","talk","volume","ink","bgm","dance_gain","sfx","ptt"]
+	var values=["AZERTY" if c.azerty else "QWERTY","%d %%"%roundi(c.speed*100),"%d %%"%roundi(c.shake*100),"Élevée" if c.shadow else "Éco","Par défaut" if c.device=="Default" else c.device,["Clavier seul","Maintenir "+game.ptt_name(),"Automatiques"][c.voice],"%d %%"%roundi(c.sens*100),toggle(c.chat),toggle(c.talk),"%d %%"%roundi(c.volume*100),toggle(c.ink),"%d %%"%roundi(c.bgm*100),"%d %%"%roundi(c.dance_gain*100),"%d %%"%roundi(c.sfx*100),game.ptt_name()]
 	for i in names.size():
-		var y=143+i*48
-		rect(86,y,741,46,PANEL)
-		text(names[i],100,y+30,19)
-		mid(values[i],625,y+30,18,GOLD,B,296)
+		var y=137+i*36
+		rect(86,y,741,34,PANEL)
+		text(names[i],100,y+25,18)
+		if keys[i]=="ptt":
+			var focus=active(Rect2(430,y,397,34),Callable(self,"adjust").bind("ptt",0))
+			rect(430,y,397,34,RED if game.binding_voice else Color("423e4b" if focus else "302e41"))
+			mid("APPUIE SUR UNE TOUCHE   /   ÉCHAP ANNULER" if game.binding_voice else values[i]+"    /    MODIFIER",628,y+24,15,W if game.binding_voice else GOLD,I,390)
+			continue
+		mid(values[i],625,y+25,17,GOLD,B,296)
 		for d in [-1,1]:
 			var x=608+d*174
-			var over=active(Rect2(x-5,y,47,45),Callable(self,"adjust").bind(keys[i],d))
-			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
+			var over=active(Rect2(x-5,y,47,34),Callable(self,"adjust").bind(keys[i],d))
+			mid("−" if d<0 else "+",x+17,y+26,23,HOT if over else W,B,47)
 	var mic=game.voice
 	text("TEST DU MICRO",886,179,26,W,I)
 	right("LOCAL   /   TINYASR FR",1314,177,14,FADE)
@@ -685,7 +706,7 @@ func settings():
 	if c.voice==0:detail="Choisis « Automatiques » pour lancer tes sorts à la voix."
 	elif mic._worker_problem:
 		detail="La jauge mesure le micro indépendamment du moteur de reconnaissance."
-	elif c.voice==1 and !Input.is_key_pressed(KEY_V):detail="Maintiens V pour tester une incantation. Relâche pour valider."
+	elif c.voice==1 and !game.ptt_held():detail="Maintiens "+game.ptt_name()+" pour tester une incantation. Relâche pour valider."
 	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
 	if c.voice and mic._worker_problem:
 		btn("RELANCER LA RECONNAISSANCE",886,397,420,mic.retry_worker)
@@ -694,7 +715,7 @@ func settings():
 		text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
 	rect(884,493,441,151,PANEL)
 	text("ESSAI   /   %d INCANTATIONS"%P.NAMES.size(),902,523,15,FADE)
-	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,555,21,W,I)
+	text("Dis « Effacement »" if c.voice!=1 else "Maintiens "+game.ptt_name()+" et dis « Effacement »",902,555,21,W,I)
 	draw_multiline_string(B,Vector2(902,587),mic.detail if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,16,3,GOLD)
 	btn("ENREGISTRER ET REVENIR",87,690,360,game.back,true)
 	btn("VUE   /   "+("3E PERSONNE" if c.third else "SUBJECTIVE"),489,690,325,func():c.third=!c.third)
@@ -717,7 +738,7 @@ func pause():
 	if 16 in game.kit or game.solo:
 		text("X",980,721,17,GOLD)
 		text("Lancer le kunai",1011,721,17,W,R)
-	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir V","Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
+	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir "+game.ptt_name(),"Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
 	var desc=["Se déplacer","Courir","Saut · tenir vers ou le long du mur","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Viser  ·  Alt pour Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
 	for j in keys.size():
 		text(keys[j],493,259+38*j,17,GOLD)
@@ -819,6 +840,16 @@ func hud():
 		if game.last_standing():draw_set_transform(Vector2.ZERO)
 	var center=game.arena.crosshair
 	var gap=6+player.charge*10
+	if player.get("tusk",0)>0 and player.respawn<=0:
+		var tint=Color(P.COLORS[S.TUSK])
+		for j in 5:
+			slash(center.x-38+j*16,center.y+35,12,6,tint if j<player.tusk else SHADE,2.)
+		mid("TUSK  ·  %.1f s"%player.tusk_time,center.x,center.y+62,14,tint,I,150)
+	elif player.get("rasengan",0.)>0. and player.respawn<=0:
+		var tint=Color(P.COLORS[S.RASENGAN])
+		slash(center.x-40,center.y+35,80,4,SHADE,2.)
+		slash(center.x-40,center.y+35,80*player.rasengan/S.RASENGAN_TIME,4,tint,2.)
+		mid(("RASENGAN  ·  %.1f s"%player.rasengan).replace(".",","),center.x,center.y+58,14,tint,I,165)
 	for i in 4:
 		var v=Vector2.RIGHT.rotated(PI*.5*i+(.78 if game.marker>0 else 0.))
 		draw_line(center+v*gap,center+v*(gap+9),INK,4)

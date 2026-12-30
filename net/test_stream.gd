@@ -2,6 +2,7 @@ extends SceneTree
 
 const Stream := preload("res://net/state_stream.gd")
 const Wire := preload("res://net/wire.gd")
+const Spells := preload("res://sim/spells.gd")
 const EPOCH := 2
 const PROP_COUNT := 20
 const SAMPLE_FRAMES := 1200
@@ -12,6 +13,7 @@ var _failures := 0
 func _initialize() -> void:
 	_check_loss()
 	_check_bounds()
+	_check_spell_states()
 	for player_count in [2, 8]:
 		for moving_count in [0, 4, PROP_COUNT]:
 			_measure(player_count, moving_count)
@@ -129,6 +131,36 @@ func _check_mask(packet: PackedByteArray, mask: int) -> void:
 	var offset := packet.size() - Wire.PRIVATE_SIZE - Stream.MASK_SIZE
 	_check(packet[Stream.PROP_COUNT_OFFSET] & Stream.PARTIAL != 0 and packet.decode_u32(offset) == mask,
 		"Le masque d’objets se distingue mal du format complet.")
+
+func _check_spell_states() -> void:
+	var state := _fixture(1, 0)
+	state.players[1].astre_locked = true
+	state.players[1].tusk = Spells.TUSK_MAX
+	state.players[1].tusk_time = Spells.TUSK_TIME
+	var packet := _packet(Stream.new(), 1, state)
+	var decoded := Wire.read_snapshot(packet, EPOCH, 0)
+	var player: Dictionary = decoded.state.players[1]
+	_check(player.astre_locked and player.tusk == Spells.TUSK_MAX and player.tusk_time == Spells.TUSK_TIME,
+		"Le stock et la durée de Tusk coexistent avec la suspension de l’astre.")
+	var offset := Wire.SNAPSHOT_HEADER + Wire.PLAYER_SIZE - 5
+	var invalid := packet.duplicate()
+	invalid[offset] = (Spells.TUSK_MAX + 1) << 1
+	_check(Wire.read_snapshot(invalid, EPOCH, 0).is_empty(), "Le stock de Tusk hors limites a été accepté.")
+	invalid = packet.duplicate()
+	invalid.encode_u16(offset + 1, roundi(Spells.TUSK_TIME * 1000.0) + 1)
+	_check(Wire.read_snapshot(invalid, EPOCH, 0).is_empty(), "La durée de Tusk hors limites a été acceptée.")
+	invalid.encode_u16(offset + 1, 0)
+	_check(Wire.read_snapshot(invalid, EPOCH, 0).is_empty(), "Un stock de Tusk sans durée a été accepté.")
+	state.players[1].tusk = 0
+	state.players[1].tusk_time = 0.0
+	state.players[1].rasengan = Spells.RASENGAN_TIME
+	packet = _packet(Stream.new(), 1, state)
+	decoded = Wire.read_snapshot(packet, EPOCH, 0)
+	player = decoded.state.players[1]
+	_check(player.astre_locked and player.tusk == 0 and player.rasengan == Spells.RASENGAN_TIME,
+		"La durée de Rasengan coexiste avec la suspension de l’astre.")
+	packet.encode_u16(offset + 3, roundi(Spells.RASENGAN_TIME * 1000.0) + 1)
+	_check(Wire.read_snapshot(packet, EPOCH, 0).is_empty(), "La durée de Rasengan hors limites a été acceptée.")
 
 func _measure(player_count: int, moving_count: int) -> void:
 	var fixtures: Array[Dictionary] = []

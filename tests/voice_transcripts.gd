@@ -8,6 +8,8 @@ const HIRAISHIN := 16
 const BARRAGE := 17
 const REPULSION := 2
 const CELESTIAL_REPULSION := 19
+const TUSK := Incantations.TUSK
+const RASENGAN := Incantations.RASENGAN
 
 # Contrôle unitaire du calendrier, sans moteur audio. Les vrais WAV passent
 # séparément dans voix_banc.gd, voix_delai.gd et les essais PulseAudio.
@@ -50,6 +52,16 @@ func _initialize() -> void:
 			"Shinra Tensei", "Shinra Tenseï", "Chinra Tensé", "Shinra tensait", "Chara Tensei",
 			"Char a tensé", "Chartensé", "Chara tensait", "Charatansé"]:
 		_check(Incantations.identify(raw) == CELESTIAL_REPULSION, raw)
+	for raw: String in ["Tusk", "« TEUSK ! »", "Teusque.", "Kiusk", "Dusk.", "Thiosque", "Tiosk.", "Tesque", "Tosc."]:
+		_check(Incantations.identify(raw) == TUSK, raw)
+	for raw: String in ["Rasengan", "« RASÈNGANE ! »", "Rasangan.", "Razangan", "Razengan."]:
+		_check(Incantations.identify(raw) == RASENGAN, raw)
+	for raw: String in ["Race humaine", "Reste calme", "Rasgan maintenant", "Le Rasengan", "Le rasangan",
+			"Je lance Rasengan", "Angane", "Race en grand", "Rasengan Rasengan"]:
+		_check(Incantations.identify(raw) < 0, "rejet de « %s »" % raw)
+	for raw: String in ["", "Tous", "Tu sais", "Le casque", "Une tâche", "Presque", "Pouce", "Le disque",
+			"Tu risques", "Le bus", "Un test", "Tu te caches", "Tusk en groupe", "Je lance Tusk", "Le Tusk", "Tusk Tusk"]:
+		_check(Incantations.identify(raw) < 0, "rejet de « %s »" % raw)
 	for raw: String in ["Rika, aide-moi !", "Rica aide moi", "Rika aide‑moi", "Reta, aide-moi",
 			"Préqua, aide-moi", "Ricademois", "Rica d’aide-moi", "Récadaide-moi", "Rekad, aide-moi",
 			"Ricade, aide-moi", "Prika aide-moi"]:
@@ -81,6 +93,7 @@ func _initialize() -> void:
 			"Chine intense", "Char a dansé", "Chara t’enseigne", "Chara tensait maintenant"]:
 		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
 	_check_recognized_signal()
+	_check_tusk_fallback()
 	_check_manual_release()
 	_check_repulsion_signals()
 	_check_short_pause()
@@ -142,6 +155,35 @@ func _check_recognized_signal() -> void:
 		_check(events.is_empty(), "alias de Barrage hors sélection " + alias)
 		voice._kit = [BARRAGE]
 		serial += 1
+	voice.free()
+
+func _check_tusk_fallback() -> void:
+	var voice := Schedule.new()
+	var events := []
+	voice.recognized.connect(func(id, word): events.append([id, word]))
+	voice._worker_port = 1
+	voice._kit = [TUSK]
+	voice._serial = 1
+	var clip := PackedByteArray()
+	clip.resize(Codec.FRAME * 2 * 15)
+	voice._pending[1] = {"expires": 3500, "pcm": clip}
+	voice._handle_recognition({"kind": "transcript", "utterance": 1, "text": ""}, 1000)
+	voice._handle_recognition({"kind": "transcript", "utterance": 2, "text": ""}, 1100)
+	_check(voice.dispatched == [2, 3] and events.is_empty(), "Tusk relit un énoncé court après deux réponses vides")
+	voice._handle_recognition({"kind": "transcript", "utterance": 3, "text": "Busque."}, 1200)
+	_check(events == [[TUSK, "Tusk"]] and Incantations.identify("Busque.") < 0,
+		"La variante vérifiée de Tusk exige la relecture et émet le nom canonique")
+	voice._pending[4] = {"expires": 6500, "pcm": clip}
+	voice._serial = 4
+	voice._handle_recognition({"kind": "transcript", "utterance": 4, "text": "Tusk en groupe"}, 4000)
+	_check(voice.dispatched == [2, 3] and events.size() == 1, "Une phrase contenant Tusk ne lance aucune relecture")
+	voice._pending[5] = {"expires": 9500, "pcm": clip}
+	voice._serial = 5
+	for serial in range(5, 9):
+		voice._handle_recognition({"kind": "transcript", "utterance": serial, "text": ""}, 7000 + (serial - 5) * 100)
+	_check(voice.dispatched == [2, 3, 6, 7, 8] and voice._pending.is_empty() and events.size() == 1,
+		"Le nombre de relectures est borné et les réponses vides ne déclenchent jamais Tusk")
+	voice._worker_port = 0
 	voice.free()
 
 func _check_manual_release() -> void:

@@ -56,12 +56,31 @@ func _test_commandes() -> void:
 		var command := Wire.read_input(client.packet, 0)
 		if not command.is_empty() and command.data.move == input.move and command.ticks.serial == tick:
 			after.append(FLIGHT_MS)
-	_expect(after.size() == 60 and Wire.INPUT_SIZE == 33, "chaque départ et arrêt part au pas courant, sur 33 octets")
+	_expect(after.size() == 60 and Wire.INPUT_SIZE == 25, "chaque départ et arrêt part au pas courant, sur 25 octets")
 	client.packet = PackedByteArray()
 	client.send_input(input)
 	_expect(client.packet.is_empty(), "une commande stable n’est pas renvoyée au premier pas")
 	client.send_input(input)
 	_expect(client.packet.size() == Wire.INPUT_SIZE, "une commande stable est répétée au second pas")
+	# Le premier datagramme est perdu. Les angles du relâchement sont
+	# ceux de la caméra courante, le tir doit conserver ceux du clic.
+	input.punch=true
+	input.yaw=-.48
+	input.pitch=.28
+	client.send_input(input)
+	var front:int=client.serial
+	input.punch=false
+	input.yaw=1.42
+	input.pitch=-.22
+	client.send_input(input)
+	var retry=Wire.read_input(client.packet,0)
+	_expect(retry.ticks.punch==front and retry.ticks.punch_angles.distance_to(Vector2(-.48,.28))<.0002 and absf(retry.data.yaw-1.42)<.0002, "visée de l'appui conservée après perte du premier paquet")
+	var invalid:PackedByteArray=client.packet.duplicate()
+	invalid[19]=Wire.RETRY_TICKS+1
+	_expect(Wire.read_input(invalid,0).is_empty(),"refus d'un front périmé")
+	invalid=client.packet.duplicate()
+	invalid.encode_s16(23,16385)
+	_expect(Wire.read_input(invalid,0).is_empty(),"refus d'une inclinaison de tir hors bornes")
 	print("Commande de mouvement, trajet simulé (médiane / maximum) v8 %.1f / %.1f ms, v9 %.1f / %.1f ms" % [
 		_percentile(before, 0.5), before.max(), _percentile(after, 0.5), after.max()])
 	client.tunnel.free()

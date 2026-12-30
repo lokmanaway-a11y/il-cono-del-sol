@@ -72,6 +72,8 @@ func _selection_and_wall() -> void:
 	_check(_voice().peer == 3 and _voice().panner.pan < -0.9 and _playing() == 1,
 		"Un danseur suffisamment plus proche prend la priorité et l’ancienne piste s’arrête")
 	var wall := _wall()
+	# Jolt enregistre le nouvel obstacle au pas physique suivant.
+	await physics_frame
 	await _ticks(0.32)
 	_check(absf(_voice().gain - 0.79 * 0.34) < 0.04 and _voice().filter.cutoff_hz < 1600.0,
 		"Un mur applique le gain de 0,34 et ramène la coupure près de 1 450 Hz")
@@ -119,9 +121,13 @@ func _clock_and_fades() -> void:
 		"La boucle reprend naturellement au début à sa période musicale")
 	dancers[1] = _record(7, 4, Emotes.DANCES[7].duration - 0.29)
 	await _ticks(0.09)
-	var level: float = _voice().level
-	await _ticks(0.11)
-	_check(_voice().level < level * 0.75, "Une piste non bouclée baisse progressivement dans ses 170 dernières millisecondes")
+	# Comparer trois positions du même extrait. L'ordonnanceur peut sauter
+	# la fenêtre du fondu si on se contente d'attendre 110 ms.
+	var full:float = _voice().gain
+	for fraction in [.9,.5,.1]:
+		dancers[1].start = _now() - Emotes.DANCES[7].duration + .170*fraction
+		audio.update(arena, dancers, 0.)
+		_check(absf(_voice().level-full*fraction)<.02, "Fondu de 170 ms, fraction attendue %.1f" % fraction)
 	await _ticks(0.23)
 	_check(not audio.is_audible() and _playing() == 0, "Une fin naturelle ne redémarre jamais d’elle-même")
 	dancers[1] = _record(8, 5, 0.2)
@@ -139,10 +145,13 @@ func _now() -> float:
 	return Time.get_ticks_msec() * 0.001
 
 func _ticks(seconds: float) -> void:
-	var until := _now() + seconds
-	while _now() < until:
+	var previous := _now()
+	var until := previous + seconds
+	while previous < until:
 		await physics_frame
-		audio.update(arena, dancers, 1.0 / 60.0)
+		var now := _now()
+		audio.update(arena, dancers, now-previous)
+		previous=now
 
 func _voice() -> Dictionary:
 	return audio._voices[audio._foreground]

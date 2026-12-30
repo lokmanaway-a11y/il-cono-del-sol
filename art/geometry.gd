@@ -1,12 +1,10 @@
 extends RefCounted
 # Les primitives d'un décor ou d'un membre partagent un seul maillage.
 var st = SurfaceTool.new()
-var unit = BoxMesh.new()
-var boxdata
+static var boxdata = BoxMesh.new().get_mesh_arrays()
 var smooth_skin := false
 func _init():
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	boxdata = unit.get_mesh_arrays()
 
 func box(p:Vector3,s:Vector3,c,rot:=Basis.IDENTITY):
 	var col = Color(c) if c is String else c

@@ -56,6 +56,11 @@ func appear(world, origin: Vector3, caster: Vector3, caster_id: int, duration: f
 	_orbit_angle = atan2(origin.x-caster.x, origin.z-caster.z)
 	_orbit_direction = 1. if abs(caster_id)%2 else -1.
 	_life = clampf(duration, .1, LIFE)
+	_build_visual()
+	world.fx.cue(origin,"rika_eveil",-6.,1.)
+	world.fx.burst(origin+Vector3.UP*.43,LAVENDER,22,1.9,true)
+
+func _build_visual() -> void:
 	_model = Model.new()
 	add_child(_model)
 	for i in 2:
@@ -77,9 +82,6 @@ func appear(world, origin: Vector3, caster: Vector3, caster_id: int, duration: f
 	_light.omni_range = 4.65
 	_light.light_energy = 0.
 	add_child(_light)
-	world.fx.cue(origin,"rika_eveil",-6.,1.)
-	world.fx.cue(origin,"phaser_up_2",-16.,.77)
-	world.fx.burst(origin+Vector3.UP*.43,LAVENDER,22,1.9,true)
 
 func contact(e, world) -> void:
 	_strike_age = 0.

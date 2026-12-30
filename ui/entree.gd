@@ -54,6 +54,7 @@ func start(previous,destination,game):
 	accent=Color(["ee372b","15b3b0","e28429","d4386a","ee372b","be813c"][game.cfg.skin])
 	subtitle=pass_data[1] if not fight else ("ENTRAÎNEMENT" if game.solo else "CHACUN POUR SOI")
 	if not light_motion:
+		rush.bus=&"Effets"
 		rush.stream=preload("res://art/audio/knife_slice.ogg") if fight else preload("res://art/audio/cloth_3.ogg")
 		rush.pitch_scale=.84 if fight else 1.18
 		rush.volume_db=-17.

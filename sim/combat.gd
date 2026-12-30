@@ -8,6 +8,7 @@ const WALL_PUNCH_CHARGE := 0.75
 var sim: Node3D
 var zones: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
+var tusk_serial := 0
 var kunai_anchors: Dictionary = {}
 var barrages: Dictionary = {}
 var rika: Dictionary = {}
@@ -99,9 +100,19 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 			"age": 0.0, "start": sim.clock, "contacts": {}})
 		sim.emit_effect("cast", player.id, 0, spell, center, center, Spells.CELESTIAL_TIME)
 		return
+	if spell == Spells.TUSK:
+		player.cd[spell] = cooldown
+		player.equip_tusk()
+		sim.emit_effect("cast", player.id, player.id, spell, origin, origin, Spells.TUSK_TIME)
+		return
+	if spell == Spells.RASENGAN:
+		player.cd[spell] = cooldown
+		player.equip_rasengan()
+		sim.emit_effect("cast", player.id, player.id, spell, origin, origin, Spells.RASENGAN_TIME)
+		return
 	if Spells.SPEED[spell] > 0.0:
 		player.cd[spell] = cooldown
-		_launch(player, spell)
+		_launch(player, spell, player.aim())
 		return
 	var result: Dictionary
 	match spell:
@@ -128,43 +139,75 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	_emit_result("cast", player, spell, origin, result)
 
 func punch(player: Fighter, strength: float) -> void:
+	_punch(player, strength, player.aim(), -1)
+
+func _punch(player: Fighter, strength: float, aim: Vector3, spell: int) -> void:
 	if player.barrage_locked or player.astre_locked:
 		return
+	var rasengan := spell == Spells.RASENGAN
 	player.spawn_guard = 0.0
 	var range_m := lerpf(Spells.PUNCH_MIN_RANGE, Spells.PUNCH_MAX_RANGE, strength)
 	var origin := player.eye()
-	var selected := _trace(player, origin, origin + player.aim() * range_m)
+	var selected := _trace(player, origin, origin + aim * range_m)
 	if not selected.has("body") and not selected.has("clone"):
-		selected = _punch_target(player, selected, range_m)
+		selected = _punch_target(player, selected, range_m, aim)
 	var target: Node3D = selected.get("body")
 	var point: Vector3 = selected.at
 	var id := 0
-	if _dispel_clone(selected, player, -1):
+	if _dispel_clone(selected, player, spell):
 		id = selected.clone.id
 	elif target is Fighter:
 		id = target.id
-		var damage := lerpf(Spells.PUNCH_MIN_DAMAGE, Spells.PUNCH_MAX_DAMAGE, strength)
-		if sim.damage(target, damage, player.id, -1, "Coup de poing"):
+		var damage := Spells.RASENGAN_DAMAGE if rasengan else lerpf(Spells.PUNCH_MIN_DAMAGE, Spells.PUNCH_MAX_DAMAGE, strength)
+		if sim.damage(target, damage, player.id, spell, "Coup de poing"):
 			var direction: Vector3 = (target.center() - player.center()).normalized()
-			var power := lerpf(0.55, 12.5, strength * strength)
-			var impulse: Vector3 = (direction + target.up_direction * strength * 0.28).normalized() * power
-			sim.push(target, impulse, player.id, -1, strength >= 0.60)
-	elif target is Prop:
+			if rasengan:
+				var away := direction.slide(target.up_direction).normalized()
+				var impulse: Vector3 = (away + target.up_direction * 0.36).normalized() * Spells.RASENGAN_PUSH
+				sim.repel(target, impulse, player.id, spell)
+			else:
+				var power := lerpf(0.55, 12.5, strength * strength)
+				var impulse: Vector3 = (direction + target.up_direction * strength * 0.28).normalized() * power
+				sim.push(target, impulse, player.id, spell, strength >= 0.60)
+	elif target is Prop and not rasengan:
 		var power := lerpf(4.1, 15.1, strength)
-		target.apply_push(player.aim() * power + Vector3.UP * power * 0.24, player.id, -1)
-		target.apply_torque_impulse(Vector3.UP.cross(player.aim()) * power * 0.14)
-	elif strength >= WALL_PUNCH_CHARGE:
-		_break_wall_hit(selected, player.aim())
-	sim.emit_effect("punch", player.id, id, -1, origin, point, strength)
+		target.apply_push(aim * power + Vector3.UP * power * 0.24, player.id, spell)
+		target.apply_torque_impulse(Vector3.UP.cross(aim) * power * 0.14)
+	elif strength >= WALL_PUNCH_CHARGE and not rasengan:
+		_break_wall_hit(selected, aim)
+	sim.emit_effect("punch", player.id, id, spell, origin, point, strength)
 
-func _launch(player: Fighter, spell: int) -> void:
+func fire_tusk(player: Fighter, angles: Vector2) -> void:
+	if player.tusk <= 0 or player.tusk_delay > 0.00001 or not _can_use_armed_primary(player):
+		return
+	player.spawn_guard = 0.0
+	player.tusk -= 1
+	player.tusk_delay = Spells.TUSK_INTERVAL
+	if player.tusk == 0:
+		player.clear_tusk()
+	tusk_serial += 1
+	_launch(player, Spells.TUSK, Fighter.aim_direction(angles), tusk_serial)
+
+func strike_rasengan(player: Fighter, angles: Vector2) -> void:
+	if player.rasengan <= 0.0 or not _can_use_armed_primary(player):
+		return
+	player.rasengan = 0.0
+	player.punch_delay = Fighter.PUNCH_MAX_DELAY
+	_punch(player, 1.0, Fighter.aim_direction(angles), Spells.RASENGAN)
+
+func _can_use_armed_primary(player: Fighter) -> bool:
+	return player.primary_pressed and player.stun <= 0.0 and player.silence <= 0.0 and player.pin <= 0.0 \
+		and not player.gravity_pending and not player.barrage_locked and not player.astre_locked \
+		and player.rewind <= 0.0 and player.mantle <= 0.0
+
+func _launch(player: Fighter, spell: int, direction: Vector3, serial := 0) -> void:
 	var origin := player.eye()
-	var direction := player.aim()
 	var reach: float = Spells.RANGE[spell]
 	var speed: float = Spells.SPEED[spell]
 	projectiles.append({"source": player.id, "spell": spell, "origin": origin, "point": origin,
-		"direction": direction, "remaining": reach, "speed": speed})
-	sim.emit_effect("shot", player.id, 0, spell, origin, origin + direction * reach, speed)
+		"direction": direction, "remaining": reach, "speed": speed, "serial": serial})
+	sim.emit_effect("shot", player.id, 0, spell, origin, origin + direction * reach, speed,
+		"%d|" % serial if serial > 0 else "")
 
 func advance_projectiles(dt: float) -> void:
 	for index in range(projectiles.size() - 1, -1, -1):
@@ -172,12 +215,13 @@ func advance_projectiles(dt: float) -> void:
 		var player: Fighter = sim.players.get(shot.source)
 		var travel := minf(shot.remaining, shot.speed * dt)
 		var end: Vector3 = shot.point + shot.direction * travel
-		var selected := _trace_projectile(player, shot.point, end, true, Spells.PROJECTILE_RADIUS.get(shot.spell, 0.0))
+		var radius: float = Spells.TUSK_RADIUS if shot.spell == Spells.TUSK else Spells.PROJECTILE_RADIUS.get(shot.spell, 0.0)
+		var selected := _trace_projectile(player, shot.point, end, true, radius)
 		shot.remaining -= travel
 		if shot.remaining <= 0.0 or selected.has("body") or selected.has("clone") or selected.has("blocked"):
 			projectiles.remove_at(index)
 			var result := _resolve_target(player, shot.spell, selected)
-			_emit_result("impact", player, shot.spell, shot.origin, result)
+			_emit_result("impact", player, shot.spell, shot.origin, result, shot.serial)
 		else:
 			shot.point = end
 	_advance_kunai(dt)
@@ -290,13 +334,14 @@ func _kunai_destination(player: Fighter, kunai: Dictionary) -> Vector3:
 			return feet
 	return Vector3.INF
 
-func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, result: Dictionary) -> void:
+func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, result: Dictionary, serial := 0) -> void:
+	var prefix := "%d|" % serial if serial > 0 else ""
 	var miss: String = result.get("miss", "")
 	if not miss.is_empty():
-		sim.emit_effect("miss", player.id, 0, spell, origin, result.b, 0.0, miss)
+		sim.emit_effect("miss", player.id, 0, spell, origin, result.b, 0.0, prefix + miss)
 		return
 	sim.emit_effect(kind, player.id, result.get("target", 0), spell, result.get("a", origin),
-		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
+		result.get("b", origin), result.get("value", 0.0), prefix + result.get("msg", ""))
 
 func tick(dt: float) -> void:
 	_tick_barrages()
@@ -507,7 +552,7 @@ func _targeted(player: Fighter, spell: int, alt: bool) -> Dictionary:
 	if spell == 7 and alt:
 		return _anchor(player, player)
 	var origin := player.eye()
-	var selected := _trace(player, origin, origin + player.aim() * float(Spells.RANGE[spell]))
+	var selected := _aim_fighter(player, spell, Spells.RAY_MARGIN, true)
 	if spell == 7 and not selected.has("body") and not selected.has("clone"):
 		return _anchor(player, player)
 	if spell == 0 and not selected.has("body") and not selected.has("clone") \
@@ -564,6 +609,10 @@ func _resolve_target(player: Fighter, spell: int, selected: Dictionary) -> Dicti
 			result = _anchor(source, target)
 		8:
 			result = _silence(target)
+		Spells.TUSK:
+			if target is Fighter:
+				sim.damage(target, Spells.TUSK_DAMAGE, source.id, spell, "Tusk")
+				result = {"target": target.id}
 	if result.has("error"):
 		return {"b": selected.at, "miss": result.error}
 	if spell != 0:
@@ -906,17 +955,20 @@ func _cast_ultimate(player: Fighter, spell: int) -> void:
 		"radius": radius, "pulse": 0, "records": {}})
 	sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, radius)
 
-func _aim_fighter(player: Fighter, spell: int, margin: float) -> Dictionary:
+func _aim_fighter(player: Fighter, spell: int, margin: float, precise: bool = false) -> Dictionary:
 	var origin := player.eye()
 	var direction := player.aim()
 	var end := origin + direction * float(Spells.RANGE[spell])
 	var aimed := _trace(player, origin, end)
+	# Un objet ou un leurre sur la ligne de tir garde toujours la priorité.
+	if precise and (aimed.has("body") or aimed.has("clone")):
+		return aimed
 	if aimed.get("body") is Fighter:
 		return {"at": aimed.body.center(), "body": aimed.body}
 	var limit: Vector3 = aimed.at
 	var depth := origin.distance_to(limit)
 	var selected := aimed
-	if aimed.has("blocked"):
+	if aimed.has("blocked") and not precise:
 		selected.at = limit - direction * minf(depth, 0.04)
 	for target: Fighter in sim.players.values():
 		if target == player or not sim.alive(target) or sim.allies(player.id, target.id):
@@ -1267,9 +1319,8 @@ func _capsule_intersection(origin: Vector3, end: Vector3, center: Vector3, heigh
 			nearest = cap[0]
 	return nearest
 
-func _punch_target(player: Fighter, selected: Dictionary, reach: float) -> Dictionary:
+func _punch_target(player: Fighter, selected: Dictionary, reach: float, forward: Vector3) -> Dictionary:
 	var origin := player.eye() - player.up_direction * 0.30
-	var forward := player.aim()
 	var closest := minf(reach, player.eye().distance_to(selected.at))
 	for target: Fighter in sim.players.values():
 		if target == player or not sim.alive(target) or sim.allies(player.id, target.id):

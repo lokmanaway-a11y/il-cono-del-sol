@@ -20,9 +20,11 @@ var traces=preload("res://art/traces.gd").new()
 var city=City.new()
 var actors={}
 var boxes=[]
+var contact_shadows=preload("res://world/appuis.gd").new()
 var hands=[]
 var hand_glows=[]
 var punch_arms={}
+var streaks={}
 var game
 var wave=0.
 var kick=0.
@@ -47,11 +49,12 @@ var crosshair=Vector2(720,405)
 
 var spare_actors: Array = []
 var staging:SubViewport
+var samples:Node3D
 var preview_gate:Node3D
 var preview_sphere:Node3D
 
-# Le menu et la partie partagent les mêmes instances. Une seule image
-# hors écran résout les matériaux du monde avant de capturer la souris.
+# Le menu et la partie partagent les mêmes instances. Le rendu
+# hors écran prépare les matériaux du monde avant de capturer la souris.
 func prepare(controller,background:bool):
 	game=controller
 	cam_probe.shape=SphereShape3D.new()
@@ -59,6 +62,7 @@ func prepare(controller,background:bool):
 	cam_probe.collision_mask=1
 	cam_probe.margin=.045
 	add_child(city)
+	add_child(contact_shadows)
 	add_child(fx)
 	add_child(traces)
 	city.shutters.shatter.connect(func(point):
@@ -104,6 +108,7 @@ func prepare(controller,background:bool):
 	for surface in bank.props:
 		var model=MeshInstance3D.new()
 		model.mesh=surface
+		model.material_override=City.Materials.surface(mini(4,models.size()+1))
 		model.hide()
 		add_child(model)
 		models.append(model)
@@ -129,6 +134,15 @@ func reserve_actor(skin:int):
 
 func warm_draw():
 	if DisplayServer.get_name()=="headless" or not RenderingServer.render_loop_enabled:return
+	# Même cible que le combat pour les variantes de profondeur et de copie
+	# de l'écran. Le fond opaque du menu (calque 5) recouvre ces dessins.
+	quality(game.cfg.shadow)
+	contact_shadows.update({}, {}, boxes)
+	camera.reparent(self,false)
+	camera.make_current()
+	samples=preload("res://world/preparation_effets.gd").new()
+	add_child(samples)
+	samples.build(self)
 	preview_gate=Portal.new()
 	add_child(preview_gate)
 	preview_gate.open(Vector3(0,0,6.2),spare_actors[0])
@@ -137,9 +151,21 @@ func warm_draw():
 	# appeler le chemin des événements (aucun son ou dégât dans le menu).
 	preview_sphere=FX.Sphere.new()
 	add_child(preview_sphere)
-	preview_sphere.open(Vector3(0,2.4,1.),6.5,1.)
+	preview_sphere.open(Vector3(2.6,2.0,4.),6.5,1.)
+	preview_sphere.scale=Vector3.ONE*.38
 	preview_sphere.pose(.42)
-	staging.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+
+func warm_light():
+	if samples:
+		samples.illuminate()
+
+
+func finish_draw():
+	if samples:
+		samples.free()
+		samples=null
+		camera.reparent(staging,false)
 
 var eclipse
 func reset_round():
@@ -168,6 +194,7 @@ func reset_round():
 	boom=4.2
 
 func activate():
+	finish_draw()
 	if staging:
 		staging.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		camera.reparent(self,false)
@@ -187,6 +214,11 @@ func activate():
 		add_child(eclipse)
 	if FX.S.RIKA in game.kit:_build_rika_hands()
 	quality(game.cfg.shadow)
+	if FX.S.TUSK in game.kit:
+		for a in spare_actors:
+			if a.skin==game.cfg.skin:
+				a.tusk_pose.prepare_view(a,hands[0])
+				break
 
 func _borrow_actor(skin:int):
 	for a in spare_actors:
@@ -291,10 +323,10 @@ func expire_punches():
 	while !punches_in_flight.is_empty() and Time.get_ticks_msec()-punches_in_flight.front()>1500:
 		punches_in_flight.pop_front()
 
-func wind_punch(id:int,strength:float):
+func wind_punch(id:int,strength:float,rasengan:=false):
 	var side:int=punch_arms.get(id,1)
 	punch_arms[id]=1-side
-	if actors.has(id):actors[id].release_punch(side,strength)
+	if actors.has(id):actors[id].release_punch(side,strength,rasengan)
 	if id==game.mine:
 		hand_move=0.
 		kick=maxf(kick,.26+.32*strength)
@@ -306,7 +338,7 @@ func anticipate_punch(strength:float):
 
 func _rika_gesture(id:int, origin:Vector3):
 	if rika_gestures.has(id):return
-	rika_gestures[id]={"age":0.,"ring":null,"chimed":false}
+	rika_gestures[id]={"age":0.,"ring":null}
 	fx.cue(origin,"cloth_1",-13.,1.15)
 	if id==game.mine:
 		hand_move=0.
@@ -360,9 +392,6 @@ func _advance_rika(state,dt:float):
 			data.ring=RikaPose.make_ring()
 			actor.add_child(data.ring)
 		RikaPose.actor_pose(actor,data.ring,data.age)
-		if not data.chimed and data.age>=RikaPose.CLICK:
-			data.chimed=true
-			fx.cue(data.ring.global_position,"rika_bague",-7.,1.)
 
 func palm_contact(point:Vector3):
 	ink.strike(FX.S.PALM,point)
@@ -385,7 +414,7 @@ func effect(e):
 	if e.kind=="deny":
 		if anticipated:fx.stop_shot(Vector2i(e.id,e.spell))
 		return
-	if e.spell>=0 and e.kind in ["cast","shot"] and e.msg not in ["Réapparition","Ricochet"]:
+	if e.spell>=0 and e.spell!=FX.S.RASENGAN and e.kind in ["cast","shot"] and e.msg not in ["Réapparition","Ricochet"]:
 		traces.technique(e.spell,e.a,e.b,Color(FX.P.COLORS[e.spell]),e.id==game.mine)
 	if e.kind=="hit" and e.value>0:
 		var punch=e.msg=="Coup de poing"
@@ -418,6 +447,19 @@ func effect(e):
 			barrages[e.id].age=1.44
 			barrages[e.id].out=true
 		return
+	if e.spell==FX.S.TUSK and e.kind in ["cast","shot","impact","miss"]:
+		var muzzle:=Vector3.INF
+		if e.kind=="shot" and actors.has(e.id):
+			var remaining:int=game.state.get("players",{}).get(e.id,{}).get("tusk",0)
+			if e.id==game.mine and not game.cfg.third:muzzle=actors[e.id].tusk_fps_muzzle(hands[0],remaining)
+			else:muzzle=actors[e.id].tusk_muzzle(remaining)
+			if e.id==game.mine:
+				kick=maxf(kick,.12)
+		fx.tusk_event(e,muzzle)
+		return
+	if e.spell==FX.S.RASENGAN and e.kind=="cast":
+		fx.effect(e)
+		return
 	if e.spell==13:fx.distortion=clampf(game.cfg.shake/.68,0.,1.)
 	if not (anticipated and e.kind=="shot"):fx.effect(e)
 	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15,FX.S.CELESTIAL]:city.wind.disturb(e.b,2.7)
@@ -444,7 +486,8 @@ func effect(e):
 		fx.cue(caster.position+Vector3.UP*1.5,"cloth_1" if caster.sideways else "cloth_3",-12.)
 	if e.kind=="punch":
 		expire_punches()
-		if e.id==game.mine and not punches_in_flight.is_empty():
+		if e.spell==FX.S.RASENGAN:wind_punch(e.id,e.value,true)
+		elif e.id==game.mine and not punches_in_flight.is_empty():
 			punches_in_flight.pop_front()
 		else:wind_punch(e.id,e.value)
 		return
@@ -481,7 +524,7 @@ func avatar(key,id,p,dt):
 		actor.next_fist=punch_arms.get(id,1)
 		if game.remaining<=game.duration():
 			game.dances.pose(actor,id)
-			actor.pose(p,dt)
+			actor.pose(p,dt,rika_gestures.has(id) and rika_gestures[id].age<RikaPose.END)
 			movement_audio(key,p,dt)
 			if foley.has(key):traces.fist(actor,foley[key])
 		if id>0 and id!=game.mine:game.voice.locate(id,actor.position+Vector3.UP*1.35)
@@ -539,6 +582,7 @@ func render(state,dt,fraction:float=Engine.get_physics_interpolation_fraction())
 	if !state.players.has(game.mine):return
 	if eclipse:eclipse.display(game.survival,game.remaining)
 	traces.advance(dt)
+	fx.advance_spirals(state.players,dt)
 	var existing={}
 	for id in state.players:
 		avatar(id,id,state.players[id],dt)
@@ -561,6 +605,9 @@ func render(state,dt,fraction:float=Engine.get_physics_interpolation_fraction())
 			actors[k].queue_free()
 			actors.erase(k)
 			foley.erase(k)
+			if streaks.has(k):
+				streaks[k].queue_free()
+				streaks.erase(k)
 	var prop_blend:=1.-exp(-24.*dt)
 	for i in state.props.size():
 		var data=state.props[i]
@@ -573,6 +620,7 @@ func render(state,dt,fraction:float=Engine.get_physics_interpolation_fraction())
 		var orientation:=Quaternion.from_euler(data.rot)
 		if first_props or absf(b.quaternion.dot(orientation))<.9999999:
 			b.quaternion=b.quaternion.slerp(orientation,f)
+	contact_shadows.update(state.players,actors,boxes)
 	first_props=false
 	var p=state.players[game.mine]
 	var speed=Vector2(p.vel.x,p.vel.z).length()
@@ -617,10 +665,20 @@ func render(state,dt,fraction:float=Engine.get_physics_interpolation_fraction())
 	camera.fov=lerpf(camera.fov,lens,minf(1.,dt*12.))
 	traces.draw_marks(camera.position)
 	pose_hands(p,run,third)
+	for id in state.players:
+		var actor=actors[id]
+		if actor.punch_time<=0.:
+			if streaks.has(id):streaks[id].hide()
+			continue
+		if not streaks.has(id):
+			streaks[id]=preload("res://art/file_direct.gd").new()
+			add_child(streaks[id])
+		var fps=id==game.mine and not third
+		streaks[id].follow(actor,camera,hands[actor.punch_fist] if fps else null)
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
 	var me=actors[game.mine]
 	var ring_pose=rika_gestures.has(game.mine) and rika_gestures[game.mine].age<RikaPose.END
-	var blade=not game.dances.local_active() and me.punch_time<=0. and me.ultimate_time<0. and not ring_pose and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.duration()
+	var blade=not me.rasengan_active() and not me.tusk_active() and not game.dances.local_active() and me.punch_time<=0. and me.ultimate_time<0. and not ring_pose and p.charge<=0. and not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0 and game.remaining<=game.duration()
 	actors[game.mine].show_kunai(blade and third)
 	Actor.show_kunai_fps(hands[1],blade and not third)
 	if eclipse and p.respawn>0. and actors.has(game.survival.watching):
@@ -666,8 +724,10 @@ func pose_hands(p,run,third):
 			-.511-reach*.25+.031*loaded-.082*guard)
 		m.rotation=Vector3(.24+reach*.18-.36*loaded,side*(.24+.19*guard),-side*(.28+.61*loaded-.12*guard))
 		if not third:me.ultimate_hands(m,i)
+		me.tusk_hands(m,i,m.visible and not barrages.has(game.mine))
+		me.rasengan_hands(m,i,m.visible and not barrages.has(game.mine))
 		hand_glows[i].show_charge(charge_light if m.visible and i==active else 0.,
-			burst if m.visible and i==me.punch_fist else 0.,elapsed)
+			burst if m.visible and not me.rasengan_active() and i==me.punch_fist else 0.,elapsed)
 	if ring_pose:
 		if not rika_hands:_build_rika_hands()
 		rika_hands.first_person(rika_gestures[game.mine].age)
@@ -676,9 +736,12 @@ func pose_hands(p,run,third):
 
 # Réticule fixe. On converge des yeux vers le point sous le pixel central
 # seulement au lancement. Le rayon du combattant reste bloqué par les murs.
-func shot_direction(state):
+func shot_direction(state,lowering:=false):
 	var p=state.players[game.mine]
-	var eye=p.pos+Vector3.UP*(.92 if p.crouch else 1.62)*(-1 if p.inv>0 else 1)
+	var eye=p.pos+Vector3.UP*(.92 if p.crouch or lowering else 1.62)*(-1 if p.inv>0 else 1)
+	# Le personnage avance pendant le pas du tir. Conserver le point affiché
+	# sous le réticule lorsque la sortie du sort se déplace avec lui.
+	eye+=p.vel.limit_length(15.)/Engine.physics_ticks_per_second
 	var basis_aim=Basis.from_euler(Vector3(game.aim.y,game.aim.x,0.))
 	var dir=-basis_aim.z
 	if first:return dir
@@ -687,7 +750,7 @@ func shot_direction(state):
 	return (target-eye).normalized()
 
 func line_of_sight(from,dir,state):
-	var end=from+dir*32.
+	var end=from+dir*54.
 	var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from,end,1))
 	if !hit.is_empty():end=hit.position
 	for id in state.players:
@@ -697,7 +760,9 @@ func line_of_sight(from,dir,state):
 		if other.respawn>0:continue
 		var vertical=Vector3.UP*(-1. if other.inv>0 else 1.)
 		var points=Geometry3D.get_closest_points_between_segments(from,end,other.pos+vertical*.34,other.pos+vertical*(.74 if other.crouch else 1.44))
-		if points[0].distance_to(points[1])<=.34:end=points[0]
+		# Projeter la profondeur au centre de la visée, sans diriger la
+		# caméra vers le joueur. Le serveur vérifie encore murs et portée.
+		if points[0].distance_to(points[1])<=.34+FX.S.RAY_MARGIN:end=points[0]
 	for i in boxes.size():
 		var b=boxes[i]
 		var inv=b.transform.affine_inverse()

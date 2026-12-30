@@ -27,7 +27,6 @@ func check_actor(skin: int, state: Dictionary):
 	settle(actor, state)
 	check(actor.punch_glow == null, "Poings au repos : %d" % skin)
 	var idle_body: Basis = actor.body.basis
-	var idle_hand := glove(actor, 1)
 	state.charge = .26
 	settle(actor, state)
 	check(actor.punch_glow.visible and not actor.punch_glow.corona.visible, "Arc de début de charge : %d" % skin)
@@ -35,14 +34,18 @@ func check_actor(skin: int, state: Dictionary):
 	state.charge = 1.
 	settle(actor, state)
 	var charged := glove(actor, 1)
-	check(charged.y > idle_hand.y + .15 and charged.z > .23, "Poing armé derrière l’épaule : %d" % skin)
-	check(glove(actor, 0).z < -.19 and not actor.body.basis.is_equal_approx(idle_body), "Garde et torsion du buste : %d" % skin)
+	var head: Vector3 = actor.limbs[1].position
+	check(charged.distance_to(head)>.255 and charged.distance_to(head)<.46 and absf(charged.x-head.x)>.153,
+		"Poing chargé dégagé du visage : %d" % skin)
+	check(glove(actor, 0).distance_to(head)>.255 and not actor.body.basis.is_equal_approx(idle_body), "Main libre dégagée et prise d’appui : %d" % skin)
 	check(actor.punch_glow.position.is_equal_approx(charged) and actor.punch_glow.corona.visible, "Couronne attachée au poing : %d" % skin)
 	check(actor.punch_glow.arcs.scale.x > partial_scale, "Intensification à pleine charge : %d" % skin)
 	actor.release_punch(1, 1.)
 	for i in 6:
 		actor.pose(state, STEP)
-	check(glove(actor, 1).z < charged.z - .53 and actor.punch_glow.position.is_equal_approx(glove(actor, 1)), "Relâchement du poing armé : %d" % skin)
+	var contact_hand := glove(actor,1)
+	check(contact_hand.z < charged.z-.53 and contact_hand.distance_to(actor.limbs[3].position)>.53 \
+		and actor.punch_glow.position.is_equal_approx(contact_hand),"Allonge du direct au relâchement : %d" % skin)
 	settle(actor, state)
 	check(actor.windup == 0. and not actor.punch_glow.visible, "Ancienne charge ignorée après relâchement : %d" % skin)
 	state.charge = 0.

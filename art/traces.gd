@@ -229,8 +229,18 @@ func impact(point:Vector3,dir:Vector3,col:Color,heavy:bool):
 func fist(actor,book:Dictionary):
 	if actor.punch_time<=0.:
 		book.erase("glove")
+		book.erase("fist_reach")
 		return
 	var edge=actor.elbows[actor.punch_fist].to_global(Vector3(0.,-.28,-.028))
-	if book.has("glove") and actor.punch_extension()>.1:
-		_stroke(book.glove,edge,Color("ff843d"),.035+.045*actor.punch_strength,.086)
+	var reach:float=actor.punch_extension()
+	if book.has("glove") and reach>.10 and reach>book.get("fist_reach",0.):
+		# Trois accents qui filent avec le poignet, uniquement à l’aller.
+		var speed:Vector3=edge-book.glove
+		var strength:float=actor.punch_strength
+		var trail:Vector3=speed.limit_length(.42)*(.77+strength*.5)
+		_stroke(book.glove-trail,edge,Color("ff763f"),.041+.043*strength,.082)
+		for side in [-1,1]:
+			var offset:Vector3=Vector3.UP*side*.084
+			_stroke(book.glove-trail*(1.45 if side>0 else .7)+offset,edge+offset*.72,Color("fff0c8"),.012+.009*strength,.068)
 	book.glove=edge
+	book.fist_reach=reach

@@ -421,6 +421,7 @@ func send_input(data: Dictionary) -> void:
 				_send_ticks.spell = -1
 	if input.punch and not _punch_down:
 		_send_ticks.punch = _send_ticks.serial
+		_send_ticks.punch_angles = Vector2(input.yaw, input.pitch)
 	elif _send_ticks.serial - int(_send_ticks.punch) >= Wire.RETRY_TICKS:
 		_send_ticks.punch = 0
 	_punch_down = input.punch
@@ -458,6 +459,7 @@ func take_inputs() -> Dictionary:
 				consumed.punch = not saved.punch_held
 				if consumed.punch:
 					saved.punch_taken = saved.ticks.punch
+					consumed.punch_angles = saved.punch_angles
 			result[id] = consumed
 		saved.punch_held = result[id].punch
 		latest.jump = false
@@ -1149,7 +1151,9 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 	var previous: Dictionary = saved.data
 	var accepted_ticks := previous_ticks.duplicate()
 	accepted_ticks.serial = ticks.serial
-	accepted_ticks.punch = maxi(ticks.punch, previous_ticks.punch)
+	if ticks.punch > previous_ticks.punch:
+		accepted_ticks.punch = ticks.punch
+		saved.punch_angles = ticks.get("punch_angles", Vector2(data.yaw, data.pitch))
 	var next := data.duplicate()
 	for key: String in ["jump", "dash", "cast"]:
 		var fresh := int(ticks[key]) > int(previous_ticks[key])

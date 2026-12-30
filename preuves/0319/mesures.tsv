@@ -1,0 +1,271 @@
+Version	Essai	Passage	ID	Evenement_CPU_us	Image_1_us	Image_2_us	Sort
+avant	1	0	0	4371	1079304	115527	Effacement
+avant	1	0	1	6034	803608	146042	Paralysie
+avant	1	0	2	11458	590536	309650	Répulsion
+avant	1	0	3	6634	783467	206103	Permutation
+avant	1	0	4	5056	103336	146501	Retour
+avant	1	0	5	4668	208524	122105	Gravité
+avant	1	0	6	6073	157266	137248	Inversion
+avant	1	0	7	13719	190015	138750	Ancrage
+avant	1	0	8	5371	110999	130165	Silence
+avant	1	0	9	6419	102134	109470	Ricochet
+avant	1	0	10	4375	98183	92826	Duplication
+avant	1	0	11	7023	118402	172818	Compression
+avant	1	0	12	16359	114642	105294	Rupture spatiale
+avant	1	0	13	5188	1069018	134753	Sphère de l’espace infini
+avant	1	0	14	9138	174999	109744	Boucle temporelle
+avant	1	0	15	1349	170745	789564	Paume des mille mains
+avant	1	0	16	7964	578316	115238	Hiraishin
+avant	1	0	17	8166	121309	1212256	Barrage
+avant	1	0	18	7368	4972683	2114252	Rika aide-moi
+avant	1	0	19	4298	465193	394491	Répulsion céleste
+avant	1	0	20	11756	3866113	266243	Naissance de l’astre divin
+avant	1	0	21	3225	206587	242620	Tusk
+avant	1	1	0	2875	169820	145403	Effacement
+avant	1	1	1	8450	160243	407230	Paralysie
+avant	1	1	2	5906	936686	154033	Répulsion
+avant	1	1	3	7101	180482	249519	Permutation
+avant	1	1	4	8226	138969	222388	Retour
+avant	1	1	5	8194	239763	269729	Gravité
+avant	1	1	6	5435	486365	181972	Inversion
+avant	1	1	7	5532	197885	158832	Ancrage
+avant	1	1	8	4139	176151	171846	Silence
+avant	1	1	9	8287	170407	213138	Ricochet
+avant	1	1	10	9194	344067	110710	Duplication
+avant	1	1	11	5641	131566	92720	Compression
+avant	1	1	12	5331	86219	127093	Rupture spatiale
+avant	1	1	13	1531	116750	145166	Sphère de l’espace infini
+avant	1	1	14	7958	123195	125915	Boucle temporelle
+avant	1	1	15	958	105776	350448	Paume des mille mains
+avant	1	1	16	7949	402897	137714	Hiraishin
+avant	1	1	17	10744	136851	143844	Barrage
+avant	1	1	18	2918	140148	191978	Rika aide-moi
+avant	1	1	19	7253	173978	192948	Répulsion céleste
+avant	1	1	20	1501	121200	127298	Naissance de l’astre divin
+avant	1	1	21	3282	160754	193693	Tusk
+avant	2	0	0	6991	1408165	280481	Effacement
+avant	2	0	1	16081	813141	138275	Paralysie
+avant	2	0	2	18505	686978	476925	Répulsion
+avant	2	0	3	7597	666025	109963	Permutation
+avant	2	0	4	6792	199244	140079	Retour
+avant	2	0	5	4990	105679	279352	Gravité
+avant	2	0	6	8051	159788	108798	Inversion
+avant	2	0	7	5881	162744	126311	Ancrage
+avant	2	0	8	7778	135041	137440	Silence
+avant	2	0	9	7401	146718	112090	Ricochet
+avant	2	0	10	3731	113887	133360	Duplication
+avant	2	0	11	15740	152650	147190	Compression
+avant	2	0	12	12251	159107	115919	Rupture spatiale
+avant	2	0	13	2256	1165968	106580	Sphère de l’espace infini
+avant	2	0	14	5647	116011	98060	Boucle temporelle
+avant	2	0	15	2941	126724	756800	Paume des mille mains
+avant	2	0	16	5897	661275	136838	Hiraishin
+avant	2	0	17	4152	148573	762558	Barrage
+avant	2	0	18	4949	5264743	1553159	Rika aide-moi
+avant	2	0	19	7096	565284	318412	Répulsion céleste
+avant	2	0	20	11821	3145225	244430	Naissance de l’astre divin
+avant	2	0	21	7780	254562	285103	Tusk
+avant	2	1	0	4272	264786	252219	Effacement
+avant	2	1	1	9050	232918	396064	Paralysie
+avant	2	1	2	8497	675581	146040	Répulsion
+avant	2	1	3	5635	180042	185874	Permutation
+avant	2	1	4	4511	197216	201003	Retour
+avant	2	1	5	7120	222639	140904	Gravité
+avant	2	1	6	4155	655058	226619	Inversion
+avant	2	1	7	7144	219647	170964	Ancrage
+avant	2	1	8	4536	174501	137543	Silence
+avant	2	1	9	5446	133473	120849	Ricochet
+avant	2	1	10	5970	496280	385709	Duplication
+avant	2	1	11	5092	117902	140514	Compression
+avant	2	1	12	6678	175703	311123	Rupture spatiale
+avant	2	1	13	3593	176462	169900	Sphère de l’espace infini
+avant	2	1	14	5938	316080	146503	Boucle temporelle
+avant	2	1	15	1173	177285	510367	Paume des mille mains
+avant	2	1	16	2495	593634	269531	Hiraishin
+avant	2	1	17	3626	255927	430188	Barrage
+avant	2	1	18	13342	293061	221520	Rika aide-moi
+avant	2	1	19	12102	171201	135370	Répulsion céleste
+avant	2	1	20	1651	115191	150407	Naissance de l’astre divin
+avant	2	1	21	6215	260505	229135	Tusk
+avant	3	0	0	12090	1324689	315674	Effacement
+avant	3	0	1	10566	978498	127217	Paralysie
+avant	3	0	2	12892	744743	347223	Répulsion
+avant	3	0	3	5541	456902	152616	Permutation
+avant	3	0	4	4278	116871	284733	Retour
+avant	3	0	5	7249	294406	162595	Gravité
+avant	3	0	6	3465	238349	85327	Inversion
+avant	3	0	7	3775	89592	93376	Ancrage
+avant	3	0	8	7864	112532	120354	Silence
+avant	3	0	9	7661	150263	122786	Ricochet
+avant	3	0	10	10421	134453	175730	Duplication
+avant	3	0	11	6882	120444	201277	Compression
+avant	3	0	12	11663	172012	159659	Rupture spatiale
+avant	3	0	13	3963	1399505	143548	Sphère de l’espace infini
+avant	3	0	14	8533	293206	186122	Boucle temporelle
+avant	3	0	15	5168	216266	747743	Paume des mille mains
+avant	3	0	16	4069	761646	221527	Hiraishin
+avant	3	0	17	6088	167804	1191430	Barrage
+avant	3	0	18	4929	6043600	2068787	Rika aide-moi
+avant	3	0	19	22917	823422	528987	Répulsion céleste
+avant	3	0	20	15365	3862489	213763	Naissance de l’astre divin
+avant	3	0	21	4551	222098	245904	Tusk
+avant	3	1	0	4101	205355	159328	Effacement
+avant	3	1	1	11344	218272	475170	Paralysie
+avant	3	1	2	7435	778306	263969	Répulsion
+avant	3	1	3	14270	220034	177804	Permutation
+avant	3	1	4	4534	211788	169393	Retour
+avant	3	1	5	6127	186879	184699	Gravité
+avant	3	1	6	6819	577232	165240	Inversion
+avant	3	1	7	4863	169125	185275	Ancrage
+avant	3	1	8	4534	265608	153008	Silence
+avant	3	1	9	9892	168494	182026	Ricochet
+avant	3	1	10	4238	509533	240240	Duplication
+avant	3	1	11	5655	136297	208035	Compression
+avant	3	1	12	13298	203486	235179	Rupture spatiale
+avant	3	1	13	10961	201083	151048	Sphère de l’espace infini
+avant	3	1	14	7175	212918	166427	Boucle temporelle
+avant	3	1	15	3740	190849	608005	Paume des mille mains
+avant	3	1	16	2841	406713	170654	Hiraishin
+avant	3	1	17	11159	156861	133446	Barrage
+avant	3	1	18	5421	165876	234379	Rika aide-moi
+avant	3	1	19	8490	240955	242717	Répulsion céleste
+avant	3	1	20	1135	237713	204641	Naissance de l’astre divin
+avant	3	1	21	5062	219338	200495	Tusk
+après	1	0	0	4376	157292	114518	Effacement
+après	1	0	1	2871	108286	97491	Paralysie
+après	1	0	2	2636	131618	236474	Répulsion
+après	1	0	3	2867	151460	110035	Permutation
+après	1	0	4	2587	125913	167962	Retour
+après	1	0	5	2308	124034	141586	Gravité
+après	1	0	6	3993	167392	170910	Inversion
+après	1	0	7	3709	156491	112226	Ancrage
+après	1	0	8	3376	105044	124530	Silence
+après	1	0	9	5738	176392	176710	Ricochet
+après	1	0	10	3192	170431	159563	Duplication
+après	1	0	11	5375	128877	108220	Compression
+après	1	0	12	3393	127184	126312	Rupture spatiale
+après	1	0	13	1754	146689	194546	Sphère de l’espace infini
+après	1	0	14	4098	170808	210025	Boucle temporelle
+après	1	0	15	1486	120331	237379	Paume des mille mains
+après	1	0	16	3722	191109	166635	Hiraishin
+après	1	0	17	5373	342989	198765	Barrage
+après	1	0	18	7289	471211	839402	Rika aide-moi
+après	1	0	19	2748	131626	678783	Répulsion céleste
+après	1	0	20	1918	255313	216578	Naissance de l’astre divin
+après	1	0	21	4567	299110	187626	Tusk
+après	1	0	22	1031	223382	203029	Rasengan
+après	1	1	0	3533	76948	130871	Effacement
+après	1	1	1	2036	1403042	245452	Paralysie
+après	1	1	2	2961	181357	199084	Répulsion
+après	1	1	3	2907	182844	241269	Permutation
+après	1	1	4	2441	194908	161495	Retour
+après	1	1	5	2749	208107	173662	Gravité
+après	1	1	6	6324	208312	158072	Inversion
+après	1	1	7	5797	184480	347483	Ancrage
+après	1	1	8	2731	234647	183607	Silence
+après	1	1	9	4902	259761	142977	Ricochet
+après	1	1	10	3644	158511	187936	Duplication
+après	1	1	11	5381	146167	153726	Compression
+après	1	1	12	3054	134911	168644	Rupture spatiale
+après	1	1	13	1636	105748	104256	Sphère de l’espace infini
+après	1	1	14	4165	119971	142268	Boucle temporelle
+après	1	1	15	659	176353	190439	Paume des mille mains
+après	1	1	16	2850	185710	232720	Hiraishin
+après	1	1	17	6338	302794	206744	Barrage
+après	1	1	18	3621	194503	238359	Rika aide-moi
+après	1	1	19	1753	167382	194225	Répulsion céleste
+après	1	1	20	3454	201904	161909	Naissance de l’astre divin
+après	1	1	21	1842	183330	151817	Tusk
+après	1	1	22	1218	216007	197025	Rasengan
+après	2	0	0	10325	299946	294999	Effacement
+après	2	0	1	6506	329904	321771	Paralysie
+après	2	0	2	5700	152598	601579	Répulsion
+après	2	0	3	9904	241927	168876	Permutation
+après	2	0	4	3176	429716	336523	Retour
+après	2	0	5	2375	160656	192174	Gravité
+après	2	0	6	3660	149983	126357	Inversion
+après	2	0	7	2710	119376	127155	Ancrage
+après	2	0	8	2445	114881	142103	Silence
+après	2	0	9	4213	142641	76135	Ricochet
+après	2	0	10	2334	83649	148631	Duplication
+après	2	0	11	7998	156615	122428	Compression
+après	2	0	12	3396	96412	89801	Rupture spatiale
+après	2	0	13	1933	126506	114079	Sphère de l’espace infini
+après	2	0	14	5415	149578	133443	Boucle temporelle
+après	2	0	15	752	131309	221494	Paume des mille mains
+après	2	0	16	5675	209050	499312	Hiraishin
+après	2	0	17	15872	171434	167217	Barrage
+après	2	0	18	10155	700807	1393866	Rika aide-moi
+après	2	0	19	9455	314412	517482	Répulsion céleste
+après	2	0	20	1614	259249	215206	Naissance de l’astre divin
+après	2	0	21	8533	296065	301360	Tusk
+après	2	0	22	1392	304816	268618	Rasengan
+après	2	1	0	4512	182474	226505	Effacement
+après	2	1	1	4613	612889	166812	Paralysie
+après	2	1	2	3849	216346	159430	Répulsion
+après	2	1	3	2166	144309	204933	Permutation
+après	2	1	4	3069	172009	261204	Retour
+après	2	1	5	4661	210889	494129	Gravité
+après	2	1	6	27556	243928	180643	Inversion
+après	2	1	7	2451	118610	201595	Ancrage
+après	2	1	8	3424	136488	157209	Silence
+après	2	1	9	3140	207128	243928	Ricochet
+après	2	1	10	2121	133272	166475	Duplication
+après	2	1	11	5211	202071	123652	Compression
+après	2	1	12	2901	154967	151805	Rupture spatiale
+après	2	1	13	1954	167790	136472	Sphère de l’espace infini
+après	2	1	14	4304	193628	136422	Boucle temporelle
+après	2	1	15	820	149214	151697	Paume des mille mains
+après	2	1	16	3532	231961	154703	Hiraishin
+après	2	1	17	6617	259351	148545	Barrage
+après	2	1	18	2411	171114	210924	Rika aide-moi
+après	2	1	19	2863	133333	162365	Répulsion céleste
+après	2	1	20	2122	139475	252325	Naissance de l’astre divin
+après	2	1	21	2987	204824	262395	Tusk
+après	2	1	22	818	330825	153162	Rasengan
+après	3	0	0	12170	154777	138647	Effacement
+après	3	0	1	3750	175168	76223	Paralysie
+après	3	0	2	2474	98098	220609	Répulsion
+après	3	0	3	3114	106690	156081	Permutation
+après	3	0	4	2261	150797	115114	Retour
+après	3	0	5	2507	78237	115998	Gravité
+après	3	0	6	2678	99898	84198	Inversion
+après	3	0	7	2968	126151	118699	Ancrage
+après	3	0	8	7669	135297	100929	Silence
+après	3	0	9	5391	116606	106887	Ricochet
+après	3	0	10	3351	113897	104674	Duplication
+après	3	0	11	3924	135855	150026	Compression
+après	3	0	12	4855	118634	111839	Rupture spatiale
+après	3	0	13	2617	155516	102477	Sphère de l’espace infini
+après	3	0	14	4911	119704	109735	Boucle temporelle
+après	3	0	15	925	124120	202862	Paume des mille mains
+après	3	0	16	10264	128763	128486	Hiraishin
+après	3	0	17	5660	150427	225644	Barrage
+après	3	0	18	12673	584312	982558	Rika aide-moi
+après	3	0	19	9272	192506	480060	Répulsion céleste
+après	3	0	20	3085	199196	211481	Naissance de l’astre divin
+après	3	0	21	3344	231275	284991	Tusk
+après	3	0	22	1616	223836	182348	Rasengan
+après	3	1	0	1923	99632	129758	Effacement
+après	3	1	1	1890	807793	218887	Paralysie
+après	3	1	2	2692	229329	216189	Répulsion
+après	3	1	3	4966	307016	162482	Permutation
+après	3	1	4	2665	196653	215148	Retour
+après	3	1	5	4815	163728	204537	Gravité
+après	3	1	6	9487	277896	193345	Inversion
+après	3	1	7	4511	158854	178118	Ancrage
+après	3	1	8	2362	163079	308971	Silence
+après	3	1	9	10193	146756	144207	Ricochet
+après	3	1	10	2513	115753	143399	Duplication
+après	3	1	11	13622	177295	183349	Compression
+après	3	1	12	3302	160511	165163	Rupture spatiale
+après	3	1	13	1830	220216	166460	Sphère de l’espace infini
+après	3	1	14	11921	172185	160173	Boucle temporelle
+après	3	1	15	881	174125	130786	Paume des mille mains
+après	3	1	16	2143	98320	128277	Hiraishin
+après	3	1	17	6106	119303	134296	Barrage
+après	3	1	18	3088	135124	189890	Rika aide-moi
+après	3	1	19	2810	147174	164832	Répulsion céleste
+après	3	1	20	1964	216503	281722	Naissance de l’astre divin
+après	3	1	21	2781	147219	188501	Tusk
+après	3	1	22	3427	215338	206827	Rasengan

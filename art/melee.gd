@@ -30,12 +30,7 @@ func apply(parts:Array, name:String, phase:float, weight:float, pitch:=0.):
 			if i==2 or i==3:rot=Basis(Vector3.RIGHT,pitch*.45)*rot
 		parts[i].basis=parts[i].basis.slerp(rot,weight)
 
-func animate(actor,s,dt:float):
-	if actor.punch_time>0.:
-		var ratio=1.-actor.punch_time/actor.PUNCH_DURATION
-		var strength=smoothstep(.0,.24,ratio)*(1.-smoothstep(.63,1.,ratio))
-		# L'allonge maximale se situe entre les images 9 et 12.
-		apply(actor.pieces,"Punch_Cross" if actor.punch_fist else "Punch_Jab",ratio,strength,s.pitch)
+func animate(actor,dt:float):
 	if reaction!="":
 		age+=dt
 		var t=clampf(age/duration,0.,1.)

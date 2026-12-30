@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 13
+const VERSION := 14
 const PIN_SECTORS := 60
 const CONTROL := 1
 const INPUT := 2
@@ -18,12 +18,12 @@ const ACK := 11
 const RECENT_INPUT := 12
 const ORDERED_FX := 13
 const COMPACT := 14
-const INPUT_SIZE := 33
+const INPUT_SIZE := 25
 const PROBE_SIZE := 5
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
 const TEAM_SCORE_LIMIT := 65535
-const PLAYER_SIZE := 55
+const PLAYER_SIZE := 59
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
 const COOLDOWN_COUNT := Spells.THROW_KUNAI
@@ -69,11 +69,16 @@ static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> Pa
 	flags |= (int(inputs.punch) << 2) | (int(inputs.alt) << 3)
 	flags |= int(inputs.get("climb", false)) << 4
 	buffer.put_u8(flags)
-	buffer.put_u32(ticks.jump)
-	buffer.put_u32(ticks.dash)
-	buffer.put_u32(ticks.cast)
-	buffer.put_u32(ticks.punch)
+	# Les quatre fronts ne vivent que RETRY_TICKS pas. Âge + 1 tient
+	# dans un octet, zéro signale une action absente.
+	for key in ["jump","dash","cast","punch"]:
+		var tick:int=ticks[key]
+		if not _valid_tick(tick,ticks.serial):return PackedByteArray()
+		buffer.put_u8(ticks.serial-tick+1 if tick else 0)
 	buffer.put_8(ticks.spell)
+	var aim:Vector2=ticks.get("punch_angles",Vector2(inputs.yaw,inputs.pitch))
+	_put_angle(buffer,aim.x if ticks.punch else 0.)
+	_put_angle(buffer,aim.y if ticks.punch else 0.)
 	return buffer.data_array
 
 static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
@@ -88,11 +93,15 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	var raw_yaw := buffer.get_16()
 	var raw_pitch := buffer.get_16()
 	var flags := buffer.get_u8()
-	var jump := buffer.get_u32()
-	var dash := buffer.get_u32()
-	var cast := buffer.get_u32()
-	var punch := buffer.get_u32()
+	var jump := _input_tick(buffer.get_u8(),serial)
+	var dash := _input_tick(buffer.get_u8(),serial)
+	var cast := _input_tick(buffer.get_u8(),serial)
+	var punch := _input_tick(buffer.get_u8(),serial)
 	var spell := buffer.get_8()
+	var click_yaw := buffer.get_16()
+	var click_pitch := buffer.get_16()
+	if click_yaw == -32768 or absi(click_pitch)>16384:return {}
+	var click := Vector2(click_yaw*PI/32767.,clampf(click_pitch*PI/32767.,-PI/2.,PI/2.))
 	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
 		return {}
 	var move := Vector2(move_x, move_y) / 127.0
@@ -110,11 +119,16 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 			"run": bool(flags & 1), "crouch": bool(flags & 2),
 			"punch": bool(flags & 4), "alt": bool(flags & 8), "climb": bool(flags & 16),
 		},
-		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "punch": punch, "spell": spell},
+		"ticks": {"serial": serial, "jump": jump, "dash": dash, "cast": cast, "punch": punch, "spell": spell, "punch_angles": click},
 	}
 
+static func _input_tick(age: int, serial: int) -> int:
+	if age == 0:return 0
+	if age > RETRY_TICKS or age > serial:return -1
+	return serial - age + 1
+
 static func _valid_tick(tick: int, serial: int) -> bool:
-	return tick == 0 or (tick <= serial and serial - tick < RETRY_TICKS)
+	return tick == 0 or (tick > 0 and tick <= serial and serial - tick < RETRY_TICKS)
 
 static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteArray:
 	var players: Dictionary = state.get("players", {})
@@ -165,7 +179,14 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 			buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
 		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
 		buffer.put_u8(ceili(clampf(player.get("mantle", 0.0), 0.0, 1.0) * 255.0))
-		buffer.put_u8(int(player.get("astre_locked", false)))
+		var tusk := clampi(player.get("tusk", 0), 0, Spells.TUSK_MAX)
+		var tusk_time := clampf(player.get("tusk_time", 0.0), 0.0, Spells.TUSK_TIME)
+		if tusk_time <= 0.0:
+			tusk = 0
+		buffer.put_u8(int(player.get("astre_locked", false)) | (tusk << 1))
+		buffer.put_u16(maxi(1, roundi(tusk_time * 1000.0)) if tusk > 0 else 0)
+		var rasengan := clampf(player.get("rasengan", 0.0), 0.0, Spells.RASENGAN_TIME)
+		buffer.put_u16(ceili(rasengan * 1000.0))
 	for prop: Dictionary in props:
 		_put_vector(buffer, prop.get("pos", Vector3.ZERO))
 		var rotation: Vector3 = prop.get("rot", Vector3.ZERO)
@@ -247,10 +268,18 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
 		player.mantle = buffer.get_u8() / 255.0
-		var astre_locked := buffer.get_u8()
-		if astre_locked > 1 or not player.pos.is_finite() or player.pos.length_squared() > 40000.0 or players.has(id):
+		var spell_state := buffer.get_u8()
+		var tusk := spell_state >> 1
+		var tusk_time := _get_timer(buffer)
+		var rasengan := _get_timer(buffer)
+		if tusk > Spells.TUSK_MAX or tusk_time > Spells.TUSK_TIME or ((tusk == 0) != (tusk_time == 0.0)):
 			return {}
-		player.astre_locked = bool(astre_locked)
+		if rasengan > Spells.RASENGAN_TIME or not player.pos.is_finite() or player.pos.length_squared() > 40000.0 or players.has(id):
+			return {}
+		player.astre_locked = bool(spell_state & 1)
+		player.tusk = tusk
+		player.tusk_time = tusk_time
+		player.rasengan = rasengan
 		players[id] = player
 	for _index in range(prop_count):
 		props.append({

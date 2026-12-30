@@ -40,6 +40,7 @@ func _ready():
 		if index==0:add_child(part)
 		else:consist.add_child(part)
 	rolling = AudioStreamPlayer3D.new()
+	rolling.bus = &"Effets"
 	rolling.stream = preload("res://art/reserve.res").voices[20]
 	rolling.unit_size = 12.
 	rolling.max_distance = 63.

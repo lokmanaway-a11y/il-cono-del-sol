@@ -310,7 +310,7 @@ func _capacity() -> void:
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
 	packet.append_array(Wire.personal({}))
-	_check(packet.size() == 949, "instantané binaire à pleine capacité (%d octets)" % packet.size())
+	_check(packet.size() == 985, "instantané binaire à pleine capacité (%d octets)" % packet.size())
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout

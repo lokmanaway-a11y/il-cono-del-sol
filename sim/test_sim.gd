@@ -29,6 +29,7 @@ func _run() -> void:
 	await _regular_spells()
 	await _gravity_and_rewind()
 	await _skillshots()
+	await _tusk()
 	await _ultimates()
 	await _kills_and_training()
 	await _training_powers()
@@ -504,6 +505,17 @@ func _gravity_and_rewind() -> void:
 	obstacle.queue_free()
 
 func _skillshots() -> void:
+	var perch := _box(Vector3(5, 0.75, -7), Vector3(2, 1.5, 2))
+	await _setup([0, 1, 2, 3, 13], Vector3(5, 1.53, -7))
+	var crouched = sim.players[1]
+	var elevated = sim.players[2]
+	await _frames(1, {1: {"crouch": true}})
+	var raised_aim := _aim(crouched.eye(), elevated.center(), 0)
+	raised_aim.crouch = true
+	await _frames(1, {1: raised_aim})
+	_expect(_has_effect("cast", 0, "Attraction") and elevated.stun == Spells.PULL_STUN,
+		"Effacement suit les deux angles de visée d’un joueur accroupi vers une cible en hauteur")
+	perch.queue_free()
 	await _setup([0, 1, 2, 3, 13], Vector3(0, 0.03, -6))
 	var source = sim.players[1]
 	var target = sim.players[2]
@@ -512,6 +524,10 @@ func _skillshots() -> void:
 		_expect(_has_effect("miss", spell) and source.cd[spell] > 0.0 and not _has_effect("cast", spell)
 			and not _has_effect("deny", spell), "Le pouvoir %d peut partir dans le vide" % spell)
 	_expect(target.hp == 100.0 and target.stun == 0.0, "Les tirs dans le vide n’affectent aucun adversaire")
+	source.cd[0] = 0.0
+	await _cast(0, target.center() + Vector3.RIGHT * 0.55)
+	_expect(target.position.z < -5.9 and _has_effect("miss", 0, "Tir manqué"),
+		"Effacement manque en dehors de la capsule et n’attire pas la cible")
 	source.cd[1] = 0.0
 	await _cast(1, target.center() + Vector3.RIGHT * 0.55)
 	_expect(target.hp == 100.0 and _has_effect("miss", 1, "Tir manqué"),
@@ -584,6 +600,91 @@ func _skillshots() -> void:
 	await _frames(8)
 	_expect(source.silence > 2.0 and target.silence == 0.0 and _has_effect("impact", 8)
 		and _has_effect("cast", 9, "Ricochet"), "Ricochet s’applique au moment où le projectile touche")
+
+func _tusk() -> void:
+	const SPELL := Spells.TUSK
+	const KIT := [0, 1, 2, SPELL, 13]
+	await _setup(KIT, Vector3(0, 0.03, -7))
+	var source = sim.players[1]
+	var target = sim.players[2]
+	var click := _aim(source.eye(), target.center(), SPELL)
+	click.punch = true
+	await _frames(1, {1: click})
+	var equipped: Dictionary = sim.snapshot().players[1]
+	_expect(equipped.tusk == 4 and equipped.tusk_time == 8.0 and source.cd[SPELL] == 12.0
+		and _has_effect("cast", SPELL) and _has_effect("shot", SPELL),
+		"Tusk s’équipe et accepte le premier clic à la même image, avec 12 s de recharge")
+	var shot: Dictionary = events.back()
+	_expect(shot.value == 38.0 and is_equal_approx(shot.a.distance_to(shot.b), 30.0) and target.hp == 100.0,
+		"L’ongle parcourt jusqu’à 30 m à 38 m/s et ne touche pas instantanément")
+	click.cast = -1
+	await _frames(1)
+	await _frames(18, {1: click})
+	_expect(source.tusk == 4 and source.charge == 0.0 and target.hp == 89.0 and _has_effect("impact", SPELL, shot.msg),
+		"Cliquer trop tôt ne tire rien, même en maintenant le bouton après la cadence")
+	for index in range(4):
+		await _frames(11)
+		await _frames(1, {1: click})
+	var empty: Dictionary = sim.snapshot().players[1]
+	_expect(empty.tusk == 0 and empty.tusk_time == 0.0,
+		"Le cinquième clic autorisé retire immédiatement Tusk et son compteur public")
+	await _frames(24, {1: click})
+	await _frames(1)
+	_expect(target.hp == 45.0 and not _has_effect("punch", -1),
+		"Les cinq ongles infligent 55 dégâts et le dernier maintien ne devient pas un coup de poing")
+	await _frames(10, {1: click})
+	await _frames(1)
+	_expect(_has_effect("punch", -1), "Un nouveau clic permet à nouveau de charger et relâcher les poings")
+	await _cast(SPELL, target.center())
+	_expect(_has_effect("deny", SPELL, "Pouvoir en recharge"), "Tusk ne se recharge pas en épuisant les ongles")
+
+	await _setup(KIT, Vector3(0, 0.03, -15))
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(SPELL, target.center())
+	_expect(source.tusk == 5 and not _has_effect("shot", SPELL), "Activer Tusk ne tire aucun ongle sans clic")
+	click = _aim(source.eye(), target.center(), -1)
+	click.punch = true
+	await _frames(22, {1: click})
+	var blocked: Dictionary = events.back()
+	_expect(source.tusk == 4 and target.hp == 100.0 and blocked.kind == "miss" and blocked.spell == SPELL
+		and blocked.msg.get_slice("|", 1) == "Obstacle",
+		"Un mur intercepte l’ongle et le bouton maintenu n’entraîne aucun tir supplémentaire")
+	click = _aim(source.eye(), source.eye() + Vector3.RIGHT, -1)
+	click.punch = true
+	await _frames(1)
+	await _frames(1, {1: click})
+	var range_shot: Dictionary = events.back()
+	await _frames(48)
+	var miss: Dictionary = events.back()
+	_expect(miss.kind == "miss" and miss.spell == SPELL and miss.msg == range_shot.msg + "Tir manqué"
+		and range_shot.msg.get_slice("|", 0).to_int() > blocked.msg.get_slice("|", 0).to_int()
+		and is_equal_approx(miss.a.distance_to(miss.b), 30.0), "L’ongle disparaît à sa portée maximale dans le vide")
+	await _frames(408)
+	_expect(source.tusk == 0 and source.tusk_time == 0.0 and source.cd[SPELL] > 3.9,
+		"Les ongles non tirés expirent après 8 s, tandis que la recharge continue")
+
+	await _setup(KIT)
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(SPELL, target.center())
+	source.silence = 1.0
+	await _frames(1, {1: {"punch": true}})
+	_expect(source.tusk == 5 and not _has_effect("shot", SPELL), "Silence bloque les tirs de Tusk")
+	sim.kill(source, target.id, -1, "Test")
+	var defeated: Dictionary = sim.snapshot().players[1]
+	_expect(defeated.tusk == 0 and defeated.tusk_time == 0.0, "Le KO déséquipe Tusk sans attendre son expiration")
+
+	await _setup(KIT)
+	source = sim.players[1]
+	target = sim.players[2]
+	await _cast(9, source.center(), false, 2)
+	click = _aim(source.eye(), target.center(), SPELL)
+	click.punch = true
+	await _frames(1, {1: click})
+	await _frames(12)
+	_expect(source.hp == 89.0 and target.hp == 100.0 and _has_effect("impact", SPELL),
+		"Ricochet renvoie l’ongle sur le lanceur comme les autres projectiles")
 
 func _ultimates() -> void:
 	for spell in [12, 13, 14]:

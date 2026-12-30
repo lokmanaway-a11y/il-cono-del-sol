@@ -65,7 +65,8 @@ var solo=false
 var playing=false
 var mine=1
 var kit=DEFAULT_KIT.duplicate()
-var cfg={"music":true,"ink":true,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
+var binding_voice:=false
+var cfg={"ptt":int(KEY_V),"dance_gain":.25,"bgm":.65,"sfx":.80,"music":true,"ink":true,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
 var address="127.0.0.1"
 var remaining=MATCH_SECONDS
 var aim=Vector2.ZERO
@@ -117,10 +118,12 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE,S.CELESTIAL] if i<4 else S.ULTIMATES):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE,S.CELESTIAL,S.TUSK,S.RASENGAN] if i<4 else S.ULTIMATES):seen.append(spells[i])
 			if seen.size()==5:kit=seen
 	if cfg.skin not in Session.SKINS:cfg.skin=0
 	cfg.voice=clampi(cfg.voice,0,2)
+	if cfg.ptt==0 or cfg.ptt==KEY_ESCAPE:cfg.ptt=int(KEY_V)
+	mix_levels()
 	add_child(net)
 	if OS.get_name()=="Windows" and not OS.has_feature("editor"):
 		net.prepare_cloud()
@@ -163,6 +166,36 @@ func _ready():
 		if playing and screen=="game":cast=id)
 	if cfg.fullscreen:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	go("title")
+func mix_levels():
+	for pair in [["Musique","bgm"],["Danses","dance_gain"],["Effets","sfx"]]:
+		var bus:=AudioServer.get_bus_index(pair[0])
+		if bus<0:
+			AudioServer.add_bus()
+			bus=AudioServer.bus_count-1
+			AudioServer.set_bus_name(bus,pair[0])
+		var level:=clampf(cfg[pair[1]],0.,1.)
+		AudioServer.set_bus_volume_db(bus,linear_to_db(maxf(.001,level)))
+		AudioServer.set_bus_mute(bus,level<=0. or (pair[1] in ["bgm","dance_gain"] and not cfg.music))
+
+func ptt_name()->String:
+	if cfg.ptt<0:
+		return {MOUSE_BUTTON_MIDDLE:"Molette",MOUSE_BUTTON_XBUTTON1:"Souris 4",MOUSE_BUTTON_XBUTTON2:"Souris 5"}.get(-cfg.ptt,"Souris")
+	return OS.get_keycode_string(cfg.ptt)
+
+func ptt_held()->bool:
+	if binding_voice or screen not in ["game","settings"]:return false
+	return Input.is_mouse_button_pressed(-cfg.ptt) if cfg.ptt<0 else Input.is_key_pressed(cfg.ptt)
+
+func bind_voice(event):
+	# Capturer avant les commandes du menu, y compris les raccourcis clavier.
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode!=KEY_ESCAPE and event.keycode!=KEY_NONE:cfg.ptt=int(event.keycode)
+		binding_voice=false
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2]:
+		cfg.ptt=-int(event.button_index)
+		binding_voice=false
+	if not binding_voice:save()
+
 func save():
 	var file=ConfigFile.new()
 	for k in cfg:file.set_value("profil",k,cfg[k])
@@ -213,6 +246,7 @@ func go(dest):
 		if screen=="game" and playing and dances.local_active():dances.request(-1)
 	if screen=="settings":
 		voice.cancel_calibration()
+	binding_voice=false
 	screen=dest
 	word=""
 	word_end=0
@@ -359,10 +393,14 @@ func event(e):
 	var color=Color(Powers.COLORS[e.spell]) if e.spell>=0 else Interface.W
 	match e.kind:
 		"deny","miss":
-			if e.id==mine:combat_line(spell+"   /   "+e.msg,Interface.GOLD)
+			if e.id!=mine:return
+			if e.spell==S.RIKA and e.kind=="miss":
+				combat_line("Rika disparaît · Limite atteinte" if e.msg=="Rika disparaît" else e.msg,Interface.GOLD)
+			elif e.spell==S.TUSK and e.kind=="miss":return
+			else:combat_line(spell+"   /   "+e.msg,Interface.GOLD)
 		"warn":notify(nick(e.id)+"   /   "+spell.to_upper())
 		"shot":
-			if e.id==mine:combat_line("Rika   /   6 s" if e.spell==S.RIKA else spell+"   /   En vol",color,800)
+			if e.id==mine and e.spell!=S.TUSK:combat_line("Rika   /   6 s" if e.spell==S.RIKA else spell+"   /   En vol",color,800)
 		"cast","impact":
 			if e.id!=mine or e.spell<0:return
 			if e.spell==S.ASTRE:
@@ -389,7 +427,7 @@ func event(e):
 				combat_line("Attiré   /   Frappe !",color,roundi(e.value*1000))
 			elif e.spell==1 and e.target!=0 and e.value>0:
 				combat_line("Paralysie   /   Étourdi",color,roundi(e.value*1000))
-			elif e.spell in [2,S.CELESTIAL] and e.msg=="Plaqué au mur":
+			elif e.spell in [2,S.CELESTIAL,S.RASENGAN] and e.msg=="Plaqué au mur":
 				combat_line(spell+"   /   Plaqué au mur",color,roundi(e.value*1000))
 			elif e.spell==5 and e.msg=="Plaqué au sol":
 				combat_line("Gravité   /   Plaqué au sol",color,1000)
@@ -440,6 +478,7 @@ func _input(e):
 			return
 		if e.keycode==KEY_F8:
 			cfg.music=not cfg.music
+			mix_levels()
 			save()
 			notify("Musique activée" if cfg.music else "Musique coupée")
 			return
@@ -517,8 +556,10 @@ func controls():
 		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
 		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
 	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"climb":f and Input.is_key_pressed(KEY_SPACE),"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_key_pressed(KEY_ALT),"cast":cast,"dash":dash}
-	if (cast>=0 or (arena and arena.barrages.has(mine))) and cfg.third and state.has("players") and state.players.has(mine):
-		var direction=arena.shot_direction(state)
+	var has_pose=state.has("players") and state.players.has(mine)
+	var shooting=has_pose and data.punch and (state.players[mine].get("tusk",0)>0 or state.players[mine].get("rasengan",0.)>0. or cast in [S.TUSK,S.RASENGAN])
+	if has_pose and (cast>=0 or shooting or (arena and arena.barrages.has(mine))):
+		var direction=arena.shot_direction(state,data.crouch)
 		data.yaw=atan2(-direction.x,-direction.z)
 		data.pitch=asin(clampf(direction.y,-1.,1.))
 	cast=-1
@@ -543,7 +584,8 @@ func _physics_process(dt):
 			prediction.predict(dt,data,state.players[mine],net.serial+1)
 			arena.prepare_camera_step(prediction.body,state.players[mine],dt)
 			if prediction.body.release_charge>=0.:
-				arena.anticipate_punch(prediction.body.release_charge)
+				if state.players[mine].get("rasengan",0.)<=0.:
+					arena.anticipate_punch(prediction.body.release_charge)
 				prediction.body.release_charge=-1.
 			if data.cast>=0:arena.anticipate(data,state.players[mine],personal)
 		net.send_input(data)
@@ -575,7 +617,7 @@ func _physics_process(dt):
 
 func _process(dt):
 	if not preparation.pending.is_empty():preparation.advance()
-	voice.hold(screen in ["game","settings"] and Input.is_key_pressed(KEY_V))
+	voice.hold(ptt_held())
 	if !playing:
 		if opening and preparation.fraction()>=1.:opening=false
 		if screen in ["title","loadout","lobby","create","join","waiting"]:preparation.warm(self)

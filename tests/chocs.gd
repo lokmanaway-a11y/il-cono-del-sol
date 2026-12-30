@@ -76,8 +76,11 @@ func run():
 					await RenderingServer.frame_post_draw
 					root.get_texture().get_image().save_jpg(out.path_join("choc-%d.jpg"%spell),.97)
 			await process_frame
-		verify(impacts.count(spell)==1,"un seul accent pour "+str(spell))
-		verify(ink_seen,"image d’impact pour "+str(spell))
+		if spell==18:
+			verify(not ink_seen and not impacts.has(spell),"Rika sans flash ni bruitage de choc initial")
+		else:
+			verify(impacts.count(spell)==1,"un seul accent pour "+str(spell))
+			verify(ink_seen,"image d’impact pour "+str(spell))
 		if spell==20:verify(stars==1 and elevated.y-aim_at.y>7.5 and victim.hp<31.,"saisie et dégâts en ville")
 	game.cfg.ink=false
 	game.arena.ink.elapsed=5.

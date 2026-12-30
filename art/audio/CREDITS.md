@@ -1,3 +1,15 @@
+# Son de la 0.3.19
+
+Les extraits suivants ont été adaptés à partir des fichiers transmis par le porteur du projet. Les licences des banques CC0 mentionnées plus bas ne couvrent pas ces extraits. Les enregistrements sources ne sont pas inclus.
+
+- « Rasengan Sound Effect.mp3 » fournit le souffle attaché à la main et le contact. Le souffle est prolongé par fondu croisé et s’arrête au coup ou à la fin de l’armement.
+- « tusks.mp4 » fournit l’armement, le tir et le contact des ongles.
+- « shibaku tensei.mp4 » fournit l’ascension et l’implosion de l’Astre.
+- « paume des milles main son.MP3 » fournit le claquement de la Paume. La séparation des composantes percussives et harmoniques atténue le fond musical.
+- « coup de contact.MP3 » fournit les deux contacts du direct.
+
+Le morceau instrumental original de six minutes `kasumi.ogg` a été créé pour le jeu avec Sound et encodé en Vorbis. Les mentions suivantes décrivent les banques et les versions antérieures.
+
 # Sons de la 0.3.3
 
 Les bruitages OGG sont des extraits des banques de Kenney sous licence CC0 1.0, fournis sans modification. Les hauteurs et les niveaux changent pendant le jeu. Les trois collections restent séparées par leurs noms de fichiers.

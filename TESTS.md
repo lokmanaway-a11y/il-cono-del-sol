@@ -1,3 +1,11 @@
+# Vérifications de la préversion 0.3.19
+
+[Rapport, vidéo et relevés](preuves/0319/README.md) · [Détail vocal](preuves/0319/Voix.md) · [Résultats bruts](preuves/0319/verification.txt)
+
+Avec Godot 4.7.2, lancer `godot --headless --fixed-fps 60 --script res://tests/spirale.gd`. Refaire avec `rasengan_sim.gd`, `rasengan_pose.gd`, `arsenal.gd`, `tusk_pose.gd`, `boxing.gd`, `direct.gd`, `visee_jeu.gd` et `sim/test_sim.gd` depuis la racine pour la simulation. Les tests de réseau et de lecture audio nécessitent une horloge réelle. Pour les deux armements, lancer `godot --headless --max-fps 100 --script res://tests/rasengan_network.gd`, puis ajouter `-- direct` pour la variante WebRTC. Remplacer rasengan par tusk pour les cinq ongles. Pour le fondu, lancer `godot --headless --max-fps 120 --script res://tests/dance_audio.gd`.
+
+Le banc `tests/premiers_sorts.gd` doit avoir accès à un affichage OpenGL. Il consigne le temps de préparation de chaque événement et celui des deux images consécutives. Les réglages, conditions et limites de la comparaison sont dans le rapport.
+
 # Vérifications de la préversion 0.3.18
 
 [Rapport, vidéo et relevés](preuves/0318/README.md) · [Détail vocal](preuves/0318/Voix.md) · [Résultats bruts](preuves/0318/verification.txt)

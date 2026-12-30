@@ -108,6 +108,15 @@ func receive(state: Dictionary, mine: int, ack: int, now := Time.get_ticks_usec(
 	body.pin_normal = p.get("pin_normal", Vector3.ZERO)
 	body.barrage_locked = p.barrage_locked
 	body.astre_locked = astre_locked
+	var tusk: int = p.get("tusk", 0)
+	var rasengan: float = p.get("rasengan", 0.0)
+	if tusk > 0 and body.tusk == 0:
+		body.equip_tusk()
+	elif rasengan > 0.0 and body.rasengan <= 0.0:
+		body.equip_rasengan()
+	body.tusk = tusk
+	body.tusk_time = p.get("tusk_time", 0.0)
+	body.rasengan = rasengan
 	# Un instantané rafraîchit les dégâts et les états, mais ne remet pas la
 	# caméra à une ancienne position avant le prochain pas de prédiction.
 	if not reset:
