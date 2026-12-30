@@ -125,11 +125,13 @@ var _limits := {}
 var serial: int:
 	get: return _send_ticks.serial
 
+func _init() -> void:
+	add_child(tunnel)
+
 func _ready() -> void:
 	name = "Session"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
-	add_child(tunnel)
 	multiplayer.server_relay = false
 	multiplayer.allow_object_decoding = false
 	multiplayer.peer_connected.connect(_peer_connected)
@@ -217,7 +219,7 @@ func _open_guest() -> bool:
 	if cloud_room:
 		var hostname:=address.trim_prefix("wss://")
 		IP.clear_cache(hostname)
-		_handshake_until = Time.get_ticks_msec()+5500
+		_handshake_until = Time.get_ticks_msec()+(2500 if _attempt==1 else 5500)
 		ws.handshake_timeout = 6.
 		if _attempt % 2 == 0 and address.begins_with("wss://"):
 			_route = CloudRoute.new()

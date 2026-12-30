@@ -1,0 +1,147 @@
+name: Vérifier et joindre les paquets Linux et Windows à la préversion 0.3.20
+on:
+  push:
+    branches:
+      - windows-alpha-0.3.20
+    paths:
+      - .github/workflows/portable-0320.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Vérifier le ZIP Windows exporté avec le modèle tinyASR
+        run: |
+          set -eu
+          curl -fsSL --retry 3 https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319.zip -o base.zip
+          echo '4857fdf5d89bf1ea8680f41e291b487e4a0cd7bbfba8643c036729e0b974d5e6  base.zip' | sha256sum -c -
+          unzip -q base.zip -d Jeu
+          cp package/scene.pck 'Jeu/Il Cono del Sol.pck'
+          cat art/audio/CREDITS.md art/audio/danses/CREDITS.md > Jeu/Licences/CREDITS.md
+          cp README.md Jeu/LIRE-MOI.txt
+          cp TESTS.md Jeu/TESTS.txt
+          cp preuves/0320/Voix.md Jeu/VOIX.txt
+          cp sim/README.md Jeu/POUVOIRS.txt
+          python3 tools/portable.py --base Jeu --output Il-Cono-del-Sol-0320.zip
+          sha256sum Il-Cono-del-Sol-0320.zip > ICS-0320-SHA256.txt
+          unzip -tq Il-Cono-del-Sol-0320.zip
+          unzip -Z1 Il-Cono-del-Sol-0320.zip | grep -Fx 'voice_runtime/tinyasr-fr/fr-de.tzf'
+          unzip -p Il-Cono-del-Sol-0320.zip voice_runtime/sol-voice/sol-voice.exe | sha256sum | grep '^005a4dfe485f4117e1396eefa940238a4eff2fc05670c429256f226f6d95de1c '
+      - name: Assembler et démarrer le jeu Linux depuis le ZIP
+        run: |
+          set -eu
+          curl -fsSL --retry 3 https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319-Linux.zip -o linux.zip
+          echo '63a82b8418efb17ea12fd32f80ad8ab3673a96ac80f1ac028981aaf6fc2cf212  linux.zip' | sha256sum -c -
+          unzip -q linux.zip -d package/linux
+          cp package/linux.pck package/linux/Il-Cono-del-Sol.pck
+          cp -r Jeu/Licences Jeu/*.txt tools/Lancer.sh package/linux/
+          chmod +x package/linux/Lancer.sh package/linux/Il-Cono-del-Sol.x86_64 package/linux/cloudflared package/linux/voice_runtime/sol-voice/sol-voice
+          python3 tools/portable.py --linux --base package/linux --output Il-Cono-del-Sol-0320-Linux.zip
+          sha256sum Il-Cono-del-Sol-0320-Linux.zip > ICS-0320-Linux-SHA256.txt
+          unzip -tq Il-Cono-del-Sol-0320-Linux.zip
+          unzip -q Il-Cono-del-Sol-0320-Linux.zip -d Natif
+          timeout 60 ./Natif/Lancer.sh --headless --max-fps 40 --quit-after 140 --verbose > lancement.log 2>&1 || { tail -30 lancement.log; exit 1; }
+          grep -E 'main[.](tscn|gdc|scn)' lancement.log | tail -3
+          if grep -E 'SCRIPT ERROR:|^ERROR:|Parse Error:' lancement.log; then exit 1; fi
+      - name: Ajouter les pièces jointes au brouillon GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.20 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.20 --clobber Il-Cono-del-Sol-0320.zip ICS-0320-SHA256.txt Il-Cono-del-Sol-0320-Linux.zip ICS-0320-Linux-SHA256.txt
+  windows:
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 8
+    steps:
+      - name: Télécharger et extraire le ZIP du brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.20 -R "$env:GITHUB_REPOSITORY" -p 'Il-Cono-del-Sol-0320.zip' -p 'ICS-0320-SHA256.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Brouillon inaccessible' }
+          $hash = (Get-Content 'ICS-0320-SHA256.txt').Split(' ')[0]
+          if ((Get-FileHash 'Il-Cono-del-Sol-0320.zip' -Algorithm SHA256).Hash -ne $hash) { throw 'Empreinte invalide' }
+          Expand-Archive 'Il-Cono-del-Sol-0320.zip' -DestinationPath Jeu
+      - name: Démarrer le véritable EXE et vérifier la fermeture de ses compagnons
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = (Resolve-Path Jeu).Path
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--headless --max-fps 30 --quit-after 300 --verbose --log-file user://smoke.log' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru
+          $watch = $false
+          $cf = $false
+          for ($n=0; $n -lt 50; $n++) {
+            if ($game.HasExited) {break}
+            if ((Get-Process -Name 'tunnel-watch' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\tunnel-watch.exe" })) { $watch=$true }
+            if ((Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\cloudflared.exe" })) { $cf=$true }
+            Start-Sleep -Milliseconds 250
+          }
+          if (-not $game.WaitForExit(30000)) { throw "Le jeu ne se ferme pas." }
+          $game.WaitForExit()
+          $all = (Get-Content 'out.txt','err.txt' -Raw) -join "`n"
+          $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\smoke.log'
+          if (Test-Path $log) { $all += Get-Content $log -Raw }
+          $loaded = $all -match 'main\.tscn|main\.gdc|main\.scn'
+          $errors = $all -match 'SCRIPT ERROR:|^ERROR:|\nERROR:|Parse Error:'
+          Write-Host "Sortie $($game.ExitCode) / scène principale $loaded / erreurs $errors / surveillant $watch / processus cloudflared $cf"
+          Start-Sleep 2
+          $remaining = Get-Process -Name 'tunnel-watch','cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }
+          if ($remaining) { throw 'Processus annexe restant' }
+          if ($game.ExitCode -ne 0 -or $errors -or (-not $watch -and -not $loaded)) { throw 'Démarrage non confirmé' }
+          Write-Host "Test Windows sans rendu terminé. Aucun tunnel du jeu en mémoire."
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controles
+          sparse-checkout: |
+            net/test_direct.gd
+            tests/invite.gd
+            tests/show_rika.gd
+            tests/repulsion_mur.gd
+            tests/celeste.gd
+            tests/roue.gd
+            tests/chocs.gd
+            tests/arsenal.gd
+            tests/boxing.gd
+            tests/tusk_pose.gd
+            tests/spirale.gd
+            tests/rasengan_sim.gd
+            tests/rasengan_pose.gd
+            tests/visee_jeu.gd
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Tester WebRTC, les sorts, les postures et la visée sous Windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = (Resolve-Path Jeu).Path
+          # Le binaire de distribution démarre sa scène. Godot standard permet le chargement du script de test externe.
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o godot.zip
+          if ((Get-FileHash godot.zip -Algorithm SHA512).Hash -ne '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993') { throw 'Intégrité de Godot' }
+          Expand-Archive godot.zip -DestinationPath Jeu
+          $exe = Join-Path $dir 'Godot_v4.7.2-stable_win64.exe'
+          $pack = (Join-Path $dir 'Il Cono del Sol.pck').Replace('\','/')
+          # L'éditeur utilise les noms debug. Exercer les DLL distribuées, bit pour bit, par des alias dans cette copie de test.
+          Copy-Item Jeu/libwebrtc_native.windows.template_release.x86_64.dll Jeu/libwebrtc_native.windows.template_debug.x86_64.dll
+          Copy-Item Jeu/libvoxel.windows.template_release.x86_64.dll Jeu/libvoxel.windows.editor.x86_64.dll
+          Copy-Item Jeu/libterrain.windows.release.x86_64.dll Jeu/libterrain.windows.debug.x86_64.dll
+          foreach ($check in @('net/test_direct.gd','tests/invite.gd','tests/show_rika.gd','tests/repulsion_mur.gd','tests/celeste.gd','tests/roue.gd','tests/chocs.gd','tests/arsenal.gd','tests/boxing.gd','tests/tusk_pose.gd','tests/spirale.gd','tests/rasengan_sim.gd','tests/rasengan_pose.gd','tests/visee_jeu.gd')) {
+            $script = (Resolve-Path "controles/$check").Path.Replace('\','/')
+            $argsGame = '--headless --max-fps 75'
+            if ($check -notlike '*test_direct*') { $argsGame = '--headless --fixed-fps 60' }
+            $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList "$argsGame --main-pack `"$pack`" --script `"$script`" --log-file user://verification.log" -RedirectStandardOutput 'test-out.txt' -RedirectStandardError 'test-err.txt' -PassThru
+            if (-not $game.WaitForExit(45000)) { Get-Content test-err.txt -Tail 16; throw "Timeout $check" }
+            $game.WaitForExit()
+            $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\verification.log'
+            $all = (Get-Content 'test-out.txt','test-err.txt' -Raw) -join "`n"
+            if (Test-Path $log) { $all += Get-Content $log -Raw }
+            $all -split "`n" | Select-String '60 pas au mur|plaquage 1|Roue ·|Ultimes ·|WebRTC direct|impacts,|ERROR:|Rasengan|Direct de boxe|Arsenal|Tusk|44/44|Rayon minimal|Script Error|SCRIPT ERROR'
+            $want = if ($check -like '*invite.gd') {'Invitations, journal du tunnel .*OK'} elseif ($check -like '*show_rika*') {'18 impacts, 18 contacts visuels, 0'} elseif ($check -like '*repulsion_mur*') {'60 pas au mur .*0 échecs'} elseif ($check -like '*celeste*') {'plaquage 1 .*0 échecs'} elseif ($check -like '*roue*') {'Roue .*0 .checs'} elseif ($check -like '*chocs*') {'Ultimes .*0 .checs'} elseif ($check -like '*arsenal*') {'Arsenal .*0 .checs'} elseif ($check -like '*boxing*') {'Direct de boxe.*0 .chec'} elseif ($check -like '*tusk_pose*') {'Tusk, pose.*0 .chec'} elseif ($check -like '*spirale*') {'Rasengan en jeu .*0 .checs'} elseif ($check -like '*rasengan_sim*') {'Rasengan .*16 v.*0 .chec'} elseif ($check -like '*rasengan_pose*') {'Rasengan, paume.*0 .chec'} elseif ($check -like '*visee_jeu*') {'Vis.e .*44/44'} else {'OK .deux pairs locaux'}
+            if (($game.ExitCode -ne 0) -or ($all -notmatch $want)) { throw "Échec de $check" }
+          }

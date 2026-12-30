@@ -15,6 +15,7 @@ func _test_invites() -> bool:
 	var cloud := "wss://test-local-salon.trycloudflare.com"
 	var examples := {
 		"<https://test-local-salon.trycloudflare.com/>":cloud,
+		String.chr(0xfeff)+"test-local-salon"+String.chr(0x2060):cloud,
 		"\ufeffhttps://test-local-\u200bsalon.trycloudflare.com\u00a0":cloud,
 		" \nHTTPS://Test-Local-Salon.TryCloudflare.Com/\t": cloud,
 		"test-local-salon.trycloudflare.com": cloud,
@@ -53,6 +54,19 @@ func _test_journal() -> bool:
 	var registered := "Registered tunnel connection\n"
 	var invalid_candidate := "| https://fake.trycloudflare.com.example.org |\n"
 	var announced := "| https://test-local.trycloudflare.com |\n"
+	var tunnel=Tunnel.new()
+	tunnel._read_journal(startup+announced, 1000)
+	var ok=tunnel._host=="test-local.trycloudflare.com" and not tunnel._registered and tunnel._next_https==2500
+	tunnel._confirm_dns("fixture")
+	ok=ok and tunnel.link.is_empty() and not tunnel._registered and tunnel._probe==null
+	tunnel._read_journal(startup+announced+registered, 3500)
+	ok=ok and tunnel._registered==3500 and tunnel.link.is_empty()
+	tunnel.stop()
+	ok=ok and tunnel._host.is_empty() and tunnel._registered==0 and tunnel.dns_method.is_empty()
+	tunnel.free()
+	if not ok:
+		printerr("Enregistrement et publication ne doivent pas dévoiler le lien avant la sonde.")
+		return false
 	if not Tunnel._find_host(startup + announced).is_empty() \
 		or not Tunnel._find_host(startup + registered + invalid_candidate).is_empty() \
 		or Tunnel._find_host(startup + invalid_candidate + announced + registered) != "test-local.trycloudflare.com":
@@ -87,6 +101,10 @@ func _test_dns() -> bool:
 	response[7] = 1
 	# Le nom de la réponse pointe vers le nom de la question (offset 12).
 	response.append_array(PackedByteArray([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 1]))
+	var missing := _with_byte(response,3,3)
+	if not Dns.is_authoritative(missing,question) or Dns.has_answer(missing,question,host) or Dns.is_authoritative(_with_byte(missing,0,1),question):
+		printerr("Distinction entre DNS bloqué et nom encore absent incorrecte.")
+		return false
 	if not Dns.has_answer(response, question, host):
 		printerr("Réponse DNS autoritaire A rejetée.")
 		return false

@@ -129,6 +129,7 @@ func reserve_actor(skin:int):
 	var a=Actor.new()
 	add_child(a)
 	a.build(skin)
+	a.tusk_pose.prepare_world(a)
 	a.position=Vector3((skin-2)*1.24,.025,5.5)
 	spare_actors.append(a)
 
@@ -214,7 +215,7 @@ func activate():
 		add_child(eclipse)
 	if FX.S.RIKA in game.kit:_build_rika_hands()
 	quality(game.cfg.shadow)
-	if FX.S.TUSK in game.kit:
+	if game.solo or FX.S.TUSK in game.kit:
 		for a in spare_actors:
 			if a.skin==game.cfg.skin:
 				a.tusk_pose.prepare_view(a,hands[0])
@@ -228,6 +229,7 @@ func _borrow_actor(skin:int):
 	var a=Actor.new()
 	add_child(a)
 	a.build(skin)
+	a.tusk_pose.prepare_world(a)
 	return a
 
 # Génération hors partie par tools/bake_mobiles.gd.

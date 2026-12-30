@@ -6,7 +6,16 @@ static var _hostname := RegEx.create_from_string("^[a-z0-9](?:[a-z0-9-]{0,61}[a-
 static var _slug := RegEx.create_from_string("^[a-z0-9]+(?:-[a-z0-9]+)+$")
 
 static func parse(value: String) -> Dictionary:
-	var input := value.replace("\u200b","").replace("\ufeff","").replace("\u00a0"," ").strip_edges().to_lower()
+	# Un littéral constitué seulement du BOM devient vide dans le bytecode
+	# exporté de Godot. Filtrer les caractères du presse-papiers par code.
+	if value.length()>1024:return {}
+	var input := ""
+	for i in value.length():
+		match value.unicode_at(i):
+			0xfeff, 0x200b, 0x2060:continue
+			0xa0, 0x202f:input+=" "
+			_:input+=value[i]
+	input=input.strip_edges().to_lower()
 	if input.begins_with("<") and input.ends_with(">"):
 		input=input.substr(1,input.length()-2).strip_edges()
 	input=input.trim_suffix("/")

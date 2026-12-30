@@ -21,7 +21,7 @@ const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
 const RETRY_MIN_REMAINING_MS := 500
 const RETRY_LEVEL_WINDOW := Codec.FRAME >> 1
 const TUSK_RETRY_MAX_PCM_BYTES := Codec.RATE * 2
-const TUSK_RETRY_RATES := [0.76, 0.90]
+const TUSK_RETRY_RATES := [0.76, 0.90, 0.68]
 const SAME_WORD_INTERVAL_MS := 650
 const DEFAULT_NOISE_FLOOR := 0.0007
 const MIC_CHECK_INTERVAL_MS := 500
@@ -858,7 +858,10 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int) -> bool:
 	# sur les commandes incertaines qui restent à vérifier.
 	var rate := 1.12 if raw.is_empty() else Incantations.retry_rate(raw)
 	var samples := pcm
-	if rate != 1.0 or raw.is_empty():
+	if Incantations.clarify_consonants(raw):
+		samples = _short_consonants(pcm, rate, 0)
+		if samples.is_empty():return false
+	elif rate != 1.0 or raw.is_empty():
 		samples = _resample_retry(pcm, rate, raw.is_empty())
 	_serial = (_serial + 1) & 0x7fffffff
 	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
@@ -869,6 +872,33 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int) -> bool:
 	_dispatch(_serial)
 	return true
 
+# Les consonnes finales très brèves ont beaucoup moins d’énergie que la
+# voyelle. Compression douce uniquement sur la copie destinée au décodeur.
+func _short_consonants(pcm: PackedByteArray, rate: float, tail_ms: int = 150) -> PackedByteArray:
+	var peak := 0
+	var count := pcm.size() >> 1
+	for i in count:
+		peak = maxi(peak, absi(pcm.decode_s16(i*2)))
+	if peak < 600:return PackedByteArray()
+	var samples := PackedByteArray()
+	var length := floori((count - 1) / rate) + 1
+	samples.resize((length + roundi(Codec.RATE * tail_ms / 1000.)) * 2)
+	var gain := minf(24000.0, peak * 3.0) / pow(peak, .72)
+	var previous := 0.0
+	var left := -1
+	var right := 0.0
+	for i in length:
+		var at := i * rate
+		var index := floori(at)
+		if index != left:
+			var a := pcm.decode_s16(index*2)
+			var b := pcm.decode_s16(mini(index+1,count-1)*2)
+			previous = signi(a)*pow(absi(a),.72)
+			right = signi(b)*pow(absi(b),.72)
+			left = index
+		samples.encode_s16(i*2,int(lerpf(previous,right,at-index)*gain))
+	return samples
+
 func _retry_tusk(attempt: Dictionary, now: int) -> bool:
 	if _worker_port == 0 or not attempt.has("tusk_pcm") or now + RETRY_MIN_REMAINING_MS >= attempt.expires:
 		return false
@@ -876,7 +906,8 @@ func _retry_tusk(attempt: Dictionary, now: int) -> bool:
 	# La tentative ordinaire a déjà terminé sans produire de transcription.
 	var index: int = attempt.get("tusk_retry", 0)
 	var pcm: PackedByteArray = attempt.tusk_pcm
-	var samples := _resample_retry(pcm, TUSK_RETRY_RATES[index], index == 0)
+	var samples := _short_consonants(pcm, TUSK_RETRY_RATES[index]) if index == 2 else _resample_retry(pcm, TUSK_RETRY_RATES[index], index == 0)
+	if samples.is_empty():return false
 	_serial = (_serial + 1) & 0x7fffffff
 	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": "",
 		"expected_spell": Incantations.TUSK, "context": Incantations.context_weight("")}

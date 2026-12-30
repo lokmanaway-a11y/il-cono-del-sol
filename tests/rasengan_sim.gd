@@ -41,16 +41,16 @@ func _wall_projection() -> void:
 	await _frames(1, {1: {"punch": true, "yaw": PI / 2.0, "punch_angles": aim}})
 	var hit := _event("hit", RASENGAN)
 	var punch := _event("punch", RASENGAN)
-	_check(hit.get("value") == 72.0 and punch.get("value") == 1.0 and punch.get("target") == 2
-		and victim.hp == 28.0 and source.rasengan == 0.0 and source.charge == 0.0,
-		"Le clic utilise sa propre visée et inflige aussitôt deux fois le maximum des poings")
+	_check(hit.get("value") == 48.0 and punch.get("value") == 1.0 and punch.get("target") == 2
+		and victim.hp == 52.0 and source.rasengan == 0.0 and source.charge == 0.0,
+		"Le clic utilise sa propre visée et inflige aussitôt 48 PV au contact")
 	_check(victim.velocity.length() > 22.0, "Le contact projette avec une impulsion comparable à Répulsion")
 	await _frames(25, {1: {"punch": true}})
 	var impact := _event("impact", RASENGAN)
-	_check(victim.pin > 0.6 and impact.get("msg") == "Plaqué au mur" and victim.hp == 28.0,
+	_check(victim.pin > 0.6 and impact.get("msg") == "Plaqué au mur" and victim.hp == 52.0,
 		"Le choc encastre la cible dans le mur sans dégâts supplémentaires")
 	await _frames(70)
-	_check(victim.pin == 0.0 and victim.hp == 28.0 and _event("punch", -1).is_empty(),
+	_check(victim.pin == 0.0 and victim.hp == 52.0 and _event("punch", -1).is_empty(),
 		"Le plaquage cesse et le maintien du clic ne prépare aucun second coup")
 	wall.free()
 
@@ -59,7 +59,7 @@ func _fall_protection() -> void:
 	await _setup(Vector3(0, 15.03, 0), Vector3(0, 15.03, -2.3))
 	await _strike(RASENGAN)
 	await _frames(130)
-	_check(victim.position.y < 0.1 and victim.hp == 28.0 and not victim.rasengan_impact_protected,
+	_check(victim.position.y < 0.1 and victim.hp == 52.0 and not victim.rasengan_impact_protected,
 		"Une chute prolongée due au Rasengan se termine sans dégâts de collision")
 	platform.free()
 
@@ -102,7 +102,7 @@ func _contact_rules() -> void:
 	await _setup()
 	victim.anchor = 2.0
 	await _strike(RASENGAN)
-	_check(victim.hp == 28.0 and victim.velocity.is_zero_approx(), "Ancrage bloque l’impulsion et la frappe reste valide")
+	_check(victim.hp == 52.0 and victim.velocity.is_zero_approx(), "Ancrage bloque l’impulsion et la frappe reste valide")
 
 func _setup(from := Vector3(0, 0.03, 0), to := Vector3(0, 0.03, -2.3)) -> void:
 	sim.start({1: {}, 2: {}}, {1: KIT}, [from, to], [], false)

@@ -42,7 +42,7 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 19 | Répulsion céleste | 13 s | 15 m | Classique. « Shinra Tensei » déclenche la même onde. À 30 m/s sur 360°, le front atteint chaque cible visible une fois. 15 dégâts directs et poussée de 24 à 35 m/s avant résistances et plafond de vitesse. |
 | 20 | Naissance de l’astre divin | 30 s | 24 m | Ultime. « Chibaku Tensei » saisit la cible visible et la soulève de 8 m au plus. À 2,40 s, l’astre relâche la cible et explose. Il inflige jusqu’à 70 PV et repousse les adversaires et objets dans un rayon de 10 m. |
 | 21 | Tusk | 12 s | 30 m | Classique. Équipe cinq ongles pendant 8 s. Chaque clic principal tire un ongle à 38 m/s, à 0,20 s d’intervalle minimum. Une touche inflige 11 dégâts. |
-| 22 | Rasengan | 16 s | 2,85 m | Classique. Arme la main pendant 5 s. Le prochain clic principal frappe immédiatement et inflige 72 dégâts au contact. Il projette la cible, qui peut être plaquée au mur. |
+| 22 | Rasengan | 16 s | 2,85 m | Classique. Arme la main pendant 5 s. Le prochain clic principal frappe immédiatement et inflige 48 dégâts au contact. Il projette la cible, qui peut être plaquée au mur. |
 
 Les deux Répulsions peuvent plaquer un joueur si l’impulsion et la vitesse entrante sont dirigées vers un vrai mur. L’hôte maintient le joueur à la hauteur du choc pendant 1 s (0,34 s sous résistance), sans répéter les dégâts d’impact. Si le support disparaît, le joueur retombe. Les limites invisibles, sols et plafonds sont exclus. L’onde céleste part d’un point fixe et n’intercepte aucun projectile. Les adversaires derrière un obstacle solide ou ayant déjà croisé le front ne sont pas frappés une seconde fois.
 

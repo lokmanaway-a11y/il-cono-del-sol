@@ -48,7 +48,7 @@ func active() -> bool:
 
 # Le nombre de tirs est celui d'avant le départ de l'ongle.
 func muzzle(before_shot: int) -> Vector3:
-	if _world_orbit != null:
+	if _world_orbit != null and _world_orbit.visible:
 		return _world_orbit.muzzle(SHOTS-before_shot)
 	if _world_hand != null and _world_hand.visible:
 		return _world_hand.nails.muzzle(SHOTS-before_shot)
@@ -121,8 +121,7 @@ func _rig_hand(actor, aim: Vector3, palm: Basis) -> void:
 			var maximum: float = (rig.THUMB if finger == 4 else rig.FLEX)[part]
 			phalanx.basis = Basis(Vector3.BACK,spread) * phalanx.basis * Basis(Vector3.RIGHT,lerpf(.015,maximum,fold[finger]))
 			skeleton.set_bone_pose(index,skeleton.get_bone_pose(index).interpolate_with(phalanx,w))
-	if _world_orbit == null:
-		_world_orbit = Hand.make_orbits(actor,false)
+	prepare_world(actor)
 	_world_orbit.show()
 	var to_actor: Transform3D = actor.global_transform.affine_inverse() * skeleton.global_transform
 	for finger in 5:
@@ -130,6 +129,11 @@ func _rig_hand(actor, aim: Vector3, palm: Basis) -> void:
 		var tip := to_actor * skeleton.get_bone_global_pose(last)
 		tip.origin += tip.basis.y * float(Hand.LENGTHS[finger][2])
 		_world_orbit.place(finger,tip,aim,time,light[finger])
+
+func prepare_world(actor) -> void:
+	if actor.rig and _world_orbit == null:
+		_world_orbit = Hand.make_orbits(actor,false)
+		_world_orbit.hide()
 
 func prepare_view(actor,hand:MeshInstance3D) -> Hand:
 	var view := hand.get_node_or_null("MainTusk") as Hand

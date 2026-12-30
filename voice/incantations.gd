@@ -44,12 +44,12 @@ const RETRY_TRANSCRIPTS := {
 	"britaaidemoi": 18, "regardeaidemoi": 18, "pritaaidemoi": 18, "caraidemoi": 18,
 	"parmutation": 3, "pauldesmillemorts": 15, "oncrache": 7,
 	"recoucher": 9, "rickochef": 9, "ricochef": 9, "ricardaidemoi": 18, "pommedesmillemorts": 15,
-	"charadansait": 19, "cheradansait": 19, "charatenseigne": 19, "charatels": 19, "chartenseigne": 19,
+	"chiendans": 19, "sherradansait": 19, "cherradansait": 19, "charadansait": 19, "cheradansait": 19, "charatenseigne": 19, "charatels": 19, "chartenseigne": 19,
 }
 const RETRY_RATES := {
 	"paralysique": 1.17, "parrepulsion": 1.11, "encrash": 1.11,
 	"recoucher": 1.0, "ricardaidemoi": 1.08, "pommedesmillemorts": 1.0,
-	"rickochef": 1.0, "ricochef": 1.0, "charadansait": 1.08, "cheradansait": 1.08,
+	"rickochef": 1.0, "ricochef": 1.0, "chiendans": 1.0, "sherradansait": 1.0, "cherradansait": 1.0, "charadansait": 1.08, "cheradansait": 1.08,
 	"charatenseigne": 1.0, "charatels": 1.0, "chartenseigne": 1.0,
 	"pommedesmillemasques": 1.11, "regardeaidemoi": 1.11,
 }
@@ -83,7 +83,7 @@ const TRANSCRIPTS = {
 	"barrage":17,
 	"naissancedelastredivin":20, "chibakutensei":20, "chibakutense":20, "chibakoutensei":20, "chibakoutense":20,
 	# Transcriptions de la formule entière sur les voix françaises.
-	"shibacutenc":20, "chibacutenc":20, "shibacutanc":20, "chibacutanc":20, "chibakutancest":20, "thibackoutenseigne":20, "chibakoutenseigne":20,
+	"shibaputanc":20, "shibacutenc":20, "chibacutenc":20, "shibacutanc":20, "chibacutanc":20, "chibakutancest":20, "thibackoutenseigne":20, "chibakoutenseigne":20,
 	"kibakutenseigne":20, "shibacutansait":20, "shibacutensait":20, "shibakoutansey":20,
 	"tchibakoutensei":20, "tchibakutensei":20, "shibakutensei":20, "chibakoutensai":20,
 	"repulsionceleste":19,
@@ -136,12 +136,24 @@ static func context_weight(raw: String) -> int:
 	match _normalize(raw).replace(" ", ""):
 		"ritaaidemoi", "pritaaidemoi", "caraidemoi": return 18
 		"recoucher", "ricardaidemoi", "pommedesmillemorts", "rickochef", "ricochef": return 18
-		"", "parmutation", "charadansait", "cheradansait", "charatenseigne", "charatels", "chartenseigne", "pauldesmillemorts", "oncrache": return 13
+		"charadansait", "chiendans", "sherradansait", "cherradansait": return 18
+		"", "parmutation", "cheradansait", "charatenseigne", "charatels", "chartenseigne", "pauldesmillemorts", "oncrache": return 13
 	return 18 if not RETRY_TRANSCRIPTS.has(_normalize(raw).replace(" ", "")) else 0
+
+static func clarify_consonants(raw: String) -> bool:
+	return _normalize(raw).replace(" ", "") in ["charadansait", "cheradansait"]
 
 static func retry_rate(raw: String) -> float:
 	var key := _normalize(raw).replace(" ", "")
 	return RETRY_RATES.get(key, 1.14 if RETRY_TRANSCRIPTS.has(key) else 1.0)
+
+# Sur les deux syllabes japonaises, tinyASR hésite entre « en » et
+# « an », et entre « sei », « sey » et « saï ». Exiger les deux mots.
+static func _shinra(key: String) -> bool:
+	for start: String in ["shinra", "chinra", "shinera", "chinera", "shynra", "shira", "shara", "chara", "shera", "chera", "shinla", "chinla"]:
+		if key.begins_with(start) and key.substr(start.length()) in ["tensei","tensey","tensai","tense","tensi","tensait","tansei","tansey","tansai","tanse","tanc","tenc","teense","tenseil","tenseille","tenseye"]:
+			return true
+	return key in ["charatempsc", "charlesattensi", "chainlatnc", "chinlatnc", "chantlatnc"]
 
 static func identify(raw: String) -> int:
 	var normalized := _normalize(raw)
@@ -150,6 +162,7 @@ static func identify(raw: String) -> int:
 	if short_spell >= 0:
 		return short_spell
 	var compact := normalized.replace(" ", "")
+	if _shinra(compact):return 19
 	if _rika(compact):
 		return 18
 	# « La gravité » déclenche un faux positif dans les deux séries de témoins.

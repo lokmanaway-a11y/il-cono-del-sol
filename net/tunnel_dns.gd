@@ -13,13 +13,16 @@ static func query(host: String, id: int) -> PackedByteArray:
 	packet.append_array(PackedByteArray([0, 0, _A, 0, _IN]))
 	return packet
 
-static func has_answer(packet: PackedByteArray, question: PackedByteArray, host: String) -> bool:
+static func is_authoritative(packet: PackedByteArray, question: PackedByteArray) -> bool:
 	if question.size() <= _HEADER_SIZE or packet.size() < question.size() or _u16(packet, 0) != _u16(question, 0):
 		return false
-	# Réponse autoritaire à une requête standard, sans troncature ni erreur DNS.
-	if (_u16(packet, 2) & 0xfe0f) != 0x8400 or _u16(packet, 4) != 1:
+	# Réponse autoritaire à une requête standard, sans troncature, y compris NXDOMAIN.
+	if (_u16(packet, 2) & 0xfe0f) not in [0x8400, 0x8403] or _u16(packet, 4) != 1:
 		return false
-	if packet.slice(_HEADER_SIZE, question.size()) != question.slice(_HEADER_SIZE):
+	return packet.slice(_HEADER_SIZE, question.size()) == question.slice(_HEADER_SIZE)
+
+static func has_answer(packet: PackedByteArray, question: PackedByteArray, host: String) -> bool:
+	if not is_authoritative(packet, question) or (_u16(packet, 2) & 15) != 0:
 		return false
 	var offset := question.size()
 	for _record in range(_u16(packet, 6)):
@@ -86,11 +89,14 @@ static func https_ipv4(body:PackedByteArray,host:String) -> String:
 			continue
 		var address = rr.get("data")
 		if rr.get("name") is String and rr.name.to_lower().trim_suffix(".") == host \
-			and address is String and not address.contains(":") and address.is_valid_ip_address():
-			var o:PackedStringArray=address.split(".")
-			var first:=int(o[0])
-			var second:=int(o[1])
-			if first in [0,10,127] or first>=224 or (first==169 and second==254) or (first==192 and second==168) or (first==172 and second>=16 and second<32) or (first==100 and second>=64 and second<128):
-				continue
+			and address is String and public_ipv4(address):
 			return address
 	return ""
+
+static func public_ipv4(address: String) -> bool:
+	if address.contains(":") or not address.is_valid_ip_address():return false
+	var o := address.split(".")
+	if o.size()!=4:return false
+	var a := int(o[0])
+	var b := int(o[1])
+	return not (a in [0,10,127] or a>=224 or (a==169 and b==254) or (a==192 and (b==168 or (b==0 and int(o[2])==0))) or (a==172 and b>=16 and b<32) or (a==100 and b>=64 and b<128) or (a==198 and b in [18,19]))

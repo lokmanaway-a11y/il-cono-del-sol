@@ -1,12 +1,18 @@
-# Il Cono del Sol · Aperçu 0.3.19 · Windows et Linux x64
+# Il Cono del Sol · Aperçu 0.3.20 · Windows et Linux x64
 
-[Télécharger pour Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319.zip) · [Télécharger pour Linux](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.19/Il-Cono-del-Sol-0319-Linux.zip) · [Vidéo de combat](preuves/0319/Combat.mp4) · [Quatre postures](preuves/0319/postures-repos.jpg) · [Tests et captures](preuves/0319/README.md) · [Mesures vocales](preuves/0319/Voix.md)
+[Télécharger pour Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.20/Il-Cono-del-Sol-0320.zip) · [Télécharger pour Linux](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.20/Il-Cono-del-Sol-0320-Linux.zip) · [Vidéo de combat](preuves/0319/Combat.mp4) · [Quatre postures](preuves/0319/postures-repos.jpg) · [Tests et mesures](preuves/0320/README.md) · [Mesures vocales](preuves/0320/Voix.md)
 
-Extrais tout le ZIP dans un **nouveau dossier**. Ouvre **Il Cono del Sol.exe** sous Windows ou exécute **./Lancer.sh** sous Linux. Si ton extracteur a perdu les droits d’exécution, utilise **sh Lancer.sh**. Garde le PCK, les bibliothèques et le répertoire voice_runtime à côté du jeu. Rendu OpenGL 3, sans Vulkan obligatoire. Solo hors ligne. Tous les membres du salon doivent utiliser la 0.3.19.
+Extrais tout le ZIP dans un **nouveau dossier**. Ouvre **Il Cono del Sol.exe** sous Windows ou exécute **./Lancer.sh** sous Linux. Si ton extracteur a perdu les droits d’exécution, utilise **sh Lancer.sh**. Garde le PCK, les bibliothèques et le répertoire voice_runtime à côté du jeu. Rendu OpenGL 3, sans Vulkan obligatoire. Solo hors ligne. Tous les membres du salon doivent utiliser la 0.3.20.
+
+## Changements de la 0.3.20
+
+- **Salon privé** — Le jeu prépare le tunnel pendant le chargement. Attends que **Copier le lien** apparaisse. Le jeu vérifie la connexion au salon en passant par Cloudflare avant de proposer le lien.
+- **Incantations** — Dis « Teusk » même brièvement. Pour Répulsion céleste, prononce « Shinra Tensei » en entier ou utilise « Répulsion céleste ».
+- **Combat** — Le Rasengan inflige 48 PV au lieu de 72. Le son de contact du coup de poing baisse de 5 dB. Le jeu prépare les sons courts et la géométrie des tirs de Tusk avant de combattre.
 
 ## Deux techniques normales
 
-- **Rasengan**. Une sphère bleue tourbillonne au-dessus de ta paume pendant 5 s. Clique une fois pour frapper immédiatement, même sans charge. Portée de 2,85 m, 72 PV au contact et projection à 24 m/s. Un choc au mur peut immobiliser la cible pendant 1 s. Le mur et la chute consécutive n’ajoutent aucun dégât. Le coup est consommé même à vide. Recharge de 16 s dès l’armement.
+- **Rasengan**. Une sphère bleue tourbillonne au-dessus de ta paume pendant 5 s. Clique une fois pour frapper immédiatement, même sans charge. Portée de 2,85 m, 48 PV au contact et projection à 24 m/s. Un choc au mur peut immobiliser la cible pendant 1 s. Le mur et la chute consécutive n’ajoutent aucun dégât. Le coup est consommé même à vide. Recharge de 16 s dès l’armement.
 - **Tusk** se prononce « Teusk ». La main présente cinq ongles en rotation pendant 8 s. Tire au clic gauche, une pointe à la fois, jusqu’à 30 m. Chaque projectile parcourt 38 m/s et inflige 11 PV. Intervalle de 0,20 s, recharge de 12 s dès l’activation.
 - Arme une seule technique à la fois. Passer de l’une à l’autre abandonne les charges restantes. Les recharges continuent. Si tu tenais déjà le bouton, relâche-le et clique à nouveau.
 
@@ -102,7 +108,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Jouer à plusieurs
 
-Utilisez la 0.3.19 chez l’hôte et les invités. Le protocole réseau passe en version 14. Les anciennes versions sont incompatibles. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe** sous Windows ou **Lancer.sh** sous Linux. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Utilisez la 0.3.20 chez l’hôte et les invités. Le protocole reste en version 14. Utilisez la même mise à jour pour jouer avec les mêmes dégâts. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe** sous Windows ou **Lancer.sh** sous Linux. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
