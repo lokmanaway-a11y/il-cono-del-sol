@@ -1,0 +1,77 @@
+name: Joindre le ZIP Windows complet à la préversion 0.3.10
+on:
+  push:
+    branches:
+      - windows-alpha-0.3.10
+    paths:
+      - .github/workflows/portable-0310.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Vérifier le paquet et inclure le modèle français
+        run: |
+          set -eu
+          sha256sum -c ICS-0310-SHA256.txt
+          mkdir -p voice_runtime/kroko-fr
+          curl --retry 2 -fsSL "https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/encoder.onnx" -o voice_runtime/kroko-fr/encoder.onnx
+          echo "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b  voice_runtime/kroko-fr/encoder.onnx" | sha256sum -c -
+          cp README.md LIRE-MOI.txt
+          zip -q Il-Cono-del-Sol-0310.zip LIRE-MOI.txt voice_runtime/kroko-fr/encoder.onnx
+          unzip -tq Il-Cono-del-Sol-0310.zip
+          sha256sum Il-Cono-del-Sol-0310.zip > ICS-0310-SHA256.txt
+      - name: Ajouter les pièces jointes au brouillon GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.10 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.10 Il-Cono-del-Sol-0310.zip ICS-0310-SHA256.txt
+  windows:
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - name: Télécharger et extraire le ZIP du brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.10 -R "$env:GITHUB_REPOSITORY" -p 'Il-Cono-del-Sol-0310.zip' -p 'ICS-0310-SHA256.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Brouillon inaccessible' }
+          $hash = (Get-Content 'ICS-0310-SHA256.txt').Split(' ')[0]
+          if ((Get-FileHash 'Il-Cono-del-Sol-0310.zip' -Algorithm SHA256).Hash -ne $hash) { throw 'Empreinte invalide' }
+          Expand-Archive 'Il-Cono-del-Sol-0310.zip' -DestinationPath Jeu
+      - name: Démarrer le véritable EXE et vérifier la fermeture de ses compagnons
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = (Resolve-Path Jeu).Path
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--headless --max-fps 30 --quit-after 300 --verbose --log-file user://smoke.log' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru
+          $watch = $false
+          $cf = $false
+          for ($n=0; $n -lt 50; $n++) {
+            if ($game.HasExited) {break}
+            if ((Get-Process -Name 'tunnel-watch' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\tunnel-watch.exe" })) { $watch=$true }
+            if ((Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\cloudflared.exe" })) { $cf=$true }
+            Start-Sleep -Milliseconds 250
+          }
+          if (-not $game.WaitForExit(30000)) { throw "Le jeu ne se ferme pas." }
+          $game.WaitForExit()
+          $all = (Get-Content 'out.txt','err.txt' -Raw) -join "`n"
+          $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\smoke.log'
+          if (Test-Path $log) { $all += Get-Content $log -Raw }
+          $loaded = $all -match 'main\.tscn|main\.gdc|main\.scn'
+          $errors = $all -match 'SCRIPT ERROR:|^ERROR:|\nERROR:|Parse Error:'
+          Write-Host "Sortie $($game.ExitCode) / scène principale $loaded / erreurs $errors / surveillant $watch / processus cloudflared $cf"
+          Start-Sleep 2
+          $remaining = Get-Process -Name 'tunnel-watch','cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }
+          if ($remaining) { throw 'Processus annexe restant' }
+          if ($game.ExitCode -ne 0 -or $errors -or (-not $watch -and -not $loaded)) { throw 'Démarrage non confirmé' }
+          Write-Host "Test Windows sans rendu terminé. Aucun tunnel du jeu en mémoire."
