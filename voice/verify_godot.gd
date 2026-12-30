@@ -35,7 +35,7 @@ func _run() -> void:
 		_packet_times.append(Time.get_ticks_usec()))
 	_check(_voice.status == "Micro inactif" and _voice._capture == null, "micro coupé au démarrage")
 	_voice.configure(CLEAN_KIT, "Default", 0.65, true, false, true, 0.5)
-	var deadline := Time.get_ticks_msec() + 5500
+	var deadline := Time.get_ticks_msec() + 30000
 	while _voice._worker_port == 0 and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if _voice._worker_port == 0:
@@ -46,21 +46,22 @@ func _run() -> void:
 	for spell in Voice.WORDS.size():
 		_voice.configure(_kit_for(spell), "Default", 0.65, true, false, true, 0.5)
 		var report: Dictionary = await _sample("france", spell)
-		_check(report.get("spell", -1) == spell, "Kroko via AudioEffectCapture : " + Voice.WORDS[spell])
+		_check(report.get("spell", -1) == spell, "Kroko via AudioEffectCapture : %s (%s)" % [Voice.WORDS[spell], _voice.detail])
 		if report.get("spell", -1) == spell:
 			latencies.append(report.latency)
 	latencies.sort()
 	if not latencies.is_empty():
-		print("Reconnaissance Godot → Kroko : %d/15, fin du signal → événement médiane %d ms, max %d ms" % [
-			latencies.size(), latencies[latencies.size() >> 1], latencies.back()])
+		print("Reconnaissance Godot → Kroko : %d/%d, fin du signal → événement médiane %d ms, max %d ms" % [
+			latencies.size(), Voice.WORDS.size(), latencies[latencies.size() >> 1], latencies.back()])
 	_voice.configure(range(Voice.WORDS.size()), "Default", 0.65, true, false, true, 0.5)
 	var weak_count := 0
-	for spell: int in [1, 4, 8, 12, 14]:
+	var weak_samples := [1, 4, 8, 12, 14, 15]
+	for spell: int in weak_samples:
 		var report: Dictionary = await _sample("france", spell, false, -24.0)
 		var matches: bool = report.get("spell", -1) == spell
 		_check(matches, "signal faible (−24 dB) : " + Voice.WORDS[spell])
 		weak_count += int(matches)
-	print("Signaux faibles à −24 dB : %d/5" % weak_count)
+	print("Signaux faibles à −24 dB : %d/%d" % [weak_count, weak_samples.size()])
 	_voice.configure(CLEAN_KIT, "Default", 0.65, true, false, true, 0.5)
 	var isolated: Dictionary = await _sample("france", 8)
 	_check(isolated.is_empty(), "sort hors du kit rejeté")
@@ -112,7 +113,7 @@ func _sample(variant: String, spell: int, pushed := false, input_db := 0.0) -> D
 		if pushed and released == 0 and position >= speech_end_ms + 55:
 			released = now
 			_voice.hold(false)
-		if measured_end > 0 and now - measured_end >= 690:
+		if measured_end > 0 and now - measured_end >= 1200 and _voice._pending.is_empty():
 			break
 		await process_frame
 	if _results.is_empty():

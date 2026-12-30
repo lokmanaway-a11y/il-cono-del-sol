@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const Spells = preload("res://sim/spells.gd")
 const RADIUS := 0.34
 const STAND := 1.78
 const CROUCH := 1.08
@@ -7,6 +8,10 @@ const WALK_SPEED := 6.2
 const RUN_SPEED := 9.7
 const CROUCH_SPEED := 3.35
 const JUMP_SPEED := 8.45
+const AIR_JUMP_SPEED := 7.55
+const HOP_WINDOW := 0.11
+const HOP_BONUS := 0.75
+const HOP_SPEED_LIMIT := 1.14
 const GRAVITY := 22.0
 const STEP_HEIGHT := 0.36
 const MANTLE_HEIGHT := 2.5
@@ -49,7 +54,6 @@ var punch_delay := 0.0
 var release_charge := -1.0
 var ult := 0.0
 var cd: Array[float] = []
-var windup: Dictionary = {}
 var history: Array[Dictionary] = []
 var history_interval := 0.0
 var last_attacker := 0
@@ -63,15 +67,20 @@ var slide := 0.0
 var dash_timer := 0.0
 var jump_buffer := 0.0
 var coyote := 0.0
+var air_jump_used := false
+var hop_window := 0.0
 var inverted := false
 var suppress_floor := false
 var mantle := 0.0
 var mantle_path: PackedVector3Array = []
 var mantle_duration := 0.0
+var mantle_vault := false
+var high_ledge := false
 var mantle_exit_velocity := Vector3.ZERO
 var wall_mode := WallMode.NONE
 var wall_normal := Vector3.ZERO
 var wall_used := false
+var last_wall_jump := Vector3.ZERO
 var wall_run_remaining := 0.0
 var wall_run_direction := Vector3.ZERO
 var wall_run_speed := 0.0
@@ -105,7 +114,7 @@ func _init() -> void:
 	floor_stop_on_slope = true
 	floor_constant_speed = true
 	safe_margin = 0.025
-	cd.resize(15)
+	cd.resize(Spells.CD.size())
 	cd.fill(0.0)
 
 func height() -> float:
@@ -124,7 +133,7 @@ func move_direction(move: Vector2) -> Vector3:
 	return Vector3(move.x, 0.0, move.y).rotated(Vector3.UP, yaw).limit_length()
 
 func update_timers(dt: float) -> void:
-	for index in range(15):
+	for index in cd.size():
 		cd[index] = maxf(0.0, cd[index] - dt)
 	stun = maxf(0.0, stun - dt)
 	anchor = maxf(0.0, anchor - dt)
@@ -141,6 +150,7 @@ func update_timers(dt: float) -> void:
 	punch_delay = maxf(0.0, punch_delay - dt)
 	jump_buffer = maxf(0.0, jump_buffer - dt)
 	coyote = maxf(0.0, coyote - dt)
+	hop_window = maxf(0.0, hop_window - dt)
 	wall_jump_time = maxf(0.0, wall_jump_time - dt)
 	pin = maxf(0.0, pin - dt)
 	if inverted and inv <= 0.0:
@@ -158,6 +168,7 @@ func set_inverted(enabled: bool) -> void:
 	suppress_floor = true
 	jump_buffer = 0.0
 	coyote = 0.0
+	hop_window = 0.0
 	force_update_transform()
 
 func cancel_traversal() -> void:
@@ -201,11 +212,15 @@ func start_rewind(path: Array[Dictionary]) -> void:
 func reset_to(spawn: Vector3) -> void:
 	cancel_traversal()
 	wall_used = false
+	last_wall_jump = Vector3.ZERO
+	air_jump_used = false
+	hop_window = 0.0
 	gravity_pending = false
 	pin = 0.0
 	set_inverted(false)
 	_set_crouch(false)
 	position = spawn
+	suppress_floor = true
 	force_update_transform()
 	velocity = Vector3.ZERO
 	hp = 80.0 if pact == 1 else 100.0
@@ -235,7 +250,6 @@ func reset_to(spawn: Vector3) -> void:
 	bot_think = 0.0
 	bot_stuck = 0.0
 	bot_input.clear()
-	windup.clear()
 	history.clear()
 	history_interval = 0.0
 	collision_layer = 2
@@ -274,6 +288,8 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if grounded:
 		coyote = 0.11
 		wall_jump_time = 0.0
+		air_jump_used = false
+		last_wall_jump = Vector3.ZERO
 		if not holding_wall or jumping:
 			wall_used = false
 	if jumping and stun <= 0.0:
@@ -297,13 +313,21 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if not can_traverse:
 		_leave_wall(false)
 	elif jumping and wall_jump_time > 0.0:
-		_jump_from_wall(flat)
+		_jump_from_wall(flat, wall_jump_normal)
 		return
+	elif jumping and coyote <= 0.0:
+		var wish := direction if direction.length_squared() > 0.04 else flat
+		if wish.length_squared() <= 0.04:
+			wish = aim().slide(up)
+		var normal := _find_wall(wish.normalized(), true)
+		if normal != Vector3.ZERO:
+			_jump_from_wall(flat, normal)
+			return
 	elif wall_mode != WallMode.NONE:
 		if holding_wall and _move_wall(dt, direction):
 			return
 		_leave_wall()
-	elif holding_wall and not wall_used and direction.length_squared() > 0.04:
+	elif holding_wall and (not wall_used or last_wall_jump != Vector3.ZERO) and direction.length_squared() > 0.04:
 		if _try_enter_wall(dt, direction, grounded, movement.y < -0.15 and absf(movement.x) < 0.35):
 			return
 	var speed := CROUCH_SPEED if crouch else RUN_SPEED if input.get("run", false) else WALK_SPEED
@@ -312,12 +336,20 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if anchor > 0.0:
 		speed *= 0.64
 		flat = flat.move_toward(Vector3.ZERO, 34.0 * dt)
+	var can_jump := anchor <= 0.0 and stun <= 0.0
+	var ground_jump := jump_buffer > 0.0 and coyote > 0.0 and can_jump
+	var hop := ground_jump and grounded and hop_window > 0.0 and slide <= 0.0 \
+		and not crouch and not inverted and stagger <= 0.0 and flat.dot(direction) >= speed * 0.8
 	if slide > 0.0 and grounded:
 		flat = flat.move_toward(Vector3.ZERO, 5.7 * dt)
 		if direction.length_squared() > 0.0:
 			flat = flat.move_toward(direction * flat.length(), dt * 5.0)
 		if flat.length() < 4.2:
 			slide = 0.0
+	elif hop:
+		var limit := speed * HOP_SPEED_LIMIT
+		flat = flat.move_toward(direction * flat.length(), dt * 12.0).limit_length(limit)
+		flat = (flat + direction * HOP_BONUS).limit_length(limit)
 	elif grounded:
 		var accel := 38.0 if direction.length_squared() > 0.0 else 31.0
 		if stagger > 0.0:
@@ -333,11 +365,18 @@ func move_tick(dt: float, input: Dictionary) -> void:
 		vertical -= GRAVITY * dt
 	if inverted:
 		vertical = maxf(vertical, -13.5)
-	if jump_buffer > 0.0 and coyote > 0.0 and anchor <= 0.0 and stun <= 0.0:
+	if ground_jump:
 		vertical = JUMP_SPEED
 		jump_buffer = 0.0
 		coyote = 0.0
+		hop_window = 0.0
 		grounded = false
+	elif jump_buffer > 0.0 and can_jump and not air_jump_used and not inverted \
+		and not _landing_within_jump_buffer(vertical):
+		vertical = maxf(vertical, AIR_JUMP_SPEED)
+		jump_buffer = 0.0
+		air_jump_used = true
+		flat = flat.move_toward(direction * speed, 1.15) if direction.length_squared() > 0.04 else flat
 	if wants_dash:
 		var dash_direction := direction.normalized() if direction.length_squared() > 0.01 else aim().slide(up).normalized()
 		flat = dash_direction * maxf(16.5, flat.length())
@@ -349,6 +388,9 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if grounded and vertical <= 0.0 and flat.length_squared() > 3.0 and stagger <= 0.0:
 		_try_step(flat * dt)
 	move_and_slide()
+	if is_on_floor() and not grounded:
+		hop_window = HOP_WINDOW
+		air_jump_used = false
 	for index in range(get_slide_collision_count()):
 		var contact := get_slide_collision(index)
 		var collider := contact.get_collider()
@@ -361,7 +403,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 func _try_enter_wall(dt: float, direction: Vector3, grounded: bool, forward: bool) -> bool:
 	var wish := direction.normalized()
 	# Le franchissement existant garde la priorité pour les rebords bas.
-	var mantle_result := _start_mantle(wish, velocity) if forward else MantleResult.NO_LEDGE
+	var mantle_result := _start_mantle(wish, velocity) if forward and not wall_used else MantleResult.NO_LEDGE
 	if mantle_result == MantleResult.STARTED:
 		return true
 	var normal := _find_wall(wish)
@@ -378,7 +420,7 @@ func _try_enter_wall(dt: float, direction: Vector3, grounded: bool, forward: boo
 		if grounded or tangent.dot(direction) < 0.35:
 			return false
 		wall_run_direction = tangent
-		wall_run_speed = clampf(velocity.dot(tangent), 6.7, RUN_SPEED)
+		wall_run_speed = clampf(velocity.dot(tangent), 6.7, RUN_SPEED * HOP_SPEED_LIMIT)
 		wall_run_lift = clampf(velocity.y - 0.92, 0.0, 3.2)
 	_enter_wall(mode, normal)
 	if _move_wall(dt, direction):
@@ -386,17 +428,22 @@ func _try_enter_wall(dt: float, direction: Vector3, grounded: bool, forward: boo
 	_leave_wall()
 	return false
 
-func _find_wall(wish: Vector3) -> Vector3:
+func _find_wall(wish: Vector3, for_jump: bool = false) -> Vector3:
 	var side := wish.cross(Vector3.UP)
 	var normal := Vector3.ZERO
 	var nearest := WALL_REACH + 0.12
-	for probe in [wish, side, -side, (wish + side).normalized(), (wish - side).normalized()]:
+	var probes := [wish, side, -side, (wish + side).normalized(), (wish - side).normalized()]
+	if for_jump:
+		probes.append_array([-wish, (-wish + side).normalized(), (-wish - side).normalized()])
+	for probe in probes:
 		var wall := _probe_wall(probe)
 		if wall.is_empty():
 			continue
 		var candidate: Vector3 = wall.normal
+		if last_wall_jump.dot(candidate) >= 0.25:
+			continue
 		var score := float(wall.distance) + candidate.dot(wish) * 0.12
-		if candidate.dot(wish) <= 0.34 and score < nearest:
+		if (for_jump or candidate.dot(wish) <= 0.34) and score < nearest:
 			normal = candidate
 			nearest = score
 	return normal
@@ -461,7 +508,8 @@ func _move_wall(dt: float, direction: Vector3) -> bool:
 	var inward := -wall_normal * 5.2
 	if climbing:
 		var upward := minf(WALL_CLIMB_SPEED, (wall_climb_top - global_position.y) / dt)
-		velocity = inward + Vector3.UP * upward
+		var lateral := velocity.slide(Vector3.UP).slide(wall_normal).move_toward(Vector3.ZERO, 22.0 * dt)
+		velocity = inward + Vector3.UP * upward + lateral
 	else:
 		var remaining := wall_run_remaining / WALL_RUN_TIME
 		var upward := lerpf(-1.10, 0.92, remaining) + wall_run_lift * pow(remaining, 5)
@@ -475,14 +523,23 @@ func _move_wall(dt: float, direction: Vector3) -> bool:
 		_leave_wall()
 	return true
 
-func _jump_from_wall(flat: Vector3) -> void:
-	var normal := wall_jump_normal
+func _jump_from_wall(flat: Vector3, normal: Vector3) -> void:
 	_leave_wall(false)
 	wall_used = true
+	last_wall_jump = normal
 	jump_buffer = 0.0
 	coyote = 0.0
-	velocity = flat.slide(normal).limit_length(7.5) + normal * 6.7 + Vector3.UP * 7.8
+	hop_window = 0.0
+	velocity = flat.slide(normal).limit_length(8.5) + normal * 8.7 + Vector3.UP * maxf(8.75, velocity.y)
 	move_and_slide()
+
+func _landing_within_jump_buffer(vertical: float) -> bool:
+	if vertical >= 0.0:
+		return false
+	var contact := KinematicCollision3D.new()
+	var travel := up_direction * (vertical * jump_buffer - 0.08)
+	return test_move(global_transform, travel, contact, safe_margin) \
+		and contact.get_normal().dot(up_direction) >= cos(floor_max_angle)
 
 func _start_mantle(direction: Vector3, flat: Vector3) -> MantleResult:
 	var start := global_transform
@@ -512,6 +569,8 @@ func _start_mantle(direction: Vector3, flat: Vector3) -> MantleResult:
 		return MantleResult.BLOCKED
 	mantle_path = [start.origin, lifted.origin, lifted.origin + across,
 		lifted.origin + across + landing.get_travel()]
+	high_ledge = rise.y > 1.48
+	mantle_vault = not high_ledge and flat.dot(direction) > 4.5
 	mantle_duration = 0.29 + rise.y * 0.07
 	mantle_exit_velocity = direction * clampf(flat.dot(direction) * 0.65, 2.2, 6.0)
 	mantle = 0.001

@@ -6,7 +6,9 @@ const Simulation=preload("res://sim/sim.gd")
 const Powers=preload("res://art/powers.gd")
 const Interface=preload("res://ui/interface.gd")
 const DEFAULT_KIT=[0,2,4,5,13]
-const PORT=27461
+const PORT=7777
+var prediction
+var points=[]
 const MATCH_SECONDS=360.
 var net=Session.new()
 var voice=Voice.new()
@@ -21,8 +23,6 @@ var mine=1
 var kit=DEFAULT_KIT.duplicate()
 var cfg={"music":true,"pact":0,"skin":0,"nick":"Corbeau","azerty":true,"speed":.45,"shake":.68,"shadow":true,"volume":.75,"sens":.65,"voice":2,"chat":false,"talk":true,"device":"Default","third":true,"fullscreen":false}
 var address="127.0.0.1"
-var code=""
-var port=PORT
 var remaining=MATCH_SECONDS
 var aim=Vector2.ZERO
 var state={}
@@ -66,18 +66,14 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12) if i<4 else range(12,15)):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12) if i<4 else range(12,16)):seen.append(spells[i])
 			if seen.size()==5:kit=seen
-	if OS.has_feature("web"):
-		cfg.shadow=false
-		cfg.voice=0
-		cfg.chat=false
-		cfg.nick="Invité %03d" % randi_range(1,999)
-		cfg.azerty=bool(JavaScriptBridge.eval("navigator.language.startsWith('fr')"))
 	cfg.pact=clampi(cfg.pact,0,3)
 	cfg.skin=clampi(cfg.skin,0,3)
 	cfg.voice=clampi(cfg.voice,0,2)
 	add_child(net)
+	if OS.get_name()=="Windows" and not OS.has_feature("editor"):
+		net.prepare_cloud()
 	add_child(voice)
 	var canvas=CanvasLayer.new()
 	canvas.layer=5
@@ -112,19 +108,6 @@ func _ready():
 		if playing and screen=="game":cast=id)
 	if cfg.fullscreen:DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	go("title")
-	if OS.has_feature("web"):
-		var fragment=str(JavaScriptBridge.eval("location.hash"))
-		if fragment.begins_with("#salon="):
-			code=fragment.trim_prefix("#salon=")
-			browser_join()
-
-func browser_join():
-	address=str(JavaScriptBridge.eval("location.origin"))
-	solo=false
-	join_error=""
-	go("join")
-	if net.join_room(address,PORT,code,cfg.nick,cfg.skin):go("waiting")
-
 func save():
 	var file=ConfigFile.new()
 	for k in cfg:file.set_value("profil",k,cfg[k])
@@ -155,8 +138,8 @@ func lobby_change():
 
 func mic():
 	var active=screen in ["game","settings"]
-	# Le banc d’essai comprend les quinze mots et ne lance aucun sort.
-	var vocabulary=range(15) if screen=="settings" or solo else kit
+	# Le banc d’essai comprend les seize mots et ne lance aucun sort.
+	var vocabulary=range(16) if screen=="settings" or solo else kit
 	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and screen=="game" and !solo and cfg.chat,active and cfg.voice>0,cfg.volume,cfg.voice>0 and screen in ["loadout","lobby","pause"])
 	voice.set_transmit(cfg.talk and screen=="game")
 
@@ -172,10 +155,8 @@ func go(dest):
 	dash=false
 	cast=-1
 	voice.hold(false)
-	if OS.has_feature("web"):
-		JavaScriptBridge.get_interface("kasumi").playing=dest=="game"
-		if dest!="game":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if dest=="game" else Input.MOUSE_MODE_VISIBLE
+	if dest!="game":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	elif get_window().has_focus() or DisplayServer.get_name()=="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if dest=="loadout":selection=kit[0]
 	ui.show_page(dest)
 	mic()
@@ -203,10 +184,11 @@ func leave():
 
 func dispose_match():
 	playing=false
-	for node in [sim,arena]:
+	for node in [sim,arena,prediction]:
 		if is_instance_valid(node):
 			remove_child(node)
 			node.queue_free()
+	prediction=null
 	sim=null
 	arena=null
 	state={}
@@ -216,6 +198,7 @@ func dispose_match():
 func begin(training):
 	dispose_match()
 	solo=training
+	if solo:net.stop_preparation()
 	mine=1 if solo else net.mine
 	arena=Arena.new()
 	add_child(arena)
@@ -233,19 +216,34 @@ func begin(training):
 	taken_end=0
 	word=""
 	toast=""
+	points=Arena.City.SPOTS.duplicate()
+	if solo:points[1]=Vector3(0,.1,3.)
+	else:
+		var rng=RandomNumberGenerator.new()
+		rng.seed=net.match_seed
+		for i in range(points.size()-1,0,-1):
+			var j=rng.randi_range(0,i)
+			var tmp=points[j]
+			points[j]=points[i]
+			points[i]=tmp
 	if solo or net.hosting:
 		sim=Simulation.new()
 		add_child(sim)
-		var points=Arena.City.SPOTS.duplicate()
-		if solo:points[1]=Vector3(0,.1,3.)
-		else:points.shuffle()
 		sim.start({1:{}} if solo else net.roster,{1:kit} if solo else net.kits,points,Arena.City.PROPS,solo,{1:cfg.pact} if solo else net.pacts)
 		sim.shutters=arena.city.shutters
 		if solo:
 			sim.fx.connect(event)
 			sim.players[1].ult=100.
 			sim.bots_active=false
-		else:sim.fx.connect(net.send_fx)
+		else:
+			if net.bots:
+				sim._add_player(-2,[0,1,2,7,13],sim.players.size())
+				sim._add_player(-3,[0,2,4,8,12],sim.players.size())
+			sim.fx.connect(net.send_fx)
+	else:
+		prediction=preload("res://net/prediction.gd").new()
+		add_child(prediction)
+		prediction.setup(mine,cfg.pact)
 	playing=true
 	for id in muted:voice.mute(id,muted[id])
 	go("game")
@@ -269,6 +267,7 @@ func receive(s,personal_data):
 	personal=personal_data
 	if !solo and !net.hosting:
 		remaining=s.time
+		prediction.receive(s,mine,personal_data.ack)
 		if s.has("walls"):arena.city.shutters.apply_masks(s.walls)
 
 func combat_line(msg,col,duration=1100):
@@ -344,20 +343,15 @@ func _input(e):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if cfg.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 			save()
 	if screen!="game":return
-	if OS.has_feature("web") and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
-		if e is InputEventMouseButton and e.pressed:
-			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-			return
-		if e is InputEventMouseMotion:return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
 		fist_held=e.pressed
 		if e.pressed:fist_tap=true
 	if e is InputEventMouseMotion:
-		aim-=e.relative*(.00045+cfg.speed*.0038)
+		aim-=e.relative*(.00045+cfg.speed*.0038)*(.62 if aiming() else 1.)
 		aim.x=wrapf(aim.x,-PI,PI)
 		aim.y=clampf(aim.y,-1.52,1.52)
 	if e is InputEventKey and e.pressed and !e.echo:
-		if (cfg.voice==0 or OS.has_feature("web")) and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
+		if (cfg.voice==0) and e.physical_keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:cast=kit[e.physical_keycode-KEY_1]
 		match e.keycode:
 			KEY_SPACE:jump=true
 			KEY_B:
@@ -366,7 +360,7 @@ func _input(e):
 				save()
 			KEY_E:dash=true
 			KEY_F:
-				if cfg.voice==0 or OS.has_feature("web"):cast=kit[4]
+				if cfg.voice==0:cast=kit[4]
 			KEY_M:
 				cfg.talk=!cfg.talk
 				mic()
@@ -400,13 +394,20 @@ func practice_run():
 	notify("Avance + Espace aux rebords   /   Maj + saut pour passer la rue")
 	toast_end=Time.get_ticks_msec()+3800
 
+func aiming():
+	return screen=="game" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
 func controls():
 	var f=screen=="game"
 	var movement=Vector2.ZERO
 	if f:
 		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
 		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
-	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"climb":f and Input.is_key_pressed(KEY_SPACE),"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT),"cast":cast,"dash":dash}
+	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"climb":f and Input.is_key_pressed(KEY_SPACE),"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_key_pressed(KEY_ALT),"cast":cast,"dash":dash}
+	if cast>=0 and cfg.third and state.has("players") and state.players.has(mine):
+		var direction=arena.shot_direction(state)
+		data.yaw=atan2(-direction.x,-direction.z)
+		data.pitch=asin(clampf(direction.y,-1.,1.))
 	cast=-1
 	fist_tap=false
 	jump=false
@@ -420,13 +421,20 @@ func commands_step(dt,data):
 func _physics_process(dt):
 	if !playing or (solo and screen!="game"):return
 	var data=controls()
+	if !solo and !net.hosting:
+		if remaining<=MATCH_SECONDS and state.has("players") and state.players.has(mine):
+			prediction.predict(dt,data,state.players[mine],net.serial+1)
+			if data.cast>=0:arena.anticipate(data,state.players[mine],personal)
+		net.send_input(data,prediction.body.position,prediction.body.velocity)
+		return
 	if !solo:net.send_input(data)
-	if !solo and !net.hosting:return
 	commands_step(dt,data)
 	remaining=maxf(0.,remaining-dt)
 	tick+=1
 	var snap=sim.snapshot()
 	snap.time=remaining
+	if !solo and net.bots and tick%4==0:
+		net.broadcast_enemies({-2:snap.players[-2],-3:snap.players[-3]})
 	if solo or tick%3!=0:receive(snap,sim.private_state(mine))
 	else:
 		var individual={}
@@ -439,7 +447,9 @@ func _process(dt):
 	if !playing:return
 	flash=move_toward(flash,0.,dt*1.6)
 	marker=move_toward(marker,0.,dt)
-	if !state.is_empty():arena.render(state,dt)
+	if !state.is_empty():arena.render(prediction.interpolate(state,mine) if prediction else state,dt)
 
 func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and screen=="game" and playing:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and screen=="game" and playing:go("pause")

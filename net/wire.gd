@@ -1,19 +1,20 @@
 extends RefCounted
 
-const VERSION := 5
+const VERSION := 6
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
 const EFFECT := 4
 const VOICE := 5
 
-const INPUT_SIZE := 33
+const ENEMIES := 6
+const INPUT_SIZE := 51
 const VOICE_LIMIT := 1100
 const CONTROL_LIMIT := 3072
 const PLAYER_SIZE := 54
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
-const PRIVATE_SIZE := 32
+const PRIVATE_SIZE := 38
 const SNAPSHOT_HEADER := 28
 const FX_HEADER := 43
 const FX_MESSAGE_LIMIT := 240
@@ -37,7 +38,7 @@ static func read_control(packet: PackedByteArray) -> Array:
 		return []
 	return parser.data
 
-static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> PackedByteArray:
+static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary, position := Vector3.ZERO, velocity := Vector3.ZERO) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(INPUT)
 	buffer.put_u32(epoch)
@@ -55,6 +56,8 @@ static func write_input(epoch: int, inputs: Dictionary, ticks: Dictionary) -> Pa
 	buffer.put_u32(ticks.cast)
 	buffer.put_u32(ticks.punch)
 	buffer.put_8(ticks.spell)
+	_put_vector(buffer, position)
+	_put_velocity(buffer, velocity)
 	return buffer.data_array
 
 static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
@@ -74,6 +77,10 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	var cast := buffer.get_u32()
 	var punch := buffer.get_u32()
 	var spell := buffer.get_8()
+	var position := _get_vector(buffer)
+	var velocity := _get_velocity(buffer)
+	if not position.is_finite() or position.length_squared() > 40000.0 or velocity.length_squared() > 22500.0:
+		return {}
 	if serial == 0 or absi(move_x) > 127 or absi(move_y) > 127:
 		return {}
 	var move := Vector2(move_x, move_y) / 127.0
@@ -82,9 +89,10 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) \
 			or not _valid_tick(cast, serial) or not _valid_tick(punch, serial):
 		return {}
-	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 14)):
+	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 15)):
 		return {}
 	return {
+		"position": position, "velocity": velocity,
 		"data": {
 			"move": move.limit_length(), "yaw": raw_yaw * PI / 32767.0,
 			"pitch": clampf(raw_pitch * PI / 32767.0, -PI / 2.0, PI / 2.0),
@@ -117,7 +125,7 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 			buffer.put_u8((int(mask)>>shift)&255)
 	for id: int in players:
 		var player: Dictionary = players[id]
-		buffer.put_u32(id)
+		buffer.put_32(id)
 		_put_vector(buffer, player.get("pos", Vector3.ZERO))
 		_put_velocity(buffer, player.get("vel", Vector3.ZERO))
 		_put_angle(buffer, player.get("yaw", 0.0))
@@ -130,9 +138,14 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 		var posture := int(player.get("crouch", false)) | (int(player.get("grounded", true)) << 1)
 		posture |= (int(player.get("sliding", false)) << 2) | (int(player.get("dashing", false)) << 3)
 		posture |= clampi(player.get("wall_mode",0),0,2) << 4
+		posture |= int(player.get("air_jump",false)) << 6
+		posture |= int(player.get("vault",false)) << 7
 		buffer.put_u8(posture)
 		var normal: Vector3 = player.get("wall_normal",Vector3.ZERO)
-		buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
+		if player.get("wall_mode",0)==0:
+			buffer.put_u8(int(player.get("high_ledge",false)))
+		else:
+			buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
 		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
 		buffer.put_u8(ceili(clampf(player.get("mantle", 0.0), 0.0, 1.0) * 255.0))
 	for prop: Dictionary in props:
@@ -147,10 +160,11 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 		_put_angle(buffer, clone.get("yaw", 0.0))
 	return buffer.data_array
 
-static func personal(state: Dictionary) -> PackedByteArray:
+static func personal(state: Dictionary, ack := 0) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()
+	buffer.put_u32(ack)
 	var cooldowns: Array = state.get("cd", [])
-	for index in range(15):
+	for index in range(16):
 		_put_timer(buffer, cooldowns[index] if index < cooldowns.size() else 0.0)
 	buffer.put_u16(clampi(int(round(state.get("ult", 0.0) * 100.0)), 0, 10000))
 	return buffer.data_array
@@ -184,7 +198,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 	var props := []
 	var clones := []
 	for _index in range(player_count):
-		var id := buffer.get_u32()
+		var id := buffer.get_32()
 		var player := {
 			"pos": _get_vector(buffer), "vel": _get_velocity(buffer),
 			"yaw": _get_angle(buffer), "pitch": _get_angle(buffer),
@@ -193,15 +207,21 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		for timer: String in STATUS_TIMERS:
 			player[timer] = _get_timer(buffer)
 		var posture := buffer.get_u8()
+		player.vault = bool(posture & 128)
+		player.air_jump = bool(posture & 64)
 		player.crouch = bool(posture & 1)
 		player.grounded = bool(posture & 2)
 		player.sliding = bool(posture & 4)
 		player.dashing = bool(posture & 8)
 		player.wall_mode = (posture >> 4) & 3
-		var wall_yaw := buffer.get_u8() * TAU / 256.
+		var wall_data := buffer.get_u8()
+		player.high_ledge = not player.wall_mode and wall_data==1
+		var wall_yaw := wall_data * TAU / 256.
 		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
 		player.mantle = buffer.get_u8() / 255.0
+		if not player.pos.is_finite() or player.pos.length_squared() > 40000.0 or players.has(id):
+			return {}
 		players[id] = player
 	for _index in range(prop_count):
 		props.append({
@@ -210,13 +230,14 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		})
 	for _index in range(clone_count):
 		clones.append({"id": buffer.get_u32(), "pos": _get_vector(buffer), "yaw": _get_angle(buffer)})
+	var ack := buffer.get_u32()
 	var cooldowns := []
-	for _index in range(15):
+	for _index in range(16):
 		cooldowns.append(_get_timer(buffer))
 	return {
 		"serial": serial,
 		"state": {"walls":walls, "players": players, "props": props, "clones": clones, "time": match_time},
-		"personal": {"cd": cooldowns, "ult": buffer.get_u16() / 100.0},
+		"personal": {"ack": ack, "cd": cooldowns, "ult": buffer.get_u16() / 100.0},
 	}
 
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
@@ -250,11 +271,15 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 	var kind := buffer.get_u8()
 	if kind >= FX_KINDS.size():
 		return {}
-	return {
+	var event := {
 		"kind": FX_KINDS[kind], "id": buffer.get_32(), "target": buffer.get_32(),
 		"spell": buffer.get_8(), "a": _get_vector(buffer), "b": _get_vector(buffer),
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
+
+	if event.spell < -1 or event.spell > 15 or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+		return {}
+	return event
 
 static func voice(epoch: int, source: int, bytes: PackedByteArray) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()

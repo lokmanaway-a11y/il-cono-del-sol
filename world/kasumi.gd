@@ -22,7 +22,11 @@ const PROPS = CRATES + [
 	{"kind":Prop.Kind.BALL,"at":Vector3(-15.3,1.8,-8.)},
 	{"kind":Prop.Kind.BALL,"at":Vector3(-6.9,.55,-2.4)},
 	{"kind":Prop.Kind.BARREL,"at":Vector3(3.63,.65,2.1)},
-	{"kind":Prop.Kind.BARREL,"at":Vector3(12.1,3.8,20.2)}]
+	{"kind":Prop.Kind.BARREL,"at":Vector3(12.1,3.8,20.2)},
+	{"kind":Prop.Kind.CAR,"at":Vector3(-3.85,.70,16)},
+	{"kind":Prop.Kind.CAR,"at":Vector3(3.35,.70,-13.6)},
+	{"kind":Prop.Kind.CAR,"at":Vector3(13.45,.70,15.8)},
+	{"kind":Prop.Kind.CAR,"at":Vector3(18.5,3.94,14)}]
 static func prop_kind(i:int) -> int:
 	return PROPS[i].kind if i>=CRATES.size() and i<PROPS.size() else Prop.Kind.CRATE
 
@@ -60,13 +64,6 @@ func _ready():
 	shutters=preload("res://world/shutters.gd").new()
 	add_child(shutters)
 	runways()
-	for x in [-1,1]:
-		for z in [-22,-10,6,20]:
-			pole(x*5.45,z,12 if z==-22 else (16 if z==-10 else (14 if z==6 else 5)))
-	car(Vector3(-3.85,0,16),"b74b4d")
-	car(Vector3(3.8,0,-12),"ede2bf")
-	car(Vector3(13,0,15),"536887")
-	car(Vector3(16,3.2,16),"d89946")
 	vending(Vector3(-7.3,0,9.3),RED)
 	vending(Vector3(-8.65,0,9.3),"3867ac")
 	vending(Vector3(18,0,-5.3),RED)
@@ -114,11 +111,15 @@ func landing(x,z,w,d,h,open=false):
 		g.box(edge+Vector3(.34*w,.02,0),Vector3(.2,.19,.19),WHITE)
 		if open:
 			var foot=top+Vector3(side*(w*.5-.2),0,0)
-			block(foot-Vector3.UP*h*.5,Vector3(.19,h,.19),TRIM)
-			g.bar(foot+Vector3(0,-1.34,0),foot+Vector3(-side*.91,-.22,0),.13,TRIM)
-			g.bar(foot+Vector3(0,-1.17,0),foot+Vector3(0,-.2,side*d*.44),.13,TRIM)
-			g.box(foot-Vector3.UP*.43,Vector3(.31,.28,.31),"7c6670")
-			g.box(foot-Vector3.UP*(h-.88),Vector3(.21,.56,.21),GOLD)
+			# Les passerelles de l’avenue portent sur les façades extérieures.
+			if abs(foot.x)<5.2:
+				g.bar(foot+Vector3(0,-.25,0),foot+Vector3(sign(x)*w*.67,-1.13,0),.145,TRIM)
+			else:
+				block(foot-Vector3.UP*h*.5,Vector3(.19,h,.19),TRIM)
+				g.bar(foot+Vector3(0,-1.34,0),foot+Vector3(-side*.91,-.22,0),.13,TRIM)
+				g.bar(foot+Vector3(0,-1.17,0),foot+Vector3(0,-.2,side*d*.44),.13,TRIM)
+				g.box(foot-Vector3.UP*.43,Vector3(.31,.28,.31),"7c6670")
+				g.box(foot-Vector3.UP*(h-.88),Vector3(.21,.56,.21),GOLD)
 			g.box(edge-Vector3.UP*.26,Vector3(w,.28,.12),INK)
 			for k in range(1,ceili(w*3)):
 				g.box(edge+Vector3(-w*.5+k*.33,-.25,side*.075),Vector3(.11,.12,.02),"917478")
@@ -399,20 +400,25 @@ func court():
 	for j in 10:g.box(p+Vector3(0,.3*j,-8),Vector3(16,.035,.035),TRIM)
 	collide(p+Vector3(0,1.4,-8),Vector3(16,2.8,.08))
 
-func car(p,c):
-	collide(p+Vector3.UP*.68,Vector3(1.86,1.33,4))
-	g.box(p+Vector3.UP*.55,Vector3(1.86,.66,4),c)
-	g.box(p+Vector3(0,1.06,.22),Vector3(1.68,.56,2.24),GLASS)
-	g.box(p+Vector3(0,1.38,.22),Vector3(1.77,.12,2.34),c)
+static func car_model(parent,c):
+	var mesh=G.new()
+	var p=Vector3.DOWN*.68
+	mesh.box(p+Vector3.UP*.55,Vector3(1.86,.66,4),c)
+	mesh.box(p+Vector3(0,1.06,.22),Vector3(1.68,.56,2.24),GLASS)
+	mesh.box(p+Vector3(0,1.38,.22),Vector3(1.77,.12,2.34),c)
 	for s in [-1,1]:
-		g.box(p+Vector3(0,.42,s*2),Vector3(1.76,.17,.12),INK)
-		g.box(p+Vector3(0,.58,s*2),Vector3(.49,.22,.07),WHITE)
-		g.box(p+Vector3(.84*s,1.06,.2),Vector3(.07,.55,.09),c)
+		mesh.box(p+Vector3(0,.42,s*2),Vector3(1.76,.17,.12),INK)
+		mesh.box(p+Vector3(0,.58,s*2),Vector3(.49,.22,.07),WHITE)
+		mesh.box(p+Vector3(.84*s,1.06,.2),Vector3(.07,.55,.09),c)
 		for t in [-1,1]:
 			var v=p+Vector3(.88*s,.32,t*1.32)
-			g.taper(v-Vector3.RIGHT*.15,v+Vector3.RIGHT*.15,.35,.35,INK,1,10)
-			g.taper(v-Vector3.RIGHT*.16,v+Vector3.RIGHT*.16,.18,.18,"a299a6")
-			lit.box(p+Vector3(.63*s,.68,t*2),Vector3(.46,.22,.05),WHITE if t<0 else RED)
+			mesh.taper(v-Vector3.RIGHT*.15,v+Vector3.RIGHT*.15,.35,.35,INK,1,10)
+			mesh.taper(v-Vector3.RIGHT*.16,v+Vector3.RIGHT*.16,.18,.18,"a299a6")
+			mesh.box(p+Vector3(.63*s,.68,t*2),Vector3(.46,.22,.05),WHITE if t<0 else RED)
+
+	var model=mesh.finish(parent)
+	model.visible=false
+	return model
 
 func vending(p,c):
 	block(p+Vector3.UP*1.1,Vector3(1.31,2.2,.83),c)
@@ -424,24 +430,6 @@ func vending(p,c):
 			g.box(p+Vector3((i-3.5)*.138,1.24+.29*row,.46),Vector3(.094,.19,.075),[GLASS,RED,"49a3b4",GOLD][(i+row*3)%4])
 		g.box(p+Vector3(0,1.11+.29*row,.46),Vector3(1.2,.04,.055),TRIM)
 	label(p+Vector3(-.2,.8,.44),"夕暮",.25)
-
-func pole(x,z,span):
-	var p=Vector3(x,0,z)
-	block(p+Vector3.UP*4.85,Vector3(.23,9.7,.23),INK)
-	g.box(p+Vector3.UP*1.5,Vector3(.24,.8,.24),GOLD)
-	for i in 4:g.box(p+Vector3.UP*(1.15+.2*i),Vector3(.25,.095,.25),INK)
-	for i in 2:
-		g.box(p+Vector3.UP*(9.4-i*1.2),Vector3(2.4,.11,.15),INK)
-		for j in [-1,0,1]:
-			var q=p+Vector3(j*.94,9.65-i*1.2,0)
-			g.box(q-Vector3.UP*.12,Vector3(.12,.28,.12),TRIM)
-			for k in 9:
-				var a=k/9.
-				var b=(k+1)/9.
-				g.bar(q+Vector3(0,-.8*sin(a*PI),a*span),q+Vector3(0,-.8*sin(b*PI),b*span),.038,INK)
-	g.box(p+Vector3(.35,7.26,0),Vector3(.55,1.24,.65),TRIM)
-	g.bar(p+Vector3.UP*5.7,p+Vector3(-sign(x)*1.36,6.32,0),.09,INK)
-	lit.box(p+Vector3(-sign(x)*1.4,6.3,0),Vector3(.9,.13,.32),WHITE)
 
 func tree(p):
 	block(p+Vector3.UP*1.8,Vector3(.4,3.6,.4),INK)

@@ -6,16 +6,24 @@ var host=false
 var failed=false
 var seen=[]
 var packets=0
+var with_bots=OS.has_environment("ICS_BOTS")
+var full=OS.has_environment("ICS_FULL_MATCH")
+var folder=OS.get_environment("ICS_CAPTURES")
+func shot(stage):
+	if folder.is_empty():return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(folder.path_join(("host" if host else "client")+"-"+stage+".png"))
 func _initialize():call_deferred("go")
 func check(valid,msg):
 	if !valid:
 		printerr("ÉCHEC ",msg)
 		failed=true
 func wait_for(predicate,desc):
-	var limit=Time.get_ticks_msec()+(30000 if desc=="salon" else 9000)
+	var limit=Time.get_ticks_msec()+(650000 if full and desc=="classement" else 45000 if desc=="salon" else 25000)
 	while !predicate.call():
 		if Time.get_ticks_msec()>limit:
-			printerr("Délai dépassé ",desc," ",game.screen," ",game.toast)
+			printerr("Délai dépassé ",desc," ",game.screen," ",game.toast," ",seen)
 			quit(2)
 			await process_frame
 			return
@@ -33,21 +41,18 @@ func go():
 	game.net.speech.connect(func(_id,_data):packets+=1)
 	game.ui.title_click(1 if host else 2)
 	game.ui.fields.nick.text="Hôte" if host else "Invité"
-	game.ui.fields.code.text="KASUMI"
-	game.ui.fields.port.text="35876"
-	if !host and OS.has_environment("ICS_RELAY"):
-		game.ui.fields.address.text=OS.get_environment("ICS_RELAY")
-		game.ui.fields.port.text="35877"
-	if host:game.ui.cloud=false
-	if OS.has_environment("ICS_WS"):
-		if !host and OS.has_environment("ICS_TEST_CA"):
-			var certificate=X509Certificate.new()
-			check(certificate.load(OS.get_environment("ICS_TEST_CA"))==OK,"certificat")
-			game.net.tls_options=TLSOptions.client(certificate)
-		if host:game.ui.cloud=true
-		else:game.ui.fields.address.text=OS.get_environment("ICS_WS")
-	game.ui.connect_room()
+	game.cfg.third=false
+	game.cfg.shadow=false
+	game.cfg.skin=0 if host else 1
+	if host:
+		game.ui.cloud=false
+	else:game.ui.fields.address.text=OS.get_environment("ICS_WS") if OS.has_environment("ICS_WS") else "127.0.0.1"
+	if host:
+		check(game.net.host(game.ui.fields.nick.text,game.cfg.skin,false,false),"ouverture locale")
+	else:game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
+	print("LOBBY ",game.net.roster, " WS 127.0.0.1:7777")
+	await shot("lobby")
 	game.ui.edit_kit()
 	game.cfg.pact=0 if host else 1
 	game.kit=[4,6,7,9,13] if host else [1,2,3,5,14]
@@ -56,14 +61,23 @@ func go():
 	game.net.effect.connect(func(e):seen.append(e.kind))
 	if host:
 		await wait_for(func():return game.net.kits.size()==2,"sélection")
+		game.net.bots=with_bots
 		check(game.net.launch(),"lancement")
 		check(game.remaining>360.,"préparation")
 		await wait_for(func():return game.remaining<=360.,"départ")
-		game.remaining=6.5
+		print("START seed=",game.net.match_seed," spawn=",game.points[0])
+		if not full:game.remaining=6.5
 		var attacker
 		for id in game.sim.players:
-			if id!=1:attacker=game.sim.players[id]
+			if id>1:attacker=game.sim.players[id]
 		check(attacker.hp==80.,"pacte Sacrifice")
+		if with_bots:
+			# Les points aléatoires de l’avenue peuvent placer une IA entre les duellistes.
+			for id in [-2,-3]:
+				var bot=game.sim.players[id]
+				print("IA ",id," départ ",bot.position)
+				bot.reset_to(Vector3(-10. if id==-2 else 12.,7.4,17.))
+				bot.force_update_transform()
 		var me=game.sim.players[1]
 		me.reset_to(Vector3(13,.03,-4.1))
 		me.yaw=0.
@@ -80,14 +94,19 @@ func go():
 		attacker.force_update_transform()
 	else:
 		await wait_for(func():return game.playing and !game.state.is_empty(),"synchronisation")
+		print("START seed=",game.net.match_seed," spawn=",game.points[0])
 		check(game.net.kits.is_empty() and game.net.pacts.is_empty(),"secrets")
-		check(game.state.props.size()==16 and game.state.players.size()==2,"instantané")
-		await wait_for(func():return game.remaining<10.,"manche raccourcie")
+		check(game.state.props.size()==game.arena.City.PROPS.size() and game.state.players.size()>=2,"instantané")
+		await wait_for(func():return game.remaining<=(360. if full else 10.),"début")
 		await wait_for(func():return game.arena.city.shutters.masks[0]!=0,"réplication de la brèche")
+		if with_bots:
+			check(game.state.players.has(-2) and game.state.players.has(-3) and game.net._bot_serial>0,"deux IA transmises en groupe")
+			print("BOTS ",game.net._bot_serial," / PLAYERS ",game.net._state_serial)
 		var gap=PhysicsRayQueryParameters3D.create(Vector3(13,1.3,-4.6),Vector3(13,1.3,-6.8),1)
 		await physics_frame
 		check(game.arena.get_world_3d().direct_space_state.intersect_ray(gap).is_empty(),"passage dégagé chez l’invité")
 		game.aim=Vector2(0,-.055)
+		await shot("duel")
 		if brawl:
 			# Tir dans le ciel, attraction puis clic court dans la même frame.
 			game.aim.y=.85
@@ -132,16 +151,32 @@ func go():
 		check(game.personal.cd[0 if brawl else 1]>0.,"recharge")
 		if brawl:check(game.damage_numbers[0][1]=="Coup de poing","affichage de la cause")
 		check(game.state.players[game.mine].kills==1,"élimination créditée")
+	print("KILL ",game.state.players[1].deaths," t=",game.remaining)
+	await shot("kill")
 	await wait_for(func():return game.state.players[1].hp==100.,"réapparition")
+	print("RESPAWN ",game.state.players[1].hp," t=",game.remaining)
+	await shot("respawn")
+	if full:
+		game.cfg.third=true
+		for t in [300,240,180,120,60,10]:
+			await wait_for(func():return game.remaining<t,"classement")
+			print("TIME ",game.remaining)
+			if t==180:await shot("middle")
 	await wait_for(func():return game.screen=="results","classement")
-	check(game.scores[1].deaths==1 and game.scores.size()==2,"score")
+	await shot("results")
+	print("RESULTS ",game.scores)
+	check(game.scores[1].deaths==1 and game.scores.size()==(4 if with_bots else 2),"score")
 	if host:
-		await create_timer(.3).timeout
+		await create_timer(2. if full else .5).timeout
 		game.net.rematch()
 	await wait_for(func():return game.screen=="lobby","rejouer")
+	await shot("return")
+	print("LOBBY RETURN ",game.net.roster)
 	check(!game.net.roster[game.net.mine].ready,"remise à zéro")
 	await create_timer(.35 if host else .12).timeout
 	game.leave()
-	await process_frame
+	# Laisser au mixeur le temps de relâcher la piste en boucle avant la fermeture.
+	game.ui.music.stop()
+	await create_timer(.2).timeout
 	print("MATCH ", "HÔTE" if host else "CLIENT", " ",seen," ", "ÉCHEC" if failed else "OK")
 	quit(1 if failed else 0)

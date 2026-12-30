@@ -16,6 +16,7 @@ var wave=0.
 var kick=0.
 var hand_move=0.
 var warp=0.
+var erase=false
 var elapsed=0.
 var fold
 var foley={}
@@ -77,6 +78,8 @@ func setup(controller):
 	box_mesh=g.finish(self)
 	box_mesh.visible=false
 	models=[box_mesh,ball_model(),barrel_model()]
+	for color in ["b74b4d","ede2bf","536887","d89946"]:
+		models.append(City.car_model(self,color))
 
 func ball_model():
 	var g=G.new()
@@ -114,18 +117,45 @@ func quality(full):
 	view.msaa_3d=Viewport.MSAA_2X if full else Viewport.MSAA_DISABLED
 	view.scaling_3d_scale=1.0 if full else 0.67
 
+var local_casts={}
+
+# Retour visuel dès le pas d'entrée. Seul le serveur décide des impacts.
+func anticipate(input,p,personal):
+	var id=input.cast
+	if id<0 or not actors.has(game.mine) or not personal.has("cd"):return
+	if p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
+	if personal.cd[id]>0 or (id>=12 and personal.ult<100.):return
+	var now=Time.get_ticks_msec()
+	if now-local_casts.get(id,-2000)<850:return
+	local_casts[id]=now
+	actors[game.mine].incant()
+	hand_move=1.
+	kick=.36
+	var eye=p.pos+Vector3.UP*(.92 if p.crouch else 1.62)*(-1 if p.inv>0 else 1)
+	var dir=-Basis.from_euler(Vector3(input.pitch,input.yaw,0.)).z
+	if FX.S.SPEED[id]>0:
+		fx.effect({"kind":"shot","spell":id,"id":game.mine,"a":eye,"b":eye+dir*FX.S.RANGE[id],"value":FX.S.SPEED[id]})
+	else:
+		fx.ring(fx.hand_origin(eye,eye+dir),.3,Color(FX.P.COLORS[id]),dir,.13)
+
 func effect(e):
-	if e.kind=="deny":return
-	fx.effect(e)
-	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14]:city.wind.disturb(e.b,2.7)
+	var local=e.id==game.mine and local_casts.has(e.spell)
+	var anticipated=local and Time.get_ticks_msec()-local_casts[e.spell]<1400
+	if local and e.kind in ["cast","shot","miss","deny"]:
+		local_casts.erase(e.spell)
+	if e.kind=="deny":
+		if anticipated:fx.stop_shot(Vector2i(e.id,e.spell))
+		return
+	if not (anticipated and e.kind=="shot"):fx.effect(e)
+	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15]:city.wind.disturb(e.b,2.7)
 	if e.kind=="punch" and e.value>.6:city.wind.disturb(e.b,.85)
 	if e.kind=="kill" and actors.has(e.target):
 		actors[e.target].collapse(self,(e.b-e.a).normalized()*6.)
 	if e.kind=="hit":
 		if actors.has(e.target):actors[e.target].recoil=1.
 		if e.target==game.mine:kick=.74
-	var spoken=e.kind=="warn" or (e.spell>=0 and e.spell<12 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
-	if spoken and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
+	var spoken=(e.spell>=0 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
+	if spoken and not anticipated and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
 		var caster=actors[e.id]
 		caster.incant()
 		fx.cue(caster.position+Vector3.UP*1.5,"cloth_1" if caster.sideways else "cloth_3",-12.)
@@ -140,9 +170,12 @@ func effect(e):
 	var instant_miss=e.kind=="miss" and FX.S.SPEED[e.spell]==0.
 	if (e.kind in ["cast","shot"] or instant_miss) and e.msg!="Réapparition":
 		if e.id==game.mine:
-			hand_move=1.
-			kick=.4
-			if e.spell in [0,3]:warp=.62 if e.spell==0 else 1.
+			if not anticipated:
+				hand_move=1.
+				kick=.4
+			if e.spell in [0,3]:
+				erase=e.spell==0
+				warp=1.
 
 func avatar(key,id,p,dt):
 	if !actors.has(key):
@@ -155,7 +188,7 @@ func avatar(key,id,p,dt):
 	var actor=actors[key]
 	actor.visible=p.get("respawn",0)<=0
 	var factor=1.-exp(-22*dt)
-	if id==game.mine or actor.position.distance_squared_to(p.pos)>8.:factor=1.
+	if game.prediction or id==game.mine or actor.position.distance_squared_to(p.pos)>8.:factor=1.
 	actor.position=actor.position.lerp(p.pos,factor)
 	actor.rotation.y=lerp_angle(actor.rotation.y,p.yaw,factor)
 	actor.rotation.z=lerp_angle(actor.rotation.z,PI if p.get("inv",0)>0 else 0.,factor)
@@ -186,7 +219,7 @@ func render(state,dt):
 	for i in state.props.size():
 		var data=state.props[i]
 		if i>=boxes.size():
-			var box=models[City.prop_kind(i)].duplicate()
+			var box=models[i-13 if City.prop_kind(i)==City.Prop.Kind.CAR else City.prop_kind(i)].duplicate()
 			box.visible=true
 			add_child(box)
 			box.position=data.pos
@@ -202,18 +235,18 @@ func render(state,dt):
 	wave+=dt*minf(17,speed*1.55)
 	kick=move_toward(kick,0.,dt*2.7)
 	hand_move=move_toward(hand_move,0.,dt*4.6)
-	warp=move_toward(warp,0.,dt*3.35)
+	warp=move_toward(warp,0.,dt*(1.9 if erase else 3.35))
 	var impact=game.cfg.shake
 	fold.visible=warp*impact>.01
-	if fold.visible:fold.material.set_shader_parameter("strength",warp*impact)
+	if fold.visible:
+		fold.material.set_shader_parameter("erase",erase)
+		fold.material.set_shader_parameter("phase",1.-warp)
+		fold.material.set_shader_parameter("strength",minf(1.,warp*2.7)*impact if erase else warp*impact)
 	var shake=(kick+minf(1,p.stun*5))*impact
 	var aim=game.aim
 	var feet=p.pos
 	# La caméra suit directement la simulation locale. Les clients lissent les corrections réseau.
-	if first or displayed.distance_squared_to(feet)>5 or game.solo or game.net.hosting:
-		displayed=feet
-	else:
-		displayed=displayed.lerp(feet,1.-exp(-34*dt))
+	displayed=feet
 	first=false
 	var height=(.92 if p.crouch or p.get("pin",0.)>0 else 1.62)*(-1 if p.inv>0 else 1)
 	if p.respawn>0:height=.45
@@ -224,7 +257,7 @@ func render(state,dt):
 	var third=game.cfg.third or p.get("rewind",0.)>0
 	if third:chase(dt,displayed+Vector3.UP*up,state,p)
 	else:actors[game.mine].visible=false
-	camera.fov=lerpf(camera.fov,(62. if third else 78.)+impact*(clampf((speed-6.)*1.3,0.,10.)+warp*16.),minf(1.,dt*12.))
+	camera.fov=lerpf(camera.fov,(44. if third else 52.) if game.aiming() else (62. if third else 78.)+impact*(clampf((speed-6.)*1.3,0.,10.)+warp*16.),minf(1.,dt*12.))
 	pose_hands(p,run,third)
 
 func pose_hands(p,run,third):
@@ -249,10 +282,20 @@ func pose_hands(p,run,third):
 		hand_glows[i].show_charge(charge_light if m.visible and i==active else 0.,
 			burst if m.visible and i==me.punch_fist else 0.,elapsed)
 
-# Le tir conserve son origine au niveau des yeux. Le réticule suit sa projection
-# dans la caméra décalée, y compris au contact d’une cible ou d’un mur.
+# Réticule fixe. On converge des yeux vers le point sous le pixel central
+# seulement au lancement. Le rayon du combattant reste bloqué par les murs.
+func shot_direction(state):
+	var p=state.players[game.mine]
+	var eye=p.pos+Vector3.UP*(.92 if p.crouch else 1.62)*(-1 if p.inv>0 else 1)
+	var basis_aim=Basis.from_euler(Vector3(game.aim.y,game.aim.x,0.))
+	var dir=-basis_aim.z
+	if first:return dir
+	var target=line_of_sight(camera.position,dir,state)
+	if (target-eye).dot(dir)<.03:return dir
+	return (target-eye).normalized()
+
 func line_of_sight(from,dir,state):
-	var end=from+dir*24.
+	var end=from+dir*32.
 	var hit=get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from,end,1))
 	if !hit.is_empty():end=hit.position
 	for id in state.players:
@@ -273,7 +316,7 @@ func chase(dt,eye,state,p):
 	var basis_aim=Basis.from_euler(Vector3(game.aim.y,game.aim.x,0))
 	var dir=-basis_aim.z
 	var retro=p.get("rewind",0.)>0
-	var length=4.24 if retro else 4.12
+	var length=4.24 if retro else (2.65 if game.aiming() else 4.12)
 	var offset=basis_aim.x*1.12+basis_aim.y*.50-dir*length
 	# Sur une course parallèle, décaler le bras de caméra côté rue.
 	var wall:Vector3=p.get("wall_normal",Vector3.ZERO)
@@ -289,11 +332,8 @@ func chase(dt,eye,state,p):
 	var max_len=maxf(0.,space*offset.length()-.05)
 	boom=minf(max_len,lerpf(boom,max_len,1.-exp(-10.*dt)))
 	camera.position=eye+offset.normalized()*boom
-	camera.look_at(eye+dir*8.6-basis_aim.y*1.03,basis_aim.y)
+	camera.basis=basis_aim
 	camera.rotation.z+=game.cfg.shake*(bank+kick*.019*cos(elapsed*48.)-p.get("mantle",0.)*.017)
-	var ray=line_of_sight(eye,dir,state)
-	if !camera.is_position_behind(ray):
-		crosshair=camera.unproject_position(ray).clamp(Vector2(22,22),Vector2(1418,788))
 	var me=actors[game.mine]
 	me.visible=p.respawn<=0 and boom>.92
 	me.position=displayed
@@ -314,13 +354,26 @@ func movement_audio(key,p,dt):
 	if wall!=0 and f.wall==0:
 		fx.cue(pos,"cloth_belt",volume,1.22)
 		f.phase=.88
+	var air=p.get("air_jump",false)
+	if air and !f.get("air",false):
+		fx.cue(pos,"knife_slice",volume+3.,1.54)
+		fx.burst(pos,Color("d4f7ff"),14,.68)
+		for j in 3:
+			fx.ring(pos-Vector3.UP*j*.14,.83-.16*j,Color("dcfbff"),Vector3.UP,.23,0,j*.025)
+		if key==game.mine:kick=.28
+	f.air=air
 	if f.wall!=0 and not wall and p.vel.y>3.5:
+		fx.burst(pos,Color("fff3db"),10,.58)
+		if key==game.mine:kick=.31
 		fx.cue(pos,"drop_leather",volume+3.,.93)
 		fx.cue(pos,"knife_slice",volume,1.38)
 	elif f.floor and not on_floor and p.vel.y>3.:
 		fx.cue(pos,"cloth_3",volume,1.12)
 	elif not f.floor and on_floor and f.vy < -2.:
 		fx.cue(pos,"drop_leather",volume+minf(4.,-f.vy*.31),.82)
+		if f.vy < -7.:
+			fx.ring(pos+Vector3.UP*.05,.88,Color("eac2a4"),Vector3.UP,.14)
+			if key==game.mine:kick=clampf(-f.vy*.026,.19,.68)
 	if p.get("dashing",false) and not f.dash:fx.cue(pos,"knife_slice",volume,1.27)
 	if sliding and not f.slide:fx.cue(pos,"cloth_belt",volume,.64)
 	if p.charge>.42 and f.charge<=.42:fx.cue(pos,"metal_latch",volume,.74)

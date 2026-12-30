@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+0 Walk_Loop
+5 Jog_Fwd_Loop
+7 Jump_Start
+8 WallRun_L_Loop
+50 Jump_Loop
+53 WallRun_Jump_L
+79 NinjaJump_Idle_Loop
+85 NinjaJump_Double
+111 NinjaJump_Idle_Loop
+141 NinjaJump_Land
+143 Walk_Loop
+148 Jog_Fwd_Loop
+150 Jump_Start
+151 WallRun_R_Loop
+193 Jump_Loop
+196 WallRun_Jump_R
+222 NinjaJump_Idle_Loop
+228 NinjaJump_Double
+254 NinjaJump_Idle_Loop
+284 NinjaJump_Land

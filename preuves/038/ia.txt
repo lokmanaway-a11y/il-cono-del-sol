@@ -1,0 +1,63 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1479101799: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1941933020 spawn=(0.0, 0.1, 21.0)
+IA -2 départ (-10.0, 10.9, -22.0)
+IA -3 départ (-11.0, 7.3, 17.0)
+KILL 1 t=6.4
+RESPAWN 100.0 t=3.93333333333334
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1479101799: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1479101799: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH HÔTE ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1479101799: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1941933020 spawn=(0.0, 0.1, 21.0)
+BOTS 45 / PLAYERS 61
+KILL 1 t=6.36666679382324
+RESPAWN 100.0 t=3.91666674613953
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1479101799: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1479101799: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 684701503: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=2005042120 spawn=(12.0, 7.3, -22.0)
+IA -2 départ (16.0, 6.6, 17.0)
+IA -3 départ (15.0, 4.4, -12.0)
+KILL 1 t=6.4
+RESPAWN 100.0 t=3.93333333333334
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 684701503: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 684701503: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH HÔTE ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 684701503: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=2005042120 spawn=(12.0, 7.3, -22.0)
+BOTS 45 / PLAYERS 61
+KILL 1 t=6.36666679382324
+RESPAWN 100.0 t=3.91666674613953
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 684701503: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 684701503: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 198776022: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1510666243 spawn=(-22.0, 0.1, 9.0)
+IA -2 départ (16.0, 6.6, 17.0)
+IA -3 départ (15.0, 4.4, -12.0)
+KILL 1 t=6.38333333333333
+RESPAWN 100.0 t=3.91666666666668
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 198776022: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 198776022: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH HÔTE ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 198776022: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1510666243 spawn=(-22.0, 0.1, 9.0)
+BOTS 45 / PLAYERS 61
+KILL 1 t=6.36666679382324
+RESPAWN 100.0 t=3.91666674613953
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 198776022: { "nick": "Invité", "kills": 1, "deaths": 0 }, -2: { "nick": "Hibari", "kills": 0, "deaths": 0 }, -3: { "nick": "Minato", "kills": 0, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 198776022: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "hit", "kill", "cast", "cast", "hit", "hit"] OK

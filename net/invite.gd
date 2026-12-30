@@ -1,16 +1,53 @@
 extends RefCounted
 
-# Le fragment est lu par le jeu, sans passer dans la requête HTTP du navigateur.
-const PREFIX = "#salon="
-
-static func make(link: String, code: String) -> String:
-	return link.trim_suffix("/") + "/" + PREFIX + code
+const PORT := 7777
+const SUFFIX := ".trycloudflare.com"
+static var _hostname := RegEx.create_from_string("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.]trycloudflare[.]com$")
+static var _slug := RegEx.create_from_string("^[a-z0-9]+(?:-[a-z0-9]+)+$")
 
 static func parse(value: String) -> Dictionary:
-	var parts := value.strip_edges().split(PREFIX)
-	if parts.size() != 2 or not RegEx.create_from_string("^[a-zA-Z0-9_-]{1,12}$").search(parts[1]):
+	var input := value.strip_edges().to_lower().trim_suffix("/")
+	var host := input.trim_prefix("https://") if input.begins_with("https://") else input.trim_prefix("wss://")
+	if host == input and not host.ends_with(SUFFIX) and _slug.search(host):
+		host += SUFFIX
+	if host != "api" + SUFFIX and _hostname.search(host):
+		return {"address": "wss://" + host}
+	return _local_address(input.trim_prefix("ws://"))
+
+static func _local_address(host: String) -> Dictionary:
+	var port := ":%d" % PORT
+	if host.begins_with("["):
+		var close := host.find("]")
+		if close == -1 or host.substr(close + 1) not in ["", port]:
+			return {}
+		host = host.substr(1, close - 1)
+		if not host.contains(":"):
+			return {}
+	if host.count(":") > 1:
+		if _is_local_ipv6(host):
+			return {"address": "ws://[%s]%s" % [host, port]}
 		return {}
-	var origin := parts[0].trim_suffix("/").to_lower()
-	if not RegEx.create_from_string("^https://[a-z0-9][a-z0-9-]{0,61}[a-z0-9][.]trycloudflare[.]com$").search(origin):
-		return {}
-	return {"address":origin,"code":parts[1]}
+	host = host.trim_suffix(port)
+	if host == "localhost":
+		host = "127.0.0.1"
+	if _is_local_ipv4(host):
+		return {"address": "ws://" + host + port}
+	return {}
+
+static func _is_local_ipv4(host: String) -> bool:
+	var octets := host.split(".")
+	if octets.size() != 4 or not host.is_valid_ip_address():
+		return false
+	for octet in octets:
+		if str(int(octet)) != octet:
+			return false
+	var first := int(octets[0])
+	var second := int(octets[1])
+	return first in [10, 127] or (first == 192 and second == 168) \
+		or (first == 172 and second >= 16 and second <= 31) or (first == 169 and second == 254)
+
+static func _is_local_ipv6(host: String) -> bool:
+	if not host.is_valid_ip_address():
+		return false
+	var loopback := host.ends_with("1") and host.replace(":", "").replace("0", "") == "1"
+	return loopback or host.left(2) in ["fc", "fd"] or host.left(3) in ["fe8", "fe9", "fea", "feb"]

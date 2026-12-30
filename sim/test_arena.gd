@@ -1,5 +1,7 @@
 extends SceneTree
 
+const City := preload("res://world/kasumi.gd")
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -15,11 +17,12 @@ func _run() -> void:
 	game.kit = [0, 1, 4, 5, 13]
 	game.cfg.pact = 0
 	game.cfg.voice = 0
+	game.cfg.third = false
 	game.begin(true)
 	for tick in range(8):
 		await physics_frame
-	if game.state.is_empty() or game.state.players.size() != 4 or game.state.props.size() != 16:
-		printerr("L’entraînement ne présente pas ses quatre acteurs et seize objets.")
+	if game.state.is_empty() or game.state.players.size() != 4 or game.state.props.size() != City.PROPS.size():
+		printerr("L’entraînement ne présente pas ses quatre acteurs et tous les objets de Kasumi.")
 		quit(2)
 		return
 	var source = game.sim.players[1]

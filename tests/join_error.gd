@@ -1,47 +1,59 @@
 extends SceneTree
 
-class LocalFailure extends "res://net/tunnel.gd":
-	func connect_guest(_hostname: String) -> void:
-		local_url = "ws://127.0.0.1:35992"
+const Session := preload("res://net/session.gd")
+const ADDRESS := "127.0.0.1"
+const TIMEOUT_MS := 20000
 
-func _initialize():
-	call_deferred("go")
+func _initialize() -> void:
+	call_deferred("_run")
 
-func go():
-	var listener=TCPServer.new()
-	if listener.listen(35992,"127.0.0.1")!=OK:
+func _run() -> void:
+	var silent_host := WebSocketMultiplayerPeer.new()
+	if silent_host.create_server(Session.PORT, ADDRESS) != OK:
+		printerr("Impossible d’ouvrir le serveur de test en boucle locale.")
 		quit(5)
 		return
-	var game=load("res://main.tscn").instantiate()
-	game.net.tunnel.free()
-	game.net.tunnel=LocalFailure.new()
+	var connections := []
+	silent_host.peer_connected.connect(func(id: int) -> void: connections.append(id))
+
+	var game := preload("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
 	game.ui.title_click(2)
-	game.ui.fields.nick.text="Test"
-	game.ui.fields.code.text="KASUMI"
-	var url="https://test-local.trycloudflare.com"
-	game.ui.fields.address.text=url
+	game.ui.fields.nick.text = "Test"
+	game.ui.fields.address.text = ADDRESS
+	var began := Time.get_ticks_msec()
 	game.ui.connect_room()
-	var deadline=Time.get_ticks_msec()+20000
-	var attempts=0
-	while game.screen=="waiting" and Time.get_ticks_msec()<deadline:
-		if listener.is_connection_available():
-			listener.take_connection().disconnect_from_host()
-			attempts+=1
-		await process_frame
-	if game.screen!="join" or game.join_error.is_empty() or attempts!=4:
-		printerr(game.screen, " ",game.join_error," ",attempts)
+	if game.screen != "waiting":
+		printerr("La tentative n’a pas ouvert l’écran de connexion.")
 		quit(2)
 		return
-	if game.ui.fields.address.text!=url or game.ui.fields.code.text!="KASUMI" or game.ui.fields.nick.text!="Test":
+	while game.screen == "waiting" and Time.get_ticks_msec() - began < TIMEOUT_MS + 3000:
+		# Le transport aboutit, mais ce serveur n’envoie aucun message d’admission.
+		silent_host.poll()
+		await process_frame
+	var elapsed := Time.get_ticks_msec() - began
+	var timeout := "Délai de connexion dépassé (20 s). Vérifie le lien et le salon."
+	if game.screen != "join" or game.join_error != timeout or elapsed < TIMEOUT_MS or connections.size() != 1:
+		printerr("Attente : ", elapsed, " ms. Écran : ", game.screen, ". Connexions : ", connections.size(), ". Message : ", game.join_error)
+		quit(2)
+		return
+	if game.ui.fields.address.text != ADDRESS or game.ui.fields.nick.text != "Test":
+		printerr("Les champs du formulaire ont changé après le délai d’attente.")
 		quit(3)
 		return
+
 	game.ui.connect_room()
-	game.back()
-	await process_frame
-	if game.screen!="title" or game.net._joining_tunnel or game.net._peer!=null:
+	if game.screen != "waiting":
+		printerr("Impossible de relancer la connexion.")
 		quit(4)
 		return
-	print("4 essais, formulaire conservé et annulation OK")
+	game.back()
+	await process_frame
+	if game.screen != "title" or game.net._peer != null or game.net._join_deadline != 0:
+		printerr("Annuler a laissé la connexion ouverte.")
+		quit(4)
+		return
+	silent_host.close()
+	print("Tentative unique, délai de 20 s, formulaire conservé et annulation OK")
 	quit()

@@ -11,7 +11,8 @@ const MODEL := "kroko-fr"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
 const PRE_ROLL_FRAMES := 4
-const VAD_TRAILING_FRAMES := 6
+# Une courte pause entre deux groupes de mots reste dans la même incantation.
+const VAD_TRAILING_FRAMES := 8
 const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
 const SAME_WORD_INTERVAL_MS := 650
@@ -244,7 +245,7 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if OS.has_feature("web") and _recognition_enabled:
 		var spoken=str(_browser.take())
-		if spoken!="":_identify(spoken.left(74),now)
+		if spoken!="":_identify(spoken,now)
 	_poll_worker(now)
 	if _capture_restart_at > 0 and now >= _capture_restart_at:
 		_capture_restart_at = 0
@@ -774,18 +775,18 @@ func _handle_recognition(message: Dictionary, now: int) -> void:
 	if now >= expiry:
 		return
 	last_decode_ms = now - (expiry - RECOGNITION_TIMEOUT_MS)
-	var raw := str(message.get("text", "")).strip_edges().left(74)
+	var raw := str(message.get("text", "")).strip_edges()
 	_identify(raw,now)
 
 func _identify(raw: String, now: int) -> void:
 	var spell := Incantations.identify(raw)
 	if spell < 0:
-		_report("Sort non reconnu" if raw.is_empty() else "Entendu « %s »" % raw)
+		_report("Sort non reconnu" if raw.is_empty() else "Entendu « %s »" % raw.left(74))
 		return
 	if spell not in _kit:
 		_report("%s hors kit" % WORDS[spell])
 		return
-	detail = "« %s »   →   %s" % [raw, WORDS[spell]]
+	detail = "« %s »   →   %s" % [raw.left(74), WORDS[spell]]
 	if spell == _last_spell and now - _last_spell_at < SAME_WORD_INTERVAL_MS:
 		return
 	_last_spell = spell

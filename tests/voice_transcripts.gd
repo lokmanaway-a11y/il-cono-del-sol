@@ -1,0 +1,69 @@
+extends SceneTree
+
+const Incantations = preload("res://voice/incantations.gd")
+const Voice = preload("res://voice/voice.gd")
+const Codec = preload("res://voice/adpcm.gd")
+const PALM := 15
+
+var _failures := 0
+
+func _initialize() -> void:
+	for spell: int in Incantations.WORDS.size():
+		var name: String = Incantations.WORDS[spell]
+		_check(Incantations.identify(name) == spell, name)
+	_check(Incantations.identify("Sert de l’espace infini") == 13, "variante de Sphère de l’espace infini")
+	_check(Incantations.identify("La répulsion") == 2, "article retranscrit avant Répulsion")
+	for raw: String in ["Paume des 1000 mains", "« La PAUME des 1 000 mains ! »",
+			"Paume des 1 000 mains", "Paumes des mille mains", "Pomme des mille mains.",
+			"Paume des mille main", "Paume\tdes mille mains"]:
+		_check(Incantations.identify(raw) == PALM, raw)
+	for raw: String in ["paume", "mille mains", "paume des mille", "paume de la main",
+			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
+			"je prépare Paume des mille mains", "Paume des mille mains du temple",
+			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",
+			"il sert de l’espace infini", "La gravité"]:
+		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
+	_check_recognized_signal()
+	_check_short_pause()
+	print("Vérifications de la reconnaissance : %d échec(s)" % _failures)
+	quit(int(_failures > 0))
+
+func _check_recognized_signal() -> void:
+	var voice := Voice.new()
+	var events: Array = []
+	voice.recognized.connect(func(spell: int, word: String): events.append([spell, word]))
+	voice._kit = [0]
+	_transcript(voice, 1, "Paume des mille mains", 1000)
+	_check(events.is_empty(), "aucun signal pour un ultime hors du kit")
+	voice._kit = [PALM]
+	_transcript(voice, 2, "Paume des mille mains" + " ".repeat(75) + "du temple", 1010)
+	_check(events.is_empty(), "aucun signal pour une phrase plus longue que le diagnostic")
+	_transcript(voice, 3, "Paume des 1000 mains", 1020)
+	_transcript(voice, 4, "Pomme des mille mains", 1030)
+	_check(events == [[PALM, "Paume des mille mains"]], "un signal pour deux variantes rapprochées")
+	voice.free()
+
+func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:
+	voice._pending[serial] = {"expires": now + Voice.RECOGNITION_TIMEOUT_MS}
+	voice._handle_recognition({"kind": "transcript", "utterance": serial, "text": raw}, now)
+
+func _check_short_pause() -> void:
+	var voice := Voice.new()
+	var frame := PackedByteArray()
+	frame.resize(Codec.FRAME * 2)
+	for i in 3:
+		voice._recognition_audio(frame, 0.02)
+	var serial := voice._utterance
+	for i in 7:
+		voice._recognition_audio(frame, 0.0)
+	voice._recognition_audio(frame, 0.02)
+	_check(serial >= 0 and voice._utterance == serial, "pause de 280 ms gardée dans le même énoncé")
+	for i in 8:
+		voice._recognition_audio(frame, 0.0)
+	_check(voice._utterance < 0, "fin d’énoncé après 320 ms de silence")
+	voice.free()
+
+func _check(condition: bool, description: String) -> void:
+	if not condition:
+		_failures += 1
+		printerr("ÉCHEC : " + description)

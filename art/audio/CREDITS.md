@@ -7,3 +7,5 @@ Les bruitages OGG sont des extraits des banques de Kenney sous licence CC0 1.0, 
 - [Interface Sounds](https://opengameart.org/content/interface-sounds) pour select, switch, confirmation, back et bong.
 
 Le morceau instrumental kasumi.ogg a été généré pour Il Cono del Sol avec Sound et encodé en Vorbis. Les autres couches des sorts sont synthétisées en jeu. La licence CC0 jointe concerne les bruitages Kenney.
+
+Le bruitage de la déchirure spatiale `effacement.ogg` provient du fichier « bruitage effacement.MP3 » fourni par le porteur du projet et converti en Vorbis. Sa licence indépendante n’est pas renseignée.

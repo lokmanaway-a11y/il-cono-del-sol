@@ -4,9 +4,11 @@ const SIZE := 0.75
 const BALL_RADIUS := .21
 const BARREL_RADIUS := .34
 const BARREL_HEIGHT := .93
-enum Kind { CRATE, BALL, BARREL }
+const CAR_SIZE := Vector3(1.86, 1.36, 4.0)
+enum Kind { CRATE, BALL, BARREL, CAR }
 var kind := Kind.CRATE
 
+var collider := CollisionShape3D.new()
 var home := Vector3.ZERO
 var inv := 0.0
 var anchor := 0.0
@@ -17,7 +19,6 @@ var last_velocity := Vector3.ZERO
 var impact_cd := 0.0
 
 func _init() -> void:
-	var collider := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3.ONE * SIZE
 	collider.shape = box
@@ -37,7 +38,6 @@ func _init() -> void:
 
 func initialize(start: Vector3, model:Kind = Kind.CRATE) -> void:
 	kind = model
-	var collider := get_child(0) as CollisionShape3D
 	if kind == Kind.BALL:
 		var sphere := SphereShape3D.new()
 		sphere.radius = BALL_RADIUS
@@ -52,6 +52,15 @@ func initialize(start: Vector3, model:Kind = Kind.CRATE) -> void:
 		collider.shape = drum
 		mass = 3.3
 		physics_material_override.bounce = .21
+	elif kind == Kind.CAR:
+		var box := BoxShape3D.new()
+		box.size = CAR_SIZE
+		collider.shape = box
+		mass = 115.0
+		center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
+		center_of_mass = Vector3.DOWN * 0.30
+		physics_material_override.bounce = 0.09
+		angular_damp = 0.64
 	home = start
 	position = start
 
@@ -105,10 +114,32 @@ func apply_push(velocity_delta: Vector3, source: int, spell: int) -> void:
 	attack_spell = spell
 	attack_time = 4.0
 
+func extent_along(direction: Vector3) -> float:
+	var axis := basis.transposed() * direction
+	match kind:
+		Kind.BALL:
+			return BALL_RADIUS
+		Kind.BARREL:
+			return absf(axis.y) * BARREL_HEIGHT * 0.5 + Vector2(axis.x, axis.z).length() * BARREL_RADIUS
+		_:
+			return local_box_size(kind).dot(axis.abs()) * 0.5
+
+static func local_box_size(model: int) -> Vector3:
+	match model:
+		Kind.CAR:
+			return CAR_SIZE
+		Kind.BALL:
+			return Vector3.ONE * BALL_RADIUS * 2.0
+		Kind.BARREL:
+			return Vector3(BARREL_RADIUS * 2.0, BARREL_HEIGHT, BARREL_RADIUS * 2.0)
+		_:
+			return Vector3.ONE * SIZE
+
 # Pour les projectiles rapides et la caméra, même volume que la physique.
 static func intersect_local(model:int, start:Vector3, end:Vector3) -> Variant:
-	if model==Kind.CRATE:
-		return AABB(-Vector3.ONE*SIZE*.5,Vector3.ONE*SIZE).intersects_segment(start,end)
+	if model == Kind.CRATE or model == Kind.CAR:
+		var size := local_box_size(model)
+		return AABB(-size * 0.5, size).intersects_segment(start, end)
 	var result:PackedVector3Array
 	if model==Kind.BALL:
 		result=Geometry3D.segment_intersects_sphere(start,end,Vector3.ZERO,BALL_RADIUS)

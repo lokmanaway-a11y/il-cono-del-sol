@@ -1,4 +1,4 @@
-# Il Cono del Sol · Interfaces de l’aperçu 0.3.1
+# Il Cono del Sol · Interfaces de l’aperçu 0.3.8
 
 Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local, l’orientation du regard, les menus et le cycle de vie d’une partie. `ui/interface.gd` lit le contrôleur pour dessiner les menus et les retours du combat. Les réglages du profil résident dans `user://apercu_parkour.cfg`.
 
@@ -8,21 +8,21 @@ Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local
 
 L’hôte et le mode solo instancient `sim/sim.gd`. La méthode `start` prend le registre des joueurs, les sélections privées, les points de départ, les cubes, le mode entraînement et les pactes. La simulation avance à 60 Hz par `step(dt, commands)`. Les identifiants positifs désignent les joueurs, 1 l’hôte, −1 le mannequin, −2 et −3 les bots, 0 une absence de cible. Le décor, les personnages et les cubes occupent les couches de collision 1, 2 et 4. La visée suit l’axe −Z de la caméra à rotation nulle.
 
-`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et compris entre 0 et 11. Le dernier est compris entre 12 et 14. Voir [le catalogue](sim/README.md).
+`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et compris entre 0 et 11. Le dernier est compris entre 12 et 15. Voir [le catalogue](sim/README.md).
 
 ## Réplication et rendu
 
-`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole ENet v5 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
+`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v6 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
 
-`sim.fx` émet les événements de combat ordonnés. `kind` identifie la nature, `id` l’auteur, `target` la victime, `spell` la technique, `a` et `b` les points du monde, `value` la valeur selon le type et `msg` la cause ou le motif. Les refus `deny` sont privés. `warn` annonce les ultimes. `cast` déclenche les effets instantanés ou de zone. `shot` démarre un projectile à une vitesse en m/s, `impact` et `miss` terminent son rendu. Le serveur teste les déplacements relatifs des corps et du projectile à chaque pas. `punch` anime les poings. Seul `hit` avec une valeur positive alimente les dégâts affichés. `kill` déclenche la chute du personnage et la notification.
+`sim.fx` émet les événements de combat ordonnés. `kind` identifie la nature, `id` l’auteur, `target` la victime, `spell` la technique, `a` et `b` les points du monde, `value` la valeur selon le type et `msg` la cause ou le motif. Les refus `deny` sont privés. `cast` déclenche les effets instantanés ou de zone. `shot` démarre un projectile à une vitesse en m/s, `impact` et `miss` terminent son rendu. Le serveur teste les déplacements relatifs des corps et du projectile à chaque pas. `punch` anime les poings. Seul `hit` avec une valeur positive alimente les dégâts affichés. `kill` déclenche la chute du personnage et la notification.
 
 `world/arena.gd` crée Kasumi, les avatars, les mains et la caméra, lisse les états distants et relaie les événements à `art/fx.gd`. Les effets visuels ne calculent aucun dégât.
 
 ## Corps et caméra
 
-Le fichier `art/parkour.res` contient 27 animations partagées. L’importateur `tools/import_parkour.gd` échantillonne à 30 Hz les squelettes des GLB Standard fournis. Il reconstruit 12 rotations et 6 translations locales, sans la translation du personnage dans le monde. `art/motion.gd` choisit les pistes selon la vitesse et les états de la simulation. Les coudes, genoux et chaussures sont enfants des segments précédents. `art/actor.gd` ajoute la visée, la frappe, le tissu et les réactions avant de mémoriser les poses récentes pour Retour. Le déplacement inverse est calculé par l’hôte, les rémanences bleues par chaque client.
+Le fichier `art/parkour.res` contient 41 animations partagées. L’importateur `tools/import_parkour.gd` échantillonne à 30 Hz les squelettes des GLB Standard et des deux exports sans maillage. Il reconstruit 12 rotations et 6 translations locales, sans la translation du personnage dans le monde. `art/motion.gd` choisit les pistes selon la vitesse et les états de la simulation. Les coudes, genoux et chaussures sont enfants des segments précédents. `art/actor.gd` ajoute la visée, la frappe, le tissu et les réactions avant de mémoriser les poses récentes pour Retour. Le déplacement inverse est calculé par l’hôte, les rémanences bleues par chaque client.
 
-`grounded`, `sliding` et `dashing` partagent l’octet de posture avec `crouch`. La progression `mantle` synchronise le franchissement. Les durées restantes de `pin` et `rewind` sont exprimées en secondes. La caméra balaie une sphère vers l’épaule pour éviter les murs. Le réticule projette la ligne de tir issue du personnage sur l’écran.
+`grounded`, `sliding` et `dashing` partagent l’octet de posture avec `crouch`. La progression `mantle` synchronise le franchissement. Les durées restantes de `pin` et `rewind` sont exprimées en secondes. La caméra balaie une sphère vers l’épaule pour éviter les murs. Le réticule reste au centre. Un rayon part de la caméra pour déterminer le point visé, puis la simulation vérifie la trajectoire depuis le personnage. Le bit 7 de la posture signale un passement rapide. Hors contact mural, l’octet de normale signale un rebord haut.
 
 ## Voix
 
@@ -30,8 +30,8 @@ Le fichier `art/parkour.res` contient 27 animations partagées. L’importateur 
 
 Le flux du micro est capturé sur un bus local muet. La reconnaissance utilise le moteur natif Kroko FR via la boucle locale. Le chat compresse et relaie des paquets distincts. `set_transmit` contrôle uniquement l’émission du chat, `hold` l’incantation manuelle. `locate` met à jour les positions d’écoute 3D. Voir [la voix](voice/README.md) et [l’auxiliaire natif](native/README.md).
 
-Les pages de réglages et le solo permettent les quinze incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
+Les pages de réglages et le solo permettent les seize incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
 
 ## Décor
 
-Les changements de géométrie appartiennent à world/shutters.gd. Le combat sur l’hôte sélectionne les cellules et world/arena.gd relaie les éclats locaux à Effekseer. Le mouvement des pétales, des oiseaux, des arbres et de la rame n’intervient pas dans les collisions. Le fichier art/motion.gd adapte les poses de sprint et de traction aux modes wall_mode et à la normale wall_normal.
+Les changements de géométrie appartiennent à world/shutters.gd. Le combat sur l’hôte sélectionne les cellules et world/arena.gd relaie les éclats locaux à Effekseer. Le mouvement des pétales, des oiseaux, des arbres et de la rame n’intervient pas dans les collisions. Le fichier art/motion.gd choisit le clip gauche ou droit selon la direction et la normale du mur. Il recale les semelles à partir du rayon de collision avant de mélanger les poses.

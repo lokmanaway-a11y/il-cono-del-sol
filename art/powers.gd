@@ -1,11 +1,11 @@
 extends RefCounted
-const NAMES = ["Effacement","Paralysie","Répulsion","Permutation","Retour","Gravité","Inversion","Ancrage","Silence","Ricochet","Duplication","Compression","Rupture spatiale","Sphère de l’espace infini","Boucle temporelle"]
-const COLORS=["58eadc","ffdb54","ff6241","f78cf4","95d9ff","ef8657","a492ff","e6bc68","ff518f","77ffbd","81b5ff","c575ff","ff393e","b4d9ff","55edc6"]
+const NAMES = ["Effacement","Paralysie","Répulsion","Permutation","Retour","Gravité","Inversion","Ancrage","Silence","Ricochet","Duplication","Compression","Rupture spatiale","Sphère de l’espace infini","Boucle temporelle","Paume des mille mains"]
+const COLORS=["58eadc","ffdb54","ff6241","f78cf4","95d9ff","ef8657","a492ff","e6bc68","ff518f","77ffbd","81b5ff","c575ff","ff393e","b4d9ff","55edc6","ffcb48"]
 const DESC=[
-"Attire ta cible à portée de poing et l’étourdit 0,8 s. Frappe aussitôt !",
+"Attire ta cible à portée de poing et l’étourdit 0,8 s. Dans le vide, téléporte-toi en hauteur.",
 "Étourdit 0,68 s. Les étourdissements successifs durent moins longtemps.",
-"Projette tout devant toi. Vise un mur pour aggraver l’impact.",
-"Échange ta place avec une cible. Saute dans le vide avant de viser.",
+"Projette tout devant toi. Vise le sol pour décoller.",
+"Échange ta place avec un rival, une voiture ou une caisse. Saute dans le vide avant de viser.",
 "Remonte ta trajectoire des 3 dernières secondes. Ta vie ne change pas.",
 "Stoppe l’ascension. La cible prend les dégâts à l’impact puis reste clouée au sol.",
 "Inverse la gravité d’une cible ou d’une caisse. Enchaîne avec Gravité.",
@@ -16,9 +16,10 @@ const DESC=[
 "Attire corps et caisses au point visé. Repousse ensuite le groupe.",
 "Trois contractions écrasent la zone. Vise une issue étroite.",
 "Aspire les cibles puis expulse-les au loin. Gare aux rebords.",
-"Ramène les cibles dans la boucle à intervalles réguliers. Bloque leur fuite."]
+"Ramène les cibles dans la boucle à intervalles réguliers. Bloque leur fuite.",
+"Un gardien doré surgit derrière toi et referme ses mains sur le point visé."]
 
 # Dégâts directs hors pacte. Les chutes et les impacts sont comptés séparément.
-const DAMAGE=["0 PV  ·  ATTRACTION","6 PV  ·  ÉTOURDIT","8–16 PV  +  IMPACT","0 PV  ·  ÉCHANGE","0 PV  ·  REPLI","24–50 PV · PLAQUE","0 PV  +  CHUTE","0 PV  ·  DÉFENSE","0 PV  ·  ENTRAVE","0 PV  ·  RENVOI","0 PV  ·  LEURRE","8 PV  +  IMPACT","11 + 14 + 24 PV","36 PV  +  IMPACT","3 × 10 PV"]
-const MODE=["Rayon instantané","Rayon instantané","Cône instantané","Rayon instantané","Sur soi","Projectile","Projectile","Rayon ou soi","Projectile","Sur soi","Sur soi","Zone instantanée","Zone en 3 temps","Zone d’attraction","Zone en 3 temps"]
-const STATUS=["Attraction","Immobilisation","Onde de choc","Échange","Temps inversé","Écrasement","Gravité inversée","Ancrage actif","Sorts bloqués","Renvoi","Double créé","Attraction","Rupture","Aspiration","Boucle active"]
+const DAMAGE=["0 PV  ·  ATTRACTION","6 PV  ·  ÉTOURDIT","8–16 PV  +  IMPACT","0 PV  ·  ÉCHANGE","0 PV  ·  REPLI","24–50 PV · PLAQUE","0 PV  +  CHUTE","0 PV  ·  DÉFENSE","0 PV  ·  ENTRAVE","0 PV  ·  RENVOI","0 PV  ·  LEURRE","8 PV  +  IMPACT","11 + 14 + 24 PV","36 PV  +  IMPACT","3 × 10 PV","46 PV · ÉTOURDIT"]
+const MODE=["Rayon instantané","Rayon instantané","Cône instantané","Rayon instantané","Sur soi","Projectile","Projectile","Rayon ou soi","Projectile","Sur soi","Sur soi","Zone instantanée","Zone en 3 temps","Zone d’attraction","Zone en 3 temps","Zone de frappe"]
+const STATUS=["Attraction","Immobilisation","Onde de choc","Échange","Temps inversé","Écrasement","Gravité inversée","Ancrage actif","Sorts bloqués","Renvoi","Double créé","Attraction","Rupture","Aspiration","Boucle active","Mille mains"]

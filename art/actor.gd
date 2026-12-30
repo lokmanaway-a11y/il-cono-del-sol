@@ -1,6 +1,7 @@
 extends Node3D
 const G=preload("res://art/geometry.gd")
-const JACKETS=["fff1d2","183347","e66338","322440","d09358"]
+const Vestments=preload("res://art/vestments.gd")
+const JACKETS=["292c4b","183346","71332c","47305c","d09358"]
 const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929"]
 const HAIR=["191824","272038","ede0bf","723d52","d09358"]
 const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361"]
@@ -55,15 +56,14 @@ func _skin_mesh():
 	g.smooth_skin = true
 	return g
 
-func build(index:int):
-	skin=index
+func _dummy():
 	var coat=JACKETS[skin]
 	var color=ACCENTS[skin]
 	var hair=HAIR[skin]
 	var face=SKIN[skin]
 	var g=_skin_mesh()
-	var robot=skin==4
-	var black=NAVY if !robot else "92593f"
+
+	var black="92593f"
 	# Blouson court, ceinture et sac en bandoulière.
 	g.taper(Vector3(0,-.31,0),Vector3(0,-.13,0),.199,.155,black,.733,10)
 	g.taper(Vector3(0,-.18,0),Vector3(0,.075,-.01),.174,.222,coat,.70,10)
@@ -78,17 +78,6 @@ func build(index:int):
 	g.cushion(Vector3(.11,-.236,.099),Vector3(.131,.091,.069),Vector3(.025,.025,.02),DARK)
 	g.box(Vector3(.119,-.217,.135),Vector3(.086,.015,.013),color)
 	g.box(Vector3(-.052,-.212,-.131),Vector3(.094,.049,.043),"ad8c73")
-	if !robot:
-		g.bar(Vector3(-.147,-.151,-.103),Vector3(.133,.233,-.146),.052,NAVY,.025)
-		g.bar(Vector3(-.162,-.154,.107),Vector3(.148,.228,.115),.056,NAVY,.026)
-		g.cushion(Vector3(-.029,.026,.148),Vector3(.237,.276,.095),Vector3(.05,.052,.033),DARK,Basis(Vector3.BACK,-.12))
-		g.cushion(Vector3(-.024,.027,.194),Vector3(.209,.237,.02),Vector3(.046,.047,.009),"343347",Basis(Vector3.BACK,-.12))
-		g.bar(Vector3(-.114,-.065,.205),Vector3(.055,-.084,.205),.014,color)
-		for j in 17:
-			var a=TAU*j/19
-			g.bar(Vector3(.056*cos(a)-.024,.037+.056*sin(a),.21),Vector3(.056*cos(a+.33)-.024,.037+.056*sin(a+.33),.21),.01,TAPE)
-		g.bar(Vector3(-.091,-.019,.219),Vector3(.047,.108,.219),.018,color)
-		for j in 2:g.box(Vector3(.094,-.03+j*.051,.185),Vector3(.025,.027,.043),color)
 	body=g.finish(self)
 	body.position.y=1.192
 	limbs.append(body)
@@ -96,49 +85,11 @@ func build(index:int):
 	g.taper(Vector3(0,-.13,-.04),Vector3(0,-.032,0),.067,.121,face,1.08,9)
 	g.taper(Vector3(0,-.032,0),Vector3(0,.097,0),.121,.109,face,1.09,9)
 	g.taper(Vector3(0,.066,.007),Vector3(0,.151,.02),.142,.077,hair,1.09,10)
-	if !robot:
-		g.taper(Vector3(0,-.083,.076),Vector3(0,.113,.054),.091,.134,hair,.81,10)
-		for j in 14:
-			var a=TAU*j/14.
-			var v=Vector3(.082*cos(a),.085,.096*sin(a)+.002)
-			var tip=v+Vector3(.064*cos(a)-.024,-.066-.044*(j%3),.054*sin(a)+.012)
-			if skin==1:tip=v+Vector3(.045*cos(a),.04+.012*(j%3),.064*sin(a))
-			if skin==2:tip=v+Vector3(.093*cos(a)-.04,.01+.045*(j%3),.065*sin(a)+.033)
-			if j in [10,11]:tip.y=.018
-			g.taper(v,tip,.069,.004,hair,1,5)
-		for side in [-1,1]:
-			g.box(Vector3(.051*side,-.014,-.12),Vector3(.056,.017,.016),TAPE)
-			g.box(Vector3(.045*side,-.014,-.13),Vector3(.017,.023,.014),DARK)
-			g.bar(Vector3(.023*side,.001,-.137),Vector3(.082*side,.016,-.111),.011,DARK)
-			g.box(Vector3(.126*side,-.035,.004),Vector3(.019,.046,.032),color)
-		g.bar(Vector3(-.023,-.082,-.114),Vector3(.023,-.082,-.114),.007,DARK)
-		if skin in [0,3]:
-			g.taper(Vector3(.012,.111,.089),Vector3(.024,.158,.14),.074,.058,color,1.,7)
-			g.taper(Vector3(.024,.15,.13),Vector3(.029,.207,.19),.079,.054,hair,1.,7)
-			g.taper(Vector3(.025,.191,.167),Vector3(-.021,.094,.279),.064,.019,hair,1.,6)
-	else:
-		g.box(Vector3(0,-.002,-.125),Vector3(.22,.063,.029),DARK)
-		for side in [-1,1]:g.box(Vector3(side*.057,0,-.143),Vector3(.039,.032,.016),color)
+	g.box(Vector3(0,-.002,-.125),Vector3(.22,.063,.029),DARK)
+	for side in [-1,1]:g.box(Vector3(side*.057,0,-.143),Vector3(.039,.032,.016),color)
 	var head=g.finish(self)
 	head.position=Vector3(0,1.641,-.027)
 	limbs.append(head)
-	if not robot:
-		g=_skin_mesh()
-		g.taper(Vector3(0,-.15,-.019),Vector3(0,-.092,-.019),.1,.122,NAVY,1.12,16,false)
-		g.taper(Vector3(0,-.092,-.019),Vector3(0,-.048,-.019),.122,.13,DARK,1.12,16,false)
-		g.taper(Vector3(0,-.054,-.019),Vector3(0,-.046,-.019),.132,.132,color,1.13,16,false)
-		scarf=g.finish(head)
-		scarf.extra_cull_margin=.3
-		var cloth=ShaderMaterial.new()
-		cloth.shader=preload("res://art/bandana.gdshader")
-		scarf.material_override=cloth
-	if !robot:
-		for i in 2:
-			g=_skin_mesh()
-			g.taper(Vector3.ZERO,Vector3(.033*i,-.248-.134*i,.041),.037,.018,color,.35,5)
-			var tail=g.finish(body)
-			tail.position=Vector3(.09+i*.021,.265,.132)
-			ribbons.append(tail)
 	for side in [-1,1]:
 		g=_skin_mesh()
 		g.taper(Vector3.ZERO,Vector3(.014*side,-.283,0),.085,.058,face,.96)
@@ -187,6 +138,36 @@ func build(index:int):
 		var shoe=g.finish(calf)
 		shoe.position=Vector3(0,-.393,.012)
 		shoes.append(shoe)
+
+func _piece(parent,mesh,at=Vector3.ZERO):
+	var node=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=Vestments.lacquer
+	parent.add_child(node)
+	node.position=at
+	return node
+
+func _runner():
+	var pattern=Vestments.new().patterns(skin)
+	for i in 6:
+		limbs.append(_piece(self,pattern[i]))
+	body=limbs[0]
+	for i in 2:
+		var side=2*i-1
+		elbows.append(_piece(limbs[i+2],pattern[i+6],Vector3(.014*side,-.266,0)))
+		knees.append(_piece(limbs[i+4],pattern[i+8],Vector3(.009*side,-.393,0)))
+		shoes.append(_piece(knees[i],pattern[i+10],Vector3(0,-.393,.012)))
+		ribbons.append(_piece(body,pattern[i+12],Vector3(.069*side,-.13,.185)))
+	scarf=_piece(limbs[1],pattern[14])
+	scarf.extra_cull_margin=.3
+	var cloth=ShaderMaterial.new()
+	cloth.shader=preload("res://art/bandana.gdshader")
+	scarf.material_override=cloth
+
+func build(index:int):
+	skin=index
+	if skin==4:_dummy()
+	else:_runner()
 	pieces=limbs+elbows+knees+shoes+ribbons
 	if scarf:pieces.append(scarf)
 	preview("Idle_Loop",0.)
@@ -206,7 +187,7 @@ func preview(id: String,ratio: float):
 	motion.sample(pieces,id,ratio,0.,0.)
 	for i in ribbons.size():
 		var streaming = id in ["Sprint_Loop","Jog_Fwd_Loop","Roll","Slide_Loop","Swim_Fwd_Loop"]
-		ribbons[i].rotation=Vector3((-.98 if streaming else -.34)+.11*sin(ratio*TAU+i),.16*i,.21+sin(ratio*TAU+i)*.15)
+		ribbons[i].rotation=Vector3((-.98 if streaming else -.34)+.11*sin(ratio*TAU+i),.11*i,(2*i-1)*(.23+.12*sin(ratio*TAU+i)))
 
 const PunchCharge = preload("res://art/punch_charge.gd")
 const PUNCH_DURATION = .24
@@ -363,7 +344,7 @@ func pose(s,dt):
 			limbs[i].position=hip+lean*(limbs[i].position-hip)
 			limbs[i].basis=lean*limbs[i].basis
 		if not pin:
-			limbs[1].basis=Basis(Vector3.UP,-motion.turn*.65)*limbs[1].basis*Basis.from_euler(Vector3(s.pitch*.49+shock*.28,0,shock*.38))
+			limbs[1].basis=Basis(Vector3.UP,motion.gaze)*limbs[1].basis*Basis.from_euler(Vector3(s.pitch*.49+shock*.28,0,shock*.38))
 			for i in 2:
 				var arm=limbs[2+i]
 				var kick=sin(strike*PI) if fist==i else 0.
@@ -373,11 +354,17 @@ func pose(s,dt):
 					elbows[i].basis=elbows[i].basis.slerp(Basis(Vector3.RIGHT,.09),kick)
 			windup_pose(s)
 		if pin or s.get("respawn",0.)>0 or punch_time>0.:gesture=0.
+		if not pin:
+			var relative=limbs[0].basis.inverse()*limbs[1].basis
+			var q:Quaternion=relative.get_rotation_quaternion()
+			var arc=Quaternion.IDENTITY.angle_to(q)
+			if arc>1.38:
+				limbs[1].basis=limbs[0].basis*Basis(Quaternion.IDENTITY.slerp(q,1.38/arc))
 		if gesture>0.:pull_mask(dt)
 		elif scarf:scarf.material_override.set_shader_parameter("pull",Vector3.ZERO)
 		for i in ribbons.size():
 			var intensity=clampf(speed*.119,0.,1.)
-			ribbons[i].rotation=Vector3(-.38-.81*intensity+.1*sin(phase+i),.16*i,.21+sin(phase+i)*.15)
+			ribbons[i].rotation=Vector3(-.38-.81*intensity+.1*sin(phase+i),.11*i,(2*i-1)*(.23+.12*sin(phase+i)))
 		if s.get("respawn",0.)<=0:remember(dt)
 	show_punch_glow()
 	strike=move_toward(strike,0.,dt*4.45)

@@ -44,6 +44,9 @@ func cue(p,name_id:String,vol:float,pitch:=1.):
 	emit_at(p,clips[name_id],vol,pitch)
 
 func play_at(p,id,vol=0.):
+	if id==0:
+		emit_at(p,preload("res://art/audio/effacement.ogg"),vol-1.,1.)
+		return
 	if id==19:
 		cue(p,STEPS.pick_random(),vol+5.)
 		return
@@ -177,10 +180,6 @@ func effect(e):
 					for i in 5:ring(e.a.lerp(p,(i+1)/5.),.87,col,axis,.22,1,i*.024)
 			burst(p,col,9,.58)
 			ring(p,.44,col,axis,.19)
-		"warn":
-			play_at(p,18)
-			for i in 3:ring(p,S.ULT_RADIUS[id-12],col,Vector3.UP.rotated(Vector3.RIGHT,PI*i/3),e.value,2)
-			bolt(e.a,p,col,true)
 		"hit":
 			if e.value>0:
 				play_at(p,16,-1 if e.spell==-1 else -4)
@@ -197,6 +196,12 @@ func effect(e):
 		"cast","impact":
 			if id<0:
 				burst(p+Vector3.UP,Color("ffffdb"),13,1.3,true)
+				return
+			if id==15:
+				var guardian=preload("res://art/palms.gd").new()
+				add_child(guardian)
+				guardian.summon(e.a,p,e.value)
+				cue(e.a,"bong_001",-1.,.61)
 				return
 			if id==5 and e.msg=="Plaqué au sol":
 				play_at(p,17,-3)

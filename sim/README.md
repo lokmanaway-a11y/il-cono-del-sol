@@ -20,23 +20,24 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 
 | ID | Pouvoir | Recharge | Portée | Effet |
 |---:|---|---:|---:|---|
-| 0 | Effacement | 3,8 s | 16 m | Attire instantanément le joueur visé à 1,55 m, coupe son élan et l’étourdit 0,8 s. Un obstacle arrête l’attraction. Un cube reçoit une impulsion vers le lanceur. |
-| 1 | Paralysie | 6,5 s | 20 m | Coupe l’élan, bloque les actions et interrompt une préparation ultime. Inflige 6 dégâts et immobilise 0,68 s avant résistance. |
-| 2 | Répulsion | 5,2 s | 9 m | Repousse les joueurs et les cubes dans un cône. La projection peut se terminer par un impact contre le décor. |
-| 3 | Permutation | 8,5 s | 23 m | Échange les positions avec la cible lorsque les destinations sont dégagées. Chaque corps conserve sa vitesse. |
+| 0 | Effacement | 3,8 s | 16 m | Attire instantanément le joueur visé à 1,55 m, coupe son élan et l’étourdit 0,8 s. Un obstacle arrête l’attraction. Un cube reçoit une impulsion vers le lanceur. Dans le vide en vol, le lanceur se téléporte en conservant sa vitesse. |
+| 1 | Paralysie | 6,5 s | 20 m | Coupe l’élan, bloque les actions. Inflige 6 dégâts et immobilise 0,68 s avant résistance. |
+| 2 | Répulsion | 5,2 s | 9 m | Repousse les joueurs et les cubes dans un cône. Viser le sol à portée déclenche une impulsion vers le haut. |
+| 3 | Permutation | 8,5 s | 23 m | Échange les positions avec un joueur, une caisse ou une voiture lorsque les destinations sont dégagées. Chaque corps conserve sa vitesse. |
 | 4 | Retour | 9 s | Personnel | Remonte la trajectoire des trois dernières secondes en 0,75 s et restitue l’élan enregistré à l’arrivée. Le combattant garde ses PV actuels et s’arrête si un obstacle bloque le trajet. Ancrage empêche le départ. |
 | 5 | Gravité | 7,5 s | 22 m | Projectile à 34 m/s. Coupe l’ascension et annule Inversion, puis plaque la cible au sol. Au contact avec le sol, inflige 24 dégâts plus 3,2 par mètre de chute, jusqu’à 50 au total. Bloque les actions pendant 1 s, ramenée à 0,34 s par la résistance. Ancrage bloque le projectile. Peut faire retomber un cube. |
 | 6 | Inversion | 8 s | 20 m | Projectile à 24 m/s. Inverse la gravité d’un joueur pendant 2,15 s ou celle d’un cube pendant 3,2 s. |
 | 7 | Ancrage | 6 s | 18 m | Atténue le déplacement et résiste aux projections et téléportations. Avec la commande secondaire ou en l’absence de cible, ancre le lanceur. |
-| 8 | Silence | 8,5 s | 18 m | Projectile à 43 m/s. Bloque les pouvoirs jusqu’à 2,15 s et rompt une préparation ultime. |
+| 8 | Silence | 8,5 s | 18 m | Projectile à 43 m/s. Bloque les pouvoirs jusqu’à 2,15 s. |
 | 9 | Ricochet | 7,2 s | Personnel | Renvoie un pouvoir ciblé ou une onde de Répulsion pendant une fenêtre de 2,35 s. |
 | 10 | Duplication | 8 s | Personnel | Crée un double qui rejoue jusqu’à 2,5 s de mouvement. Une frappe ou un sort ciblé le dissipe. |
 | 11 | Compression | 8,8 s | 24 m | Attire les cibles autour du point visé dans un rayon de 5 m. |
 | 12 | Rupture spatiale | 26 s | 23 m | Produit trois contractions de rayon décroissant dans une zone de 5,4 m de rayon initial. |
 | 13 | Sphère de l’espace infini | 28 s | 22 m | Aspire et expulse les cibles dans un rayon de 6,5 m. |
 | 14 | Boucle temporelle | 30 s | 22 m | Ramène périodiquement les cibles présentes dans 5,8 m à leur position et vitesse d’entrée dans la zone. |
+| 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts à la cible visée si elle reste visible à 2,15 m du point. Étourdit 0,65 s avant résistance. |
 
-La jauge ultime progresse en infligeant ou recevant des dégâts, avec un bonus d’élimination. La préparation dure de 0,85 à 1,05 s selon le pouvoir et se signale par `warn` au point annoncé. Un coup assez puissant, une Paralysie, un Silence ou un déplacement de plus de 4,3 m interrompt la préparation et restitue 55 % de la charge. Le point d’impact du rayon détermine le centre des zones. Le rayon atteint la portée maximale dans une direction dégagée.
+Les quatre ultimes se déclenchent immédiatement avec une jauge pleine. Recharge par les dégâts infligés ou subis et par les éliminations. Le double saut est réservé à un appui par envol. Le rebond mural nécessite une autre paroi pour être renouvelé. Le bonus de vitesse à la réception vaut 0,75 m/s par saut, plafonné à 114 % de l’allure normale.
 
 ## Tirs et événements
 

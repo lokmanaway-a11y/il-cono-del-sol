@@ -2,7 +2,6 @@
 set -euo pipefail
 
 project=$(cd -- "$(dirname -- "$0")/.." && pwd)
-port=${DICTUM_TEST_PORT:-43842}
 logs=$(mktemp -d)
 pids=()
 cleanup() {
@@ -14,38 +13,44 @@ cleanup() {
 trap cleanup EXIT
 
 start() {
-    "${GODOT:-godot}" --headless --max-fps 60 --path "$project" --script res://net/test_session.gd -- "$1" "$port" >"$logs/$1.log" 2>&1 &
+    "${GODOT:-godot}" --headless --max-fps 60 --quit-after 1500 --path "$project" --script res://net/test_session.gd -- "$1" >"$logs/$1.log" 2>&1 &
     pids+=("$!")
+}
+
+wait_marker() {
+    for ((i = 0; i < 80; i++)); do
+        if [[ -f "$logs/$1.log" ]] && grep -qx "$2" "$logs/$1.log"; then
+            return 0
+        fi
+        if ! kill -0 "${pids[0]}" 2>/dev/null; then
+            break
+        fi
+        sleep 0.07
+    done
+    cat "$logs/"*.log
+    printf 'Marqueur %s absent dans le journal %s.\n' "$2" "$1" >&2
+    return 1
 }
 
 mode=${1:-session}
 if [[ "$mode" == capacity ]]; then
-    start capacity
-    for seat in {1..7}; do
-        start "seat$seat"
-    done
     marker=FULL
     host_log=capacity
-    candidate=overflow
-    expected=9
+    clients=(seat{1..7})
+    rejected=overflow
 else
-    start host
-    start wrong
-    start outdated
-    start a
-    start b
     marker=MATCH
     host_log=host
-    candidate=late
-    expected=6
+    clients=(malformed outdated a b)
+    rejected=late
 fi
-for ((i = 0; i < 80; i++)); do
-    if [[ -f "$logs/$host_log.log" ]] && grep -qx "$marker" "$logs/$host_log.log"; then
-        start "$candidate"
-        break
-    fi
-    sleep 0.07
+start "$host_log"
+wait_marker "$host_log" LISTENING
+for client in "${clients[@]}"; do
+    start "$client"
 done
+wait_marker "$host_log" "$marker"
+start "$rejected"
 
 result=0
 for pid in "${pids[@]}"; do
@@ -55,5 +60,7 @@ cat "$logs/"*.log
 if grep -q 'ERROR:' "$logs/"*.log; then
     result=1
 fi
-(( ${#pids[@]} == expected )) || result=1
+for role in "$host_log" "${clients[@]}" "$rejected"; do
+    grep -qx "$role OK" "$logs/$role.log" || result=1
+done
 exit "$result"

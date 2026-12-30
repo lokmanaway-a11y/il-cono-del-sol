@@ -1,3 +1,13 @@
+# Il Cono del Sol · 0.3.8
+
+Distribution Windows x64 en un seul ZIP. L’hôte et les invités lancent le jeu natif et utilisent l’invitation dans le jeu. Le portail navigateur de la 0.3.7 est retiré du chemin de production. Voir le README actuel pour l’export, les dépendances et la reconstruction des mouvements. La carte est fixe, la graine mélange les apparitions.
+
+Les prochaines vérifications commencent à l’étape 2 du protocole réseau. Obtenir un vrai lien, confirmer l’enregistrement et le DNS, tester la connexion par ce lien, puis deux accès Internet et les coupures. Conserver les preuves séparément pour chaque étape. Mesurer aussi la latence du chat, de la visée en mouvement et des corrections de prédiction. Refaire le test vocal sur micro Windows, en particulier Paume des mille mains. Vérifier les poses et l’impact sur un GPU matériel. Les contacts muraux utilisent des clips dédiés. Le salto, la suspension et la traversée latérale n’ont pas encore de commande en jeu.
+
+Les huit recherches Mixamo ont trouvé des candidats dont Wall Run, Jump From Wall, Braced Hang Shimmy, Vault Over Box, Freehang Climb et Falling To Roll. Le téléchargement exige une connexion Adobe. L’export KinemIQ exige WebGL 2, les mouvements Quaternius correspondants ont été obtenus en CC0. Les fichiers de Cosindra exigent un compte, l’exemple Fab est un projet Unreal Engine. Aucun de ces trois derniers catalogues propriétaires ne fournit de fichier dans ce dépôt. Si de nouvelles prises sont apportées, contrôler la licence de redistribution avant toute publication publique.
+
+## Historique
+
 # Il Cono del Sol · 0.3.7
 
 Désormais, distribuer seulement un ZIP portable pour l’hôte, avec l’EXE Godot inchangé, son .pck et le serveur Web. Aucun lanceur auto-extractible. Les invités ouvrent le lien du tunnel dans Chrome sans installation. La procédure de construction est en fin du README. Maintenir les deux tests Web et Windows et les empreintes des fichiers récupérés.

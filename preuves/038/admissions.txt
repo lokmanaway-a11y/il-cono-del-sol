@@ -1,0 +1,49 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+a OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+b OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LISTENING
+MATCH
+host OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+late OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+malformed OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+outdated OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LISTENING
+FULL
+capacity OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+overflow OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat1 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat2 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat3 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat4 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat5 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat6 OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+seat7 OK

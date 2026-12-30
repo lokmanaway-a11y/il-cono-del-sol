@@ -1,37 +1,34 @@
-# Il Cono del Sol · Aperçu 0.3.7 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.8 · Windows x64
 
-[Télécharger la version hôte Windows x64 au format ZIP](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/Il-Cono-del-Sol-037.zip)
+[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.8/Il-Cono-del-Sol-038.zip) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
 
-## Jouer dans Chrome sur ordinateur
+## Jouer à plusieurs
 
-**Invités** — Ouvre le lien privé envoyé par ton ami, avec la partie `#salon=` à la fin. Le navigateur charge environ 17 Mo et rejoint directement son salon avec un pseudo temporaire. Aucun ZIP ni programme à installer. Choisis tes pouvoirs, valide ta sélection et clique dans la carte au début de la manche pour capturer la souris. Utilise Échap pour la libérer.
+Tout le monde utilise la même version native. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
-**Commandes Web** — ZQSD ou WASD selon la langue du navigateur, Maj pour courir, Espace pour sauter, clic gauche pour le poing, touches physiques 1 à 4 pour les pouvoirs et F pour l’ultime. Le clavier reste utilisable même en mode vocal. Le réglage du clavier se trouve dans Réglages.
+1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
+2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
+3. Chaque invité lance son jeu et choisit **Rejoindre un salon → Coller et rejoindre**. Le lien complet, le domaine ou le nom seul avec ses tirets sont acceptés. Aucun compte, code ni numéro de port à saisir. Le lien doit être collé dans le jeu. Il n’ouvre plus un jeu dans le navigateur.
+4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Validez. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
+5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
-**Hôte** — Extrais une fois le ZIP complet sur ton PC et ouvre **Il Cono del Sol.exe**. Garde le .pck, les DLL, serveur-web.exe et les dossiers web et voice_runtime à côté du jeu. Aucun installateur. Le jeu ouvre et ferme le serveur Web avec le salon. Choisis **Créer un salon → Cloudflare → Ouvrir le salon → Copier l’invitation**. Partage ce lien uniquement avec tes amis. Garde la partie ouverte pendant la session. Si tu recrées le salon, renvoie le nouveau lien.
+**Internet expérimental.** Deux fenêtres locales ont terminé une manche complète. La connexion à l’API de Cloudflare a été refusée depuis la machine de test. Aucune admission par lien public ou depuis deux accès Internet distincts n’est certifiée. Si la préparation échoue, utilise **Réessayer**. Les réseaux bloquant les sorties vers Cloudflare (HTTPS 443, tunnel 7844) ou les requêtes DNS directes (UDP 53) peuvent empêcher la création du lien. Aucune redirection de port sur le routeur n’est nécessaire. [Conditions de Cloudflare](https://www.cloudflare.com/website-terms/). Le service gratuit ne garantit pas la disponibilité et termine le chiffrement TLS, y compris pour le chat si activé.
 
-Le mode Internet est expérimental. La reconnaissance vocale dans Chrome est facultative et le navigateur peut transmettre l’audio à son fournisseur. Les réglages de Chrome contrôlent les autorisations du micro. Les effets des extensions natives utilisent les solutions de repli du jeu ou sont désactivés dans le navigateur. Chrome sur ordinateur avec WebGL 2 est la cible.
+**Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-## Nouveautés de la 0.3.4
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les seize noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
-Salons Internet par Cloudflare Quick Tunnel, correction de la synchronisation via relais UDP et redémarrage du moteur vocal. Si Kroko FR s’arrête, ouvre Réglages et clique sur Relancer la reconnaissance. La jauge du micro peut bouger même si le moteur est arrêté.
+## Changements
 
-## Nouveautés de la 0.3.3
+Les quatre personnages sans armes portent des masques distincts. Rei arbore un renard, Sora un corbeau, Kai un tigre et Mika un lièvre. Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures sont des objets physiques. Le clic droit resserre le champ de vision. Le viseur reste au centre, même au passage d’une cible. Alt force Ancrage sur soi.
 
-Les quatre personnages tirent le bandana sur le côté ou vers le bas quand ils incantent. Le geste accompagne le lancement, sans délai de simulation. Le poing chargé pivote autour de la ceinture pendant le sprint. Pendant la course murale, les jambes prennent appui en alternance. Gravité a un projectile et des traînées plus épais, avec les mêmes dégâts et la même collision.
+En l’air, appuie de nouveau sur Espace pour un deuxième saut. Pour prendre de la hauteur entre deux façades, dirige-toi vers le mur et appuie sur Espace chaque fois que tu changes de côté. Enchaîne les sauts dans les 110 ms suivant la réception pour conserver de l’élan, avec un bonus plafonné à 14 %. Vise le sol avec Répulsion pour décoller, puis utilise Effacement dans le vide pendant le saut. Permutation échange aussi ta place avec une caisse ou une voiture si le volume est dégagé.
 
-**F8** coupe ou réactive la musique. Le choix est mémorisé. Le niveau diminue en jeu et à la détection de voix. Les bruits de course, sauts, glissades, tissus et impacts sont localisés en 3D. Voir [les crédits audio](art/audio/CREDITS.md).
-
-## Première partie sur Windows
-
-1. Extrais le ZIP dans un dossier neuf et ouvre **Il Cono del Sol.exe**.
-2. Choisis **Entraînement**, puis **Entrer à Kasumi**. En mode automatique, regarde le mannequin et dis **Répulsion**. Il perd des PV et recule. La jauge près des PV donne le niveau du micro. Les cinq icônes au centre indiquent tes délais.
-3. **R** recharge les pouvoirs en solo. Dis **Effacement** pour attirer le mannequin et enchaîne deux directs au clic gauche. Maintiens le clic 0,65 s pour armer le poing puis relâche. **T** active les bots.
-4. Essaie **Sphère de l’espace infini** en une seule phrase. Un avertissement de 1,05 s précède l’aspiration puis l’expulsion. En entraînement, les quinze noms sont disponibles à la voix quelle que soit ta sélection. Les ultimes partagent une jauge.
+Les ultimes apparaissent immédiatement. **Paume des mille mains** invoque une statue dorée qui referme ses paumes après 0,32 s. Sors de la zone ou abrite-toi pour éviter la frappe.
 
 ## Micro et voix
 
-Sur Windows, le ZIP léger récupère une fois le modèle français de 70 Mo depuis GitHub quand la reconnaissance est activée. Le jeu vérifie son empreinte avant de le conserver dans le profil. Le ZIP complet éventuel inclut déjà ce modèle. La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
+Le ZIP complet inclut le modèle français. La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
 
 Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Un dossier voice_runtime de la version 0.3 ne contient pas le nouveau moteur.
 
@@ -42,8 +39,8 @@ Le chat de proximité est indépendant et désactivé par défaut. En mode autom
 - Le long d’une façade, saute et maintiens **Espace** avec la direction de course. En diagonale vers le mur, tu cours le long de la façade. L’appui dure jusqu’à 0,96 s. Relâche et réappuie rapidement pour rebondir.
 - Face à la façade, maintiens **avance + Espace** pour grimper jusqu’à 3 m et saisir un rebord à portée. Le sol rétablit l’appui.
 - Les **quatre cloisons jaunes fissurées** se percent au centre avec un poing chargé ou Répulsion. Deux ouvrent un raccourci à travers la supérette et deux se trouvent au parking. Rupture spatiale et Sphère de l’espace infini les brisent aussi. Le reste des immeubles conserve sa structure.
-- Les douze caisses, deux ballons et deux fûts sont physiques. Un projectile improvisé peut blesser un rival.
-- **G** lance le parcours de la supérette en solo. **B** change la caméra. **F3** au titre ouvre les 27 animations fournies. Flèches pour naviguer, Espace pour suspendre la lecture.
+- Les douze caisses, deux ballons, deux fûts et quatre voitures sont physiques. Un projectile improvisé peut blesser un rival.
+- **G** lance le parcours de la supérette en solo. **B** change la caméra. **F3** au titre ouvre les 41 animations. Flèches pour naviguer, Espace pour suspendre la lecture.
 
 ## Lire le combat
 
@@ -66,6 +63,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Rupture spatiale | Ultime, 3 contractions | 11 + 14 + 24 |
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
+| Paume des mille mains | Ultime, cible à 23 m, rayon de 2,15 m | 46 |
 
 Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une traite. Les dégâts de zone dépendent du nombre de vagues qui te touchent. La résistance réduit les étourdissements successifs. Les projectiles peuvent être esquivés ou interceptés. Pour les recharges et contres, voir [le guide de combat](sim/README.md).
 
@@ -73,6 +71,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 
 | Action | Commande |
 | --- | --- |
+| Viser avec précision | Maintenir le clic droit |
 | Marcher et viser | ZQSD ou WASD dans Réglages, souris |
 | Courir, sauter, esquiver | Maj, Espace, E |
 | Grimper, changer de caméra | Avancer + maintenir Espace, B |
@@ -81,34 +80,9 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 | Sorts et ultime en mode automatique | Prononcer le nom sans appuyer |
 | Incantation manuelle, émission du chat | Maintenir V, M |
 | Mode Clavier seul | Rangée 1 à 4 sans Maj, F pour l’ultime |
-| Forcer Ancrage sur soi en visant un adversaire | Maintenir le clic droit pendant Ancrage |
+| Forcer Ancrage sur soi en visant un adversaire | Maintenir Alt pendant Ancrage |
 | Classement, menu, plein écran | Tab, Échap, F11 |
 | Entraînement uniquement | G pour le parcours, T pour les bots, R pour recharger |
-
-## À plusieurs
-
-L’hôte utilise la 0.3.7 et les invités reçoivent automatiquement son client Web.
-
-### Internet · Cloudflare (expérimental)
-
-1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows télécharge la première fois [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) depuis GitHub (56 Mo, licence Apache 2.0) et vérifie son SHA-256 avant lancement.
-2. Attends **Copier l’invitation**. Envoie ce lien privé à tes amis. Garde le jeu ouvert.
-3. Chaque invité ouvre le lien sur Chrome. Les joueurs ayant déjà le client Windows 0.3.7 peuvent aussi utiliser **Rejoindre un salon → Coller et rejoindre**.
-4. Si le tunnel échoue, clique sur Réessayer. Vérifie que le PC hôte peut joindre GitHub, api.trycloudflare.com et le réseau de Cloudflare en TCP sortant sur 7844. Un fichier de configuration cloudflared préexistant peut empêcher les Quick Tunnels.
-
-Lien temporaire renouvelé à chaque ouverture. Sans compte ni abonnement, sous les [conditions Cloudflare](https://www.cloudflare.com/website-terms/), sans garantie de disponibilité. Le service termine le chiffrement TLS et relaie le trafic, y compris le chat si activé. La reconnaissance des sorts sur Windows reste locale. Le tunnel s’arrête à la fermeture normale du salon. Le mode Internet reste à valider sur deux connexions distantes.
-
-### Direct UDP
-
-L’hôte choisit Créer un salon → Direct UDP, entre son pseudo et garde ou change le code privé. Il communique son adresse IP, le code et le port UDP, par défaut 27461. Les autres ouvrent Rejoindre un salon et recopient ces trois éléments. Sur le même PC utilise 127.0.0.1. Sur le réseau local utilise l’adresse locale de l’hôte.
-
-En UDP sur Internet, l’hôte doit être joignable. Il peut être nécessaire d’autoriser le port UDP dans son pare-feu et de le transférer sur son routeur vers son PC. Un NAT partagé peut empêcher cette méthode. Un réseau privé virtuel commun est une autre possibilité. L’accès depuis des connexions Internet distinctes reste à tester.
-
-Chaque joueur choisit sa tenue, quatre pouvoirs et une ultime. Clique sur une carte numérotée puis sur le pouvoir qui la remplace. Valide en secret. L’hôte lance dès que les 2 à 8 joueurs sont prêts. Une manche dure 6 minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts. L’hôte peut rouvrir le salon après la manche. S’il quitte, la connexion prend fin.
-
-Le protocole ENet ne chiffre pas les échanges. L’hôte connaît les kits et relaie le chat activé. Joue avec des personnes de confiance.
-
-Chaque pacte est facultatif. Sacrifice donne 80 PV et +20 % de dégâts. Dernier souffle diminue les dégâts de 10 % et les augmente de 30 % à 35 PV ou moins. Immobile réduit la vitesse de 15 % et raccourcit les recharges classiques de 22 % pour les sorts lancés à l’arrêt au sol.
 
 ## Sources et reprise
 
@@ -120,12 +94,12 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v037/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal. Avec les modèles Web sans threads et Go 1.23 ou ultérieur, lance `bash tools/build_web.sh` puis `bash tools/build_portal.sh`. Construis l’archive avec `python3 tools/portable.py` ou ajoute `--full` pour y placer le modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v038/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
 La ville, les personnages, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
 
-Les 27 animations sont adaptées des Universal Animation Library 1 et 2 de Quaternius, fournies dans Course_Parkour.zip sous licence CC0 1.0. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque à partir de cette archive, lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
+Les 41 mouvements proviennent des Universal Animation Library 1 et 2 de Quaternius (CC0 1.0). Les 27 premiers viennent de Course_Parkour.zip. Les 14 suivants incluent les courses murales, les rebonds et les doubles sauts. La suspension, les deux déplacements latéraux en suspension et le salto arrière sont des études dans F3 uniquement. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque, récupère [ual1.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual1.glb) et [ual2.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual2.glb) puis lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip /chemin/ual1.glb /chemin/ual2.glb`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
 
 Consulte [les essais de cette version](TESTS.md), [le suivi](SUIVI.md) et [l’architecture](INTERFACES.md).

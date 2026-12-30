@@ -58,7 +58,7 @@ func _run_along_wall() -> void:
 	arena.add_child(avatar)
 	avatar.build(1)
 	avatar.pose(state, STEP)
-	_expect(avatar.motion.current == "Sprint_Loop", "La course murale utilise le sprint fourni")
+	_expect(avatar.motion.current == "WallRun_L_Loop", "La course engage le pied gauche contre la façade")
 	avatar.queue_free()
 	var start := player.position
 	for tick in 56:
@@ -109,7 +109,7 @@ func _climb_wall() -> void:
 	arena.add_child(avatar)
 	avatar.build(1)
 	avatar.pose(state, STEP)
-	_expect(avatar.motion.current == "ClimbUp_1m", "L’escalade utilise le mouvement fourni")
+	_expect(avatar.motion.current == "Climb_Up_Loop", "L’escalade utilise la boucle verticale")
 	avatar.queue_free()
 	var peak := player.position.y
 	for tick in 85:

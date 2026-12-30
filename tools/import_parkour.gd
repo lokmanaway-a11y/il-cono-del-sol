@@ -10,12 +10,23 @@ const BONES := ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR", "ArmL/Elbow", "A
 const TARGET := "res://art/parkour.res"
 var rig: Skeleton3D
 var joints := {}
+var hierarchy: Node
+const EXTRA := [
+	["Climb_Up_Loop","Climb_Idle_Loop","Climb_Left_Loop","Climb_Right_Loop","ClimbLedge","BackFlip"],
+	["WallRun_L_Loop","WallRun_R_Loop","WallRun_Jump_L","WallRun_Jump_R","DoubleJump","NinjaJump_Double","SafetyVault","ClimbUp_2m"]
+]
+const HASHES := ["09ad6a1688229fda8ae7818b3417fedd496401993c2e0ce23523f5bf5f6dd94f",
+	"a7191e25896d184088b779733610d80461679111225ef4c263ad578deba6b931"]
 var foot_bind := Basis(Vector3.LEFT, Vector3(0,-.51,-.86), Vector3(0,-.86,.51)).orthonormalized().inverse()
 
 func _initialize():
 	bake.call_deferred()
 
 func bone(id: String) -> Transform3D:
+	if hierarchy:
+		# Les exports de la bibliothèque CC0 sans maillage ont des nœuds articulés.
+		if not joints.has(id):joints[id]=hierarchy.find_child(id,true,false)
+		return Transform3D(TURN,Vector3.ZERO)*joints[id].global_transform
 	if not joints.has(id):
 		joints[id] = rig.find_bone(id)
 		assert(joints[id] >= 0)
@@ -65,9 +76,12 @@ func cook(data: PackedByteArray, clip_name: String) -> Animation:
 	assert(err == OK)
 	var scene := doc.generate_scene(state,30.)
 	root.add_child(scene)
-	rig = scene.find_children("*","Skeleton3D")[0]
+	var rigs=scene.find_children("*","Skeleton3D")
+	hierarchy=scene if rigs.is_empty() else null
+	if hierarchy==null:rig=rigs[0]
 	joints.clear()
 	var player: AnimationPlayer = scene.find_children("*","AnimationPlayer")[0]
+	assert(player.has_animation(clip_name),clip_name)
 	player.play(clip_name)
 	var clip := Animation.new()
 	clip.length = player.get_animation(clip_name).length
@@ -94,8 +108,8 @@ func cook(data: PackedByteArray, clip_name: String) -> Animation:
 func bake():
 	var input := OS.get_cmdline_user_args()
 	var zip := ZIPReader.new()
-	if input.size() != 1 or zip.open(input[0]) != OK:
-		printerr("Fournir le chemin de Course_Parkour.zip après --")
+	if input.size() != 3 or zip.open(input[0]) != OK:
+		printerr("Fournir Course_Parkour.zip ual1.glb ual2.glb après --")
 		quit(1)
 		return
 	var library := AnimationLibrary.new()
@@ -104,8 +118,17 @@ func bake():
 			var id := path.get_file().get_basename()
 			library.add_animation(id,cook(zip.read_file(path),id))
 	zip.close()
+	for index in 2:
+		var file := input[index+1]
+		if FileAccess.get_sha256(file) != HASHES[index]:
+			printerr("Export Quaternius inattendu — ",file)
+			quit(1)
+			return
+		var data=FileAccess.get_file_as_bytes(file)
+		for id in EXTRA[index]:
+			library.add_animation(id,cook(data,id))
 	var count := library.get_animation_list().size()
-	if count != 27 or ResourceSaver.save(library,TARGET,ResourceSaver.FLAG_COMPRESS) != OK:
+	if count != 41 or ResourceSaver.save(library,TARGET,ResourceSaver.FLAG_COMPRESS) != OK:
 		quit(1)
 		return
 	print("Bibliothèque de ",count," mouvements générée.")

@@ -9,3 +9,13 @@ Models by @Quaternius
 Consider supporting me on Patreon!
 
 https://www.patreon.com/quaternius
+
+Il Cono del Sol 0.3.8
+27 animations de Course_Parkour.zip et 14 mouvements supplémentaires des
+Universal Animation Library 1 et 2, sous la même licence CC0 1.0.
+Source des exports GLB sans maillage et crédits
+https://github.com/YoItSoul/TrueSandbox/blob/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/CREDITS.md
+Catalogue de référence et attribution des mouvements de parkour
+https://kinemiq.app/free-jump-animations/
+https://kinemiq.app/sources/
+Conversion dans les repères du squelette du jeu à 30 images/seconde.

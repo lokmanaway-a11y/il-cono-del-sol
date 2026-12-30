@@ -2,14 +2,12 @@ extends SceneTree
 
 const Session := preload("res://net/session.gd")
 const Wire := preload("res://net/wire.gd")
-const CODE := "DICTUM_TEST"
 const KIT_HOST := [0, 1, 2, 3, 12]
 const KIT_A := [4, 5, 6, 7, 13]
 const KIT_B := [8, 9, 10, 11, 14]
 
 var session := Session.new()
 var role := ""
-var port := 43842
 var failures := 0
 var starts := 0
 var replays := 0
@@ -26,7 +24,6 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	role = args[0]
-	port = int(args[1])
 	root.add_child(session)
 	session.started.connect(func() -> void: starts += 1)
 	session.returned.connect(func() -> void: replays += 1)
@@ -39,7 +36,7 @@ func _run() -> void:
 		session.frame.connect(_check_frame)
 	if role == "host":
 		await _host()
-	elif role in ["wrong", "outdated", "late", "overflow"]:
+	elif role in ["malformed", "outdated", "late", "overflow"]:
 		await _rejected()
 	elif role == "capacity":
 		await _capacity()
@@ -52,8 +49,9 @@ func _run() -> void:
 	quit(int(failures > 0))
 
 func _host() -> void:
-	if not _check(session.host(port, CODE, "Hôte", 0), "ouverture UDP"):
+	if not _check(session.host("Hôte", 0, false), "ouverture WebSocket en boucle locale"):
 		return
+	print("LISTENING")
 	_check(not session.launch(), "le minimum de deux joueurs")
 	_check(session.ready_up(KIT_HOST, 0), "kit hôte")
 	if not await _until(func() -> bool: return session.kits.size() == 3, "les deux clients prêts"):
@@ -146,7 +144,7 @@ func _client() -> void:
 	var nick := "Ariane" if is_a else "Basile"
 	var kit := KIT_A if is_a else KIT_B
 	var skin := 1 if is_a else 2
-	_check(session.join_room("127.0.0.1", port, CODE, nick, skin), "connexion ENet")
+	_check(session.join_room("127.0.0.1", nick, skin), "connexion WebSocket")
 	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon"):
 		return
 	_check(session.kits.is_empty(), "kits privés au salon")
@@ -235,20 +233,25 @@ func _client() -> void:
 		_check(not notices.is_empty() and notices.back() == "Connexion avec l’hôte interrompue.", "erreur de déconnexion")
 
 func _rejected() -> void:
-	var code := "FAUX" if role == "wrong" else CODE
-	var message := "Code du salon incorrect." if role == "wrong" else "La partie est en cours. Réessayez au retour au salon."
-	if role == "overflow":
-		message = "Le salon est complet (8 joueurs)."
-	_check(session.join_room("127.0.0.1", port, code, "Candidat", 3), "tentative de connexion")
-	if role == "outdated":
-		session._hello[1] = 3
-		message = "Les versions d’Il Cono del Sol sont incompatibles."
+	if not _check(session.join_room("127.0.0.1", "Candidat", 3), "tentative de connexion"):
+		return
+	var message := "La partie est en cours. Réessayez au retour au salon."
+	match role:
+		"malformed":
+			session._hello.append("argument inattendu")
+			message = "Identification du salon invalide."
+		"outdated":
+			session._hello[1] = Wire.VERSION - 1
+			message = "Les versions d’Il Cono del Sol sont incompatibles."
+		"overflow":
+			message = "Le salon est complet (8 joueurs)."
 	await _until(func() -> bool: return notices.has(message), "motif de refus reçu")
 	_check(session.mine == 0 and session.roster.is_empty(), "aucun accès aux états")
 
 func _capacity() -> void:
-	if not _check(session.host(port, CODE, "Capacité", 0), "ouverture UDP"):
+	if not _check(session.host("Capacité", 0, false), "ouverture WebSocket en boucle locale"):
 		return
+	print("LISTENING")
 	session.ready_up(KIT_HOST, 0)
 	if not await _until(func() -> bool: return session.kits.size() == 8, "connexion de sept invités"):
 		return
@@ -268,7 +271,7 @@ func _capacity() -> void:
 		props.append({"pos": Vector3(index, 0.4, 0)})
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 924, "instantané compact à pleine capacité")
+	_check(packet.size() + Wire.PRIVATE_SIZE == 930, "instantané compact à pleine capacité")
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout
@@ -285,9 +288,9 @@ func _seat() -> void:
 			for clone: Dictionary in state.clones:
 				clone_ids[clone.id] = true
 			_check(clone_ids.size() == 8 and clone_ids.has(session.mine), "un double par joueur")
-			_check(personal == _private(9.0), "données individuelles à pleine capacité")
+			_check(personal == _private(9.0).merged({"ack": 0}), "données individuelles à pleine capacité")
 		private_frames += 1)
-	_check(session.join_room("127.0.0.1", port, CODE, role, 0), "connexion ENet")
+	_check(session.join_room("127.0.0.1", role, 0), "connexion WebSocket")
 	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon complet"):
 		return
 	_check(session.ready_up(KIT_A, 0), "état prêt")
@@ -313,7 +316,10 @@ func _publish(id_a: int, id_b: int) -> void:
 func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 	if private_frames == 0:
 		var expected := 9.0 if role == "host" else (17.0 if role == "a" else 25.0)
-		_check(personal == _private(expected), "instantané privé isolé")
+		var expected_private := _private(expected)
+		if role != "host":
+			expected_private.ack = 0
+		_check(personal == expected_private, "instantané privé isolé")
 		_check(state.walls == [0xFFFFFE, 1, 0x125058, 0], "brèches de Kasumi")
 		_check(state.players.size() == 3 and state.props.size() == 1 and state.clones.size() == 1, "contenu complet de l’instantané")
 		var player: Dictionary = state.players[session.mine]
@@ -332,7 +338,7 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 
 func _private(value: float) -> Dictionary:
 	var cooldowns := []
-	cooldowns.resize(15)
+	cooldowns.resize(16)
 	cooldowns.fill(value)
 	return {"cd": cooldowns, "ult": value}
 

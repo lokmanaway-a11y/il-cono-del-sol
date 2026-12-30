@@ -17,9 +17,12 @@ const TRANSPORT_LIMIT := 12
 const CHANNEL_CONTROL := 1
 const CHANNEL_STATE := 2
 const CHANNEL_VOICE := 3
-const CHANNEL_COUNT := 4
+const PORT := 7777
+const Invite := preload("res://net/invite.gd")
 const HELLO_TIMEOUT_MS := 5000
-const CONNECT_TIMEOUT_MS := 9000
+const CONNECT_TIMEOUT_MS := 20000
+const HEARTBEAT_MS := 1000
+const SILENCE_MS := 10000
 const INPUT_TIMEOUT_MS := 350
 const INPUT_BUDGET := Vector2(90.0, 15.0)
 const VOICE_BUDGET := Vector2(50.0, 5.0)
@@ -40,24 +43,24 @@ var kits := {}
 var pacts := {}
 var phase := "idle"
 
-var _peer: MultiplayerPeer
-var tls_options: TLSOptions
-var _joining_tunnel := false
-var _attempt := 0
-var _next_attempt := 0
+var _peer: WebSocketMultiplayerPeer
+var _standby: WebSocketMultiplayerPeer
+var cloud_room := false
+var match_seed := 0
+var bots := false
+var _heard := {}
+var _heartbeat_at := 0
+var _lost := ""
 var tunnel = preload("res://net/tunnel.gd").new()
-
-func web() -> bool:
-	return _peer is WebSocketMultiplayerPeer
 
 func _socket() -> WebSocketMultiplayerPeer:
 	var ws := WebSocketMultiplayerPeer.new()
 	ws.inbound_buffer_size = 262144
 	ws.outbound_buffer_size = 262144
-	ws.handshake_timeout = 12.0
+	ws.handshake_timeout = 20.0
 	return ws
 
-var _room_code := ""
+
 var _hello: Array
 var _pending := {}
 var _rejected := {}
@@ -65,81 +68,95 @@ var _roster_dirty := false
 var _join_deadline := 0
 var _epoch := 0
 var _state_serial := 0
+var _bot_serial := 0
+var _enemies := {}
 var _send_ticks := EMPTY_TICKS.duplicate()
 var _punch_down := false
 var _inputs := {}
 var _limits := {}
-var _loopback := {}
+var serial: int:
+	get: return _send_ticks.serial
 
 func _ready() -> void:
+	name = "Session"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(tunnel)
+	multiplayer.server_relay = false
+	multiplayer.allow_object_decoding = false
+	multiplayer.peer_connected.connect(_peer_connected)
+	multiplayer.peer_disconnected.connect(_peer_disconnected)
+	multiplayer.server_disconnected.connect(_on_disconnect)
+	multiplayer.connection_failed.connect(_on_disconnect)
+
+func _on_disconnect() -> void:
+	if _peer != null and not hosting and _lost.is_empty():
+		_lost = "Salon inaccessible. Vérifie le lien et que l’hôte est en ligne." if phase == "idle" else "Connexion avec l’hôte interrompue."
+
+# Réserver le port AVANT de lancer le tunnel. Si une autre application
+# écoute déjà, elle ne doit jamais être exposée par le jeu.
+func prepare_cloud() -> void:
+	if _peer != null or _standby != null:return
+	var ws := _socket()
+	if ws.create_server(PORT, "127.0.0.1") != OK:return
+	_standby = ws
+	_standby.refuse_new_connections = true
+	tunnel.start(PORT)
+
+func stop_preparation() -> void:
+	tunnel.stop()
+	if _standby != null:
+		_standby.close()
+		_standby = null
 
 func _exit_tree() -> void:
+	stop_preparation()
 	if _peer != null:
-		var transport := _peer
-		_peer = null
-		transport.close()
+		_peer.close()
 
-func host(port: int, code: String, nick: String, skin: int, cloud := false) -> bool:
-	if not _check_room_details(port, code, nick, skin):
+func host(nick: String, skin: int, cloud := true, lan := false) -> bool:
+	if not _check_profile(nick, skin):
 		return false
 	leave()
-	if cloud:
-		var ws := _socket()
-		if ws.create_server(port, "127.0.0.1") != OK:
-			return _problem("Port local occupé. Essaie un autre port.")
-		_bind(ws)
-		tunnel.start(port)
+	if not cloud:
+		stop_preparation()
+	var ws := _standby
+	if ws == null:
+		ws = _socket()
+		if ws.create_server(PORT, "*" if lan and not cloud else "127.0.0.1") != OK:
+			return _problem("Le port 7777 est occupé. Ferme l’autre salon et réessaie.")
 	else:
-		var transport := ENetMultiplayerPeer.new()
-		var error := transport.create_server(port, TRANSPORT_LIMIT, CHANNEL_COUNT)
-		if error != OK:
-			return _problem("Impossible d’ouvrir le port UDP %d (%s)." % [port, error_string(error)])
-		_bind(transport)
-	_room_code = code
+		_standby = null
+		ws.refuse_new_connections = false
 	mine = SERVER
 	hosting = true
+	cloud_room = cloud
+	_bind(ws)
+	if cloud and tunnel.link.is_empty() and tunnel.status.is_empty():
+		tunnel.start(PORT)
 	phase = "lobby"
 	roster[mine] = {"nick": nick.strip_edges(), "skin": skin, "ready": false}
 	changed.emit()
 	return true
 
-func join_room(address: String, port: int, code: String, nick: String, skin: int) -> bool:
-	if not _check_room_details(port, code, nick, skin):
+func join_room(address: String, nick: String, skin: int) -> bool:
+	if not _check_profile(nick, skin):
 		return false
-	address = address.strip_edges()
-	if address.is_empty() or address.length() > 253:
-		return _problem("Saisissez une adresse IP ou un nom d’hôte valide.")
+	var parsed := Invite.parse(address)
+	if parsed.is_empty():
+		return _problem("Lien invalide. Colle le lien Cloudflare, son nom ou une IP locale.")
 	leave()
-	if OS.has_feature("web") or address.contains("trycloudflare.com"):
-		if not OS.has_feature("web"):
-			var origin := address.trim_suffix("/").trim_prefix("https://")
-			if not RegEx.create_from_string("^[a-z0-9][a-z0-9-]+[.]trycloudflare[.]com$").search(origin):
-				return _problem("Lien du salon invalide.")
-			address = "https://" + origin
-		_hello = ["hello", Wire.VERSION, code, nick.strip_edges(), skin]
-		_joining_tunnel = true
-		tunnel.connect_guest(address)
-		return true
-	var cloud := address.begins_with("https://") or address.begins_with("wss://") or address.begins_with("ws://127.0.0.1:")
-	if cloud:
-		var ws := _socket()
-		if ws.create_client(address.replace("https://", "wss://"), tls_options) != OK:
-			return _problem("Lien du salon invalide.")
-		_bind(ws)
-	else:
-		var transport := ENetMultiplayerPeer.new()
-		var error := transport.create_client(address, port, CHANNEL_COUNT)
-		if error != OK:
-			return _problem("Connexion impossible à %s (%s)." % [address, error_string(error)])
-		_bind(transport)
-	_hello = ["hello", Wire.VERSION, code, nick.strip_edges(), skin]
-	_join_deadline = Time.get_ticks_msec() + (20000 if cloud else CONNECT_TIMEOUT_MS)
+	stop_preparation()
+	var ws := _socket()
+	if ws.create_client(parsed.address) != OK:
+		return _problem("Impossible de joindre ce salon.")
+	cloud_room = parsed.address.begins_with("wss://")
+	_hello = ["hello", Wire.VERSION, nick.strip_edges(), skin]
+	_join_deadline = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
+	_bind(ws)
 	return true
 
 func leave() -> void:
-	if _peer == null and phase == "idle" and not _joining_tunnel:
+	if _peer == null and phase == "idle":
 		return
 	_reset()
 	changed.emit()
@@ -174,7 +191,8 @@ func launch() -> bool:
 	_epoch += 1
 	_clear_match()
 	phase = "game"
-	_control_all(["start", _epoch])
+	match_seed = randi() & ID_LIMIT
+	_control_all(["start", _epoch, "ffa", match_seed, bots])
 	changed.emit()
 	started.emit()
 	return true
@@ -185,9 +203,13 @@ func finish(scores: Dictionary) -> void:
 	phase = "results"
 	var public_scores := {}
 	var rows := []
-	for id: int in roster:
+	var entrants := roster.duplicate()
+	if bots:
+		for id in [-2,-3]:
+			entrants[id] = {"nick": "Hibari" if id == -2 else "Minato", "skin": -id}
+	for id: int in entrants:
 		var score: Dictionary = scores.get(id, {})
-		var player: Dictionary = roster[id]
+		var player: Dictionary = entrants[id]
 		var kills := clampi(int(score.get("kills", 0)), 0, 65535)
 		var deaths := clampi(int(score.get("deaths", 0)), 0, 65535)
 		public_scores[id] = {"nick": player.nick, "skin": player.skin, "kills": kills, "deaths": deaths}
@@ -211,7 +233,7 @@ func rematch() -> bool:
 	returned.emit()
 	return true
 
-func send_input(data: Dictionary) -> void:
+func send_input(data: Dictionary, position := Vector3.ZERO, velocity := Vector3.ZERO) -> void:
 	if phase != "game" or not roster.has(mine):
 		return
 	var input := _validated_input(data)
@@ -232,11 +254,13 @@ func send_input(data: Dictionary) -> void:
 		_send_ticks.punch = _send_ticks.serial
 	elif _send_ticks.serial - int(_send_ticks.punch) >= Wire.RETRY_TICKS:
 		_send_ticks.punch = 0
+	var release: bool = _punch_down and not input.punch
 	_punch_down = input.punch
 	if hosting:
 		_apply_input(mine, input, _send_ticks)
-	else:
-		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks), CHANNEL_STATE)
+	elif serial % 3 == 0 or input.cast >= 0 or input.jump or input.dash or _send_ticks.punch == serial or release:
+		# 20 Hz pour le mouvement, départ immédiat des actions brèves.
+		_send(SERVER, Wire.write_input(_epoch, input, _send_ticks, position, velocity), CHANNEL_STATE)
 
 func take_inputs() -> Dictionary:
 	var result := {}
@@ -269,17 +293,31 @@ func take_inputs() -> Dictionary:
 		latest.cast = -1
 	return result
 
+# Les IA sont transmises ensemble, sans recopier les objets ni les états privés.
+func broadcast_enemies(enemies: Dictionary) -> void:
+	if not hosting or not bots or phase != "game":
+		return
+	_bot_serial += 1
+	var packet := Wire.snapshot(_epoch, _bot_serial, {"players": enemies})
+	packet[0] = Wire.ENEMIES
+	_send_all(packet, CHANNEL_STATE)
+
 func broadcast(state: Dictionary, privates: Dictionary) -> void:
 	if not hosting or phase != "game":
 		return
 	_state_serial += 1
-	var base := Wire.snapshot(_epoch, _state_serial, state)
+	var public_state := state.duplicate()
+	public_state.players = state.players.duplicate()
+	for id in state.players:
+		if id < 0:
+			public_state.players.erase(id)
+	var base := Wire.snapshot(_epoch, _state_serial, public_state)
 	if not base.is_empty():
 		for id: int in roster:
 			if id == mine:
 				continue
 			var packet := base.duplicate()
-			packet.append_array(Wire.personal(privates.get(id, {})))
+			packet.append_array(Wire.personal(privates.get(id, {}), _inputs.get(id, {}).get("ticks", EMPTY_TICKS).serial))
 			_send(id, packet, CHANNEL_STATE)
 	frame.emit(state, privates.get(mine, {}))
 
@@ -311,99 +349,66 @@ func send_voice(bytes: PackedByteArray) -> void:
 	else:
 		_send(SERVER, packet, CHANNEL_VOICE)
 
-func _retry_tunnel() -> void:
-	if _peer != null:
-		var old := _peer
-		_peer = null
-		old.peer_connected.disconnect(_peer_connected)
-		old.peer_disconnected.disconnect(_peer_disconnected)
-		old.close()
-	if _attempt >= 4:
-		_lose_connection(tunnel.diagnosis())
-		return
-	_next_attempt = Time.get_ticks_msec() + 1200 * _attempt
-	tunnel.status = "Nouvel essai · %d / 4" % (_attempt + 1)
-
 func _process(_delta: float) -> void:
-	if _joining_tunnel and phase == "idle":
-		if tunnel.failed:
-			_lose_connection(tunnel.status)
-			return
-		if _peer == null and tunnel.local_url != "" and Time.get_ticks_msec() >= _next_attempt:
-			_attempt += 1
-			tunnel.status = "Connexion au salon · %d / 4" % _attempt
-			var ws := _socket()
-			if ws.create_client(tunnel.local_url) != OK:
-				_retry_tunnel()
-				return
-			_bind(ws)
-			_join_deadline = Time.get_ticks_msec() + 15500
+	if _standby != null:_standby.poll()
 	if _peer == null:
 		return
-	var transport := _peer
-	transport.poll()
-	if hosting and _peer == transport and _roster_dirty:
-		_roster_dirty = false
-		_sync_roster()
-	while _peer == transport and transport.get_available_packet_count() > 0:
-		var source := transport.get_packet_peer()
-		var channel := transport.get_packet_channel()
-		var mode := transport.get_packet_mode()
-		var packet := transport.get_packet()
-		# WebSocket transporte un seul flux fiable. Le type détermine le canal logique.
-		if web() and not packet.is_empty():
-			mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE
-			match packet[0]:
-				Wire.INPUT, Wire.SNAPSHOT: channel = CHANNEL_STATE
-				Wire.VOICE: channel = CHANNEL_VOICE
-				_: channel = CHANNEL_CONTROL
-		if not packet.is_empty():
-			_receive(source, channel, mode, packet)
-	if _peer != transport:
-		return
 	var now := Time.get_ticks_msec()
+	if not _lost.is_empty():
+		_lose_connection(_lost)
+		return
 	if hosting:
+		if _roster_dirty:
+			_roster_dirty = false
+			_sync_roster()
 		for id: int in _pending.keys():
-			if now >= int(_pending[id]):
+			if now >= _pending[id]:
 				_reject(id, "Délai d’identification dépassé.")
 		for id: int in _rejected.keys():
-			if now >= int(_rejected[id]):
+			if now >= _rejected[id]:
 				_rejected.erase(id)
-				transport.disconnect_peer(id, true)
-	elif _joining_tunnel and phase == "idle" and (now >= _join_deadline or transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED):
-		_retry_tunnel()
-	elif phase == "idle" and now >= _join_deadline:
-		_lose_connection("Aucune réponse du salon. Vérifie le lien ou l’adresse.")
-	elif transport.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED:
-		_lose_connection("Connexion avec l’hôte interrompue.")
+				_disconnect(id)
+	elif phase == "idle":
+		if now >= _join_deadline:
+			_lose_connection("Délai de connexion dépassé (20 s). Vérifie le lien et le salon.")
+		return
+	if now >= _heartbeat_at:
+		_heartbeat_at = now + HEARTBEAT_MS
+		for id: int in _heard.keys():
+			if now - _heard[id] >= SILENCE_MS:
+				if not hosting:
+					_lose_connection("L’hôte ne répond plus depuis 10 secondes.")
+					return
+				_disconnect(id)
+			elif id in multiplayer.get_peers():
+				_heartbeat.rpc_id(id)
 
-func _bind(transport: MultiplayerPeer) -> void:
+@rpc("any_peer", "call_remote", "reliable")
+func _heartbeat() -> void:
+	var source := multiplayer.get_remote_sender_id()
+	if _heard.has(source) and _allow(source, 0, Vector2(2, 3)):
+		_heard[source] = Time.get_ticks_msec()
+
+func _bind(transport: WebSocketMultiplayerPeer) -> void:
 	_peer = transport
-	transport.peer_connected.connect(_peer_connected)
-	transport.peer_disconnected.connect(_peer_disconnected)
+	multiplayer.multiplayer_peer = transport
+
+func _disconnect(id: int) -> void:
+	if not hosting or _peer == null:return
+	_peer.disconnect_peer(id, true)
+	_peer_disconnected(id)
 
 func _peer_connected(id: int) -> void:
-	if hosting and _pending.size() + roster.size() + _rejected.size() >= TRANSPORT_LIMIT + 1:
-		_peer.disconnect_peer(id, true)
-		return
-	var packet_peer := (_peer as ENetMultiplayerPeer).get_peer(id) if not web() else null
-	if packet_peer != null:
-		packet_peer.set_timeout(8, 2500, 8000)
-		var address := packet_peer.get_remote_address()
-		var loopback := address == "::1" or address.begins_with("127.") or address.begins_with("::ffff:127.")
-		# Même sur 127.0.0.1, ENet peut plafonner les envois non fiables à 1/32.
-		# Sur une seule machine, chaque canal passe en fiable sans pénalité de trajet.
-		if loopback:
-			_loopback[id] = true
-		else:
-			packet_peer.throttle_configure(5000, 8, 1)
 	if hosting:
+		if _pending.size() + roster.size() + _rejected.size() >= TRANSPORT_LIMIT + 1:
+			_disconnect.call_deferred(id)
+			return
 		_pending[id] = Time.get_ticks_msec() + HELLO_TIMEOUT_MS
 	elif id == SERVER:
 		_control_to(SERVER, _hello)
 
 func _peer_disconnected(id: int) -> void:
-	_loopback.erase(id)
+	_heard.erase(id)
 	_pending.erase(id)
 	_rejected.erase(id)
 	_limits.erase(id)
@@ -418,14 +423,13 @@ func _peer_disconnected(id: int) -> void:
 
 func _reset() -> void:
 	tunnel.stop()
-	_joining_tunnel = false
-	_attempt = 0
-	_next_attempt = 0
+	cloud_room = false
+	bots = false
+	_lost = ""
 	var transport := _peer
 	_peer = null
 	if transport != null:
-		transport.peer_connected.disconnect(_peer_connected)
-		transport.peer_disconnected.disconnect(_peer_disconnected)
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		transport.close()
 	mine = 0
 	hosting = false
@@ -433,13 +437,12 @@ func _reset() -> void:
 	roster = {}
 	kits = {}
 	pacts = {}
-	_room_code = ""
 	_hello = []
 	_pending.clear()
 	_rejected.clear()
 	_roster_dirty = false
 	_limits.clear()
-	_loopback.clear()
+	_heard.clear()
 	_join_deadline = 0
 	_epoch = 0
 	_clear_match()
@@ -448,6 +451,8 @@ func _clear_match() -> void:
 	_send_ticks = EMPTY_TICKS.duplicate()
 	_punch_down = false
 	_state_serial = 0
+	_bot_serial = 0
+	_enemies = {}
 	_inputs.clear()
 
 func _lose_connection(message: String) -> void:
@@ -455,32 +460,28 @@ func _lose_connection(message: String) -> void:
 	changed.emit()
 	problem.emit(message)
 
-func _stream_mode(id: int, channel: int) -> int:
-	if _loopback.has(id) or channel == CHANNEL_CONTROL:
-		return MultiplayerPeer.TRANSFER_MODE_RELIABLE
-	if channel == CHANNEL_VOICE:
-		return MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
-	return MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
-
 func _send(id: int, bytes: PackedByteArray, channel: int) -> void:
-	if _peer == null or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+	if _peer == null or id not in multiplayer.get_peers():
 		return
-	if web():
-		var socket := (_peer as WebSocketMultiplayerPeer).get_peer(id)
-		if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
-			return
-		if channel != CHANNEL_CONTROL and socket.get_current_outbound_buffered_amount() > 65536:
-			return
-		_peer.set_target_peer(id)
-		_peer.put_packet(bytes)
+	var socket := _peer.get_peer(id)
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return
-	var target := (_peer as ENetMultiplayerPeer).get_peer(id)
-	if target == null or target.get_state() != ENetPacketPeer.STATE_CONNECTED:
+	if channel != CHANNEL_CONTROL and socket.get_current_outbound_buffered_amount() > 65536:
 		return
-	_peer.set_target_peer(id)
-	_peer.set_transfer_channel(channel)
-	_peer.set_transfer_mode(_stream_mode(id,channel))
-	_peer.put_packet(bytes)
+	if hosting:
+		_from_host.rpc_id(id, bytes)
+	else:
+		_to_host.rpc_id(SERVER, bytes)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _to_host(packet: PackedByteArray) -> void:
+	if hosting and not packet.is_empty() and packet.size() <= Wire.CONTROL_LIMIT:
+		_receive(multiplayer.get_remote_sender_id(), packet)
+
+@rpc("authority", "call_remote", "reliable")
+func _from_host(packet: PackedByteArray) -> void:
+	if not hosting and multiplayer.get_remote_sender_id() == SERVER and not packet.is_empty() and packet.size() <= Wire.CONTROL_LIMIT:
+		_receive(SERVER, packet)
 
 func _send_all(bytes: PackedByteArray, channel: int, except: int = 0) -> void:
 	for id: int in roster:
@@ -493,13 +494,9 @@ func _control_to(id: int, values: Array) -> void:
 func _control_all(values: Array) -> void:
 	_send_all(Wire.control(values), CHANNEL_CONTROL)
 
-func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> void:
-	# Un relais UDP local apparaît sur 127.0.0.1 pour un seul des deux pairs.
-	# Le mode choisi à l’envoi pour les flux peut donc différer du nôtre.
-	if channel == CHANNEL_CONTROL and mode != MultiplayerPeer.TRANSFER_MODE_RELIABLE:
-		return
+func _receive(source: int, packet: PackedByteArray) -> void:
 	var kind := int(packet[0])
-	if kind == Wire.CONTROL and channel == CHANNEL_CONTROL:
+	if kind == Wire.CONTROL:
 		if hosting:
 			if (roster.has(source) or _pending.has(source)) and _allow(source, kind, CONTROL_BUDGET):
 				_receive_client_control(source, Wire.read_control(packet))
@@ -511,12 +508,14 @@ func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> 
 	if hosting:
 		if not roster.has(source):
 			return
-		if kind == Wire.INPUT and channel == CHANNEL_STATE:
+		if kind == Wire.INPUT:
 			if _allow(source, kind, INPUT_BUDGET):
 				var parsed := Wire.read_input(packet, _epoch)
 				if not parsed.is_empty():
+					# La position prédite est indicative. Seule la simulation de l’hôte
+					# déplace le corps et résout les collisions et les touches.
 					_apply_input(source, parsed.data, parsed.ticks)
-		elif kind == Wire.VOICE and channel == CHANNEL_VOICE:
+		elif kind == Wire.VOICE:
 			if _allow(source, kind, VOICE_BUDGET):
 				var voice := Wire.read_voice(packet, _epoch)
 				if not voice.is_empty():
@@ -524,7 +523,7 @@ func _receive(source: int, channel: int, mode: int, packet: PackedByteArray) -> 
 					_send_all(relayed, CHANNEL_VOICE, source)
 					speech.emit(source, voice.bytes)
 	elif source == SERVER:
-		_receive_host_game(kind, channel, packet)
+		_receive_host_game(kind, packet)
 
 func _receive_client_control(source: int, values: Array) -> void:
 	if _pending.has(source):
@@ -548,14 +547,11 @@ func _receive_client_control(source: int, values: Array) -> void:
 				_set_unready(source)
 
 func _register(source: int, values: Array) -> void:
-	if values.size() != 5 or values[0] != "hello":
+	if values.size() != 4 or values[0] != "hello":
 		_reject(source, "Identification du salon invalide.")
 		return
 	if _integer(values[1], Wire.VERSION, Wire.VERSION) == -1:
 		_reject(source, "Les versions d’Il Cono del Sol sont incompatibles.")
-		return
-	if not values[2] is String or values[2] != _room_code:
-		_reject(source, "Code du salon incorrect.")
 		return
 	if phase != "lobby":
 		_reject(source, "La partie est en cours. Réessayez au retour au salon.")
@@ -563,12 +559,13 @@ func _register(source: int, values: Array) -> void:
 	if roster.size() >= PLAYER_LIMIT:
 		_reject(source, "Le salon est complet (8 joueurs).")
 		return
-	var skin := _integer(values[4], 0, 3)
-	if not values[3] is String or not _valid_nick(values[3]) or skin == -1:
+	var skin := _integer(values[3], 0, 3)
+	if not values[2] is String or not _valid_nick(values[2]) or skin == -1:
 		_reject(source, "Pseudo ou avatar invalide.")
 		return
 	_pending.erase(source)
-	roster[source] = {"nick": values[3].strip_edges(), "skin": skin, "ready": false}
+	_heard[source] = Time.get_ticks_msec()
+	roster[source] = {"nick": values[2].strip_edges(), "skin": skin, "ready": false}
 	var rows := _roster_rows()
 	_control_to(source, ["welcome", source, rows])
 	_send_all(Wire.control(["roster", rows]), CHANNEL_CONTROL, source)
@@ -578,9 +575,6 @@ func _reject(source: int, message: String) -> void:
 	_pending.erase(source)
 	_rejected[source] = Time.get_ticks_msec() + 1000
 	_control_to(source, ["reject", message])
-	var packet_peer := (_peer as ENetMultiplayerPeer).get_peer(source) if not web() else null
-	if packet_peer != null:
-		packet_peer.peer_disconnect_later()
 
 func _receive_host_control(values: Array) -> void:
 	if values.is_empty():
@@ -593,12 +587,13 @@ func _receive_host_control(values: Array) -> void:
 			var list := _read_roster(values[2])
 			if id == _peer.get_unique_id() and list.has(id) and list.has(SERVER):
 				mine = id
+				_heard[SERVER] = Time.get_ticks_msec()
 				_hello = []
 				phase = "lobby"
 				_replace_roster(list)
 		"reject":
 			if phase == "idle" and values.size() == 2 and values[1] is String:
-				_lose_connection(values[1])
+				_lost = values[1].left(160)
 		"notice":
 			if values.size() == 2 and values[1] is String:
 				problem.emit(values[1])
@@ -608,7 +603,9 @@ func _receive_host_control(values: Array) -> void:
 				if list.has(mine) and list.has(SERVER):
 					_replace_roster(list)
 		"start":
-			if phase == "lobby" and values.size() == 2 and _integer(values[1], _epoch + 1, ID_LIMIT) != -1:
+			if phase == "lobby" and values.size() == 5 and _integer(values[1], _epoch + 1, ID_LIMIT) != -1 and values[2] == "ffa" and _integer(values[3], 0, ID_LIMIT) >= 0 and values[4] is bool:
+				match_seed = int(values[3])
+				bots = values[4]
 				_epoch = int(values[1])
 				_clear_match()
 				phase = "game"
@@ -630,8 +627,8 @@ func _receive_host_control(values: Array) -> void:
 					_replace_roster(list)
 					returned.emit()
 
-func _receive_host_game(kind: int, channel: int, packet: PackedByteArray) -> void:
-	if kind == Wire.SNAPSHOT and channel == CHANNEL_STATE:
+func _receive_host_game(kind: int, packet: PackedByteArray) -> void:
+	if kind == Wire.SNAPSHOT:
 		var parsed := Wire.read_snapshot(packet, _epoch, _state_serial)
 		if parsed.is_empty():
 			return
@@ -640,12 +637,23 @@ func _receive_host_game(kind: int, channel: int, packet: PackedByteArray) -> voi
 		for id: int in players.keys():
 			if not roster.has(id):
 				players.erase(id)
+		players.merge(_enemies)
 		frame.emit(parsed.state, parsed.personal)
-	elif kind == Wire.EFFECT and channel == CHANNEL_CONTROL:
+	elif kind == Wire.ENEMIES and bots:
+		packet.append_array(Wire.personal({}))
+		var parsed := Wire.read_snapshot(packet, _epoch, _bot_serial)
+		if parsed.is_empty():
+			return
+		for id in parsed.state.players:
+			if id not in [-2, -3]:
+				return
+		_bot_serial = parsed.serial
+		_enemies = parsed.state.players
+	elif kind == Wire.EFFECT:
 		var event := Wire.read_effect(packet, _epoch)
 		if not event.is_empty() and (event.kind != "deny" or event.id == mine):
 			effect.emit(event)
-	elif kind == Wire.VOICE and channel == CHANNEL_VOICE:
+	elif kind == Wire.VOICE:
 		var voice := Wire.read_voice(packet, _epoch)
 		if not voice.is_empty() and voice.id != mine and roster.has(voice.id):
 			speech.emit(voice.id, voice.bytes)
@@ -662,7 +670,7 @@ func _validated_input(data: Dictionary) -> Dictionary:
 		return {}
 	if not (pitch is float or pitch is int) or not is_finite(pitch):
 		return {}
-	if not cast is int or cast < -1 or cast > 14:
+	if not cast is int or cast < -1 or cast > 15:
 		return {}
 	if not climb is bool:
 		return {}
@@ -681,7 +689,7 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 		"data": IDLE_INPUT, "ticks": EMPTY_TICKS, "punch_taken": 0, "punch_held": false,
 	})
 	var previous_ticks: Dictionary = saved.ticks
-	if int(ticks.serial) <= int(previous_ticks.serial):
+	if int(ticks.serial) <= int(previous_ticks.serial) or int(ticks.serial) > int(previous_ticks.serial) + 900:
 		return
 	var previous: Dictionary = saved.data
 	var accepted_ticks := previous_ticks.duplicate()
@@ -697,6 +705,12 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 			next.cast = ticks.spell if fresh and kit.has(ticks.spell) else previous.cast
 		else:
 			next[key] = fresh or bool(previous[key])
+	# Deux messages peuvent arriver pendant le même pas physique. Le sort
+	# garde l’orientation exacte du front, même si la souris a bougé depuis.
+	if previous.cast >= 0 and next.cast == previous.cast:
+		next.yaw = previous.yaw
+		next.pitch = previous.pitch
+		next.alt = previous.alt
 	saved.data = next
 	saved.ticks = accepted_ticks
 	saved.at = Time.get_ticks_msec()
@@ -764,13 +778,14 @@ func _read_roster(rows: Variant) -> Dictionary:
 	return result
 
 func _read_scores(rows: Variant) -> Dictionary:
-	if not rows is Array or rows.size() > PLAYER_LIMIT:
+	if not rows is Array or rows.size() > PLAYER_LIMIT + 2:
 		return {}
 	var result := {}
 	for row: Variant in rows:
 		if not row is Array or row.size() != 5:
 			return {}
-		var id := _integer(row[0], SERVER, ID_LIMIT)
+		var id := _integer(row[0], -3, ID_LIMIT)
+		if id not in roster and not (bots and id in [-2, -3]):return {}
 		var skin := _integer(row[2], 0, 3)
 		var kills := _integer(row[3], 0, 65535)
 		var deaths := _integer(row[4], 0, 65535)
@@ -784,7 +799,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, 14))
+		kit.append(_integer(value, 0, 15))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -797,7 +812,7 @@ func _valid_kit(kit: Array) -> bool:
 			return false
 		if index < 4 and (spell < 0 or spell > 11):
 			return false
-		if index == 4 and (spell < 12 or spell > 14):
+		if index == 4 and (spell < 12 or spell > 15):
 			return false
 		seen[spell] = true
 	return true
@@ -809,22 +824,9 @@ func _integer(value: Variant, lower: int, upper: int) -> int:
 		return -1
 	return int(value)
 
-func _check_room_details(port: int, code: String, nick: String, skin: int) -> bool:
-	if port < 1 or port > 65535:
-		return _problem("Le port doit être compris entre 1 et 65535.")
-	if not _valid_code(code):
-		return _problem("Le code doit contenir 1 à 12 lettres ASCII, chiffres, tirets ou soulignements.")
+func _check_profile(nick: String, skin: int) -> bool:
 	if not _valid_nick(nick) or skin < 0 or skin > 3:
 		return _problem("Choisissez un pseudo de 1 à 24 caractères et un avatar valide.")
-	return true
-
-func _valid_code(code: String) -> bool:
-	if code.is_empty() or code.length() > 12:
-		return false
-	for index in range(code.length()):
-		var ch := code.unicode_at(index)
-		if not ((ch >= 48 and ch <= 57) or (ch >= 65 and ch <= 90) or (ch >= 97 and ch <= 122) or ch == 45 or ch == 95):
-			return false
 	return true
 
 func _valid_nick(nick: String) -> bool:

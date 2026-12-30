@@ -115,7 +115,7 @@ func _ultimate(spell: int) -> void:
 	_aim_at(center + Vector3.UP * 1.29)
 	sim.players[1].ult = 100.0
 	await _frames(1, {"cast": spell})
-	_expect(shutters.masks[2] == 0, "L’ultime %d respecte la canalisation avant de briser le mur" % spell)
+	_expect(_has_cast(spell), "L’ultime %d apparaît immédiatement" % spell)
 	await _frames(148 if spell == 13 else 56)
 	_expect(shutters.masks[2] & OPENING == OPENING and _has_cast(spell),
 		"L’ultime %d ouvre la maçonnerie exposée" % spell)

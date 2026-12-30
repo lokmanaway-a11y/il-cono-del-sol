@@ -42,14 +42,11 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if player.silence > 0.0:
 		_deny(player, spell, "Sous Silence")
 		return
-	if not player.windup.is_empty():
-		_deny(player, spell, "Canalisation en cours")
-		return
 	if player.cd[spell] > 0.0:
 		_deny(player, spell, "Pouvoir en recharge")
 		return
 	if spell >= 12:
-		_prepare_ultimate(player, spell)
+		_cast_ultimate(player, spell)
 		return
 	player.spawn_guard = 0.0
 	var origin := player.eye()
@@ -158,18 +155,6 @@ func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, re
 		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
 
 func tick(dt: float) -> void:
-	for player: Fighter in sim.players.values():
-		if player.windup.is_empty():
-			continue
-		if player.stun > 0.0 or player.silence > 0.0 or not sim.alive(player):
-			interrupt(player, "Canalisation interrompue")
-			continue
-		if player.position.distance_squared_to(player.windup.origin) > 18.5:
-			interrupt(player, "Canalisation rompue par le déplacement")
-			continue
-		player.windup.time -= dt
-		if player.windup.time <= 0.0:
-			_release_ultimate(player)
 	for index in range(zones.size() - 1, -1, -1):
 		var zone := zones[index]
 		zone.age += dt
@@ -181,17 +166,10 @@ func tick(dt: float) -> void:
 				done = _singularity_tick(zone, dt)
 			14:
 				done = _loop_tick(zone)
+			Spells.PALM:
+				done = _palm_tick(zone)
 		if done:
 			zones.remove_at(index)
-
-func interrupt(player: Fighter, msg: String) -> void:
-	if player.windup.is_empty():
-		return
-	var spell: int = player.windup.spell
-	player.windup.clear()
-	player.ult = maxf(player.ult, 55.0)
-	player.cd[spell] = 4.0
-	_deny(player, spell, msg)
 
 func _deny(player: Fighter, spell: int, message: String) -> void:
 	sim.emit_effect("deny", player.id, player.id, spell, player.eye(), player.eye(), 0.0, message)
@@ -203,7 +181,29 @@ func _targeted(player: Fighter, spell: int, alt: bool) -> Dictionary:
 	var selected := _trace(player, origin, origin + player.aim() * float(Spells.RANGE[spell]))
 	if spell == 7 and not selected.has("body") and not selected.has("clone"):
 		return _anchor(player, player)
+	if spell == 0 and not selected.has("body") and not selected.has("clone") \
+		and not selected.has("blocked") and (not player.is_on_floor() or player.suppress_floor):
+		return _air_blink(player, selected.at)
 	return _resolve_target(player, spell, selected)
+
+func _air_blink(player: Fighter, at: Vector3) -> Dictionary:
+	if player.anchor > 0.0:
+		return {"b": at, "miss": "Effacement bloqué par Ancrage"}
+	var direction := player.aim()
+	var distance := player.eye().distance_to(at)
+	var contact := KinematicCollision3D.new()
+	if player.test_move(player.global_transform, sim.global_basis * (direction * distance), contact, player.safe_margin):
+		distance = contact.get_travel().dot(sim.global_basis * direction) - 0.05
+	for retreat in 5:
+		var travel := distance - retreat * 0.10
+		if travel < 1.0:
+			break
+		var destination := player.position + direction * travel
+		if destination.y <= sim.FALL_LIMIT + 1.0 or not sim.can_place(player, destination, [], true):
+			continue
+		sim.place(player, destination, player.velocity)
+		return {"b": player.eye(), "target": player.id, "msg": "Effacement aérien"}
+	return {"b": at, "miss": "Passage trop étroit"}
 
 func _resolve_target(player: Fighter, spell: int, selected: Dictionary) -> Dictionary:
 	if _dispel_clone(selected, player, spell):
@@ -266,7 +266,7 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 	victim.impact_time = 0.0
 	victim.last_attacker = source.id
 	victim.attacker_time = 5.0
-	var duration := _stun(victim, Spells.PULL_STUN, "Effacement")
+	var duration := _stun(victim, Spells.PULL_STUN)
 	victim.velocity = Vector3.ZERO
 	return {"target": victim.id, "value": duration, "msg": "Attraction"}
 
@@ -274,11 +274,11 @@ func _paralyze(source: Fighter, target: Node3D) -> Dictionary:
 	if target is Prop:
 		target.lock(0.40)
 		return {"b": target.position, "value": 0.40}
-	var duration := _stun(target, Spells.PARALYSIS_STUN, "Paralysie")
+	var duration := _stun(target, Spells.PARALYSIS_STUN)
 	sim.damage(target, Spells.PARALYSIS_DAMAGE, source.id, 1, "Paralysie")
 	return {"target": target.id, "value": duration}
 
-func _stun(target: Fighter, base_duration: float, spell_name: String) -> float:
+func _stun(target: Fighter, base_duration: float) -> float:
 	var duration: float = sim.control(target, base_duration)
 	target.cancel_traversal()
 	target.stun = maxf(target.stun, duration)
@@ -287,7 +287,6 @@ func _stun(target: Fighter, base_duration: float, spell_name: String) -> float:
 	target.charge = 0.0
 	target.slide = 0.0
 	target.jump_buffer = 0.0
-	interrupt(target, "Canalisation interrompue par %s" % spell_name)
 	return duration
 
 func _repel(player: Fighter) -> Dictionary:
@@ -326,6 +325,18 @@ func _repel(player: Fighter) -> Dictionary:
 	# Les cibles derrière la maçonnerie restent abritées pendant cette impulsion.
 	if _break_wall_hit(wall_hit, forward) and from.distance_to(wall_hit.at) < closest:
 		result = {"b": wall_hit.at, "value": reach, "msg": "Maçonnerie brisée"}
+	var up := player.up_direction
+	if not hit.is_empty() and hit.normal.dot(up) >= cos(player.floor_max_angle) \
+		and forward.dot(up) <= -0.26 and player.anchor <= 0.0:
+		var horizontal := player.velocity.slide(up) - forward.slide(up) * 7.5
+		var rise := clampf(player.velocity.dot(up) + 10.8, 10.0, 15.0)
+		player.cancel_traversal()
+		player.velocity = horizontal.limit_length(19.0) + up * rise
+		player.slide = 0.0
+		player.coyote = 0.0
+		player.jump_buffer = 0.0
+		player.suppress_floor = true
+		result = {"b": hit.position, "value": reach, "target": player.id, "msg": "Propulsion"}
 	return result
 
 func _break_wall_hit(selected: Dictionary, direction: Vector3) -> bool:
@@ -339,25 +350,42 @@ func _swap(source: Fighter, target: Node3D) -> Dictionary:
 	if target is Fighter and (target.gravity_pending or target.pin > 0.0):
 		return {"error": "Cible plaquée au sol"}
 	var source_center := source.center()
-	var target_center: Vector3 = target.center() if target is Fighter else target.position
-	var destination := target_center - source.up_direction * source.height() * 0.5
-	if target is Prop and target.inv <= 0.0 and source.inv <= 0.0:
-		# Un cube au sol est plus bas qu’un combattant.
-		destination.y = maxf(destination.y, target_center.y - 0.34)
-	if not sim.can_place(source, destination, [target.get_rid()]):
-		return {"error": "Destination trop étroite"}
 	if target is Fighter:
+		var target_center: Vector3 = target.center()
+		var destination := target_center - source.up_direction * source.height() * 0.5
 		var other_destination: Vector3 = source_center - target.up_direction * target.height() * 0.5
-		if not sim.can_place(target, other_destination, [source.get_rid()]):
+		if not sim.can_place(source, destination, [target.get_rid()]) \
+			or not sim.can_place(target, other_destination, [source.get_rid()]):
 			return {"error": "Destination trop étroite"}
 		sim.place(source, destination, source.velocity)
 		sim.place(target, other_destination, target.velocity)
 		return {"b": target_center, "target": target.id}
-	if not _cube_fits(target, source_center, target.rotation, source.get_rid()):
+	var prop := target as Prop
+	var prop_center := prop.position
+	var up := source.up_direction
+	var body_half_height := source.height() * 0.5
+	var prop_half_height := prop.extent_along(up)
+	var fighter_destination := prop_center - up * body_half_height
+	var prop_destination := source_center
+	if not sim.can_place(source, fighter_destination, [prop.get_rid()], true):
+		fighter_destination = prop_center + up * (0.055 - prop_half_height)
+	if not _prop_fits(prop, prop_destination, prop.rotation, source.get_rid()):
+		prop_destination = source.position + up * (prop_half_height + 0.055)
+	if not sim.can_place(source, fighter_destination, [prop.get_rid()], true) \
+		or not _prop_fits(prop, prop_destination, prop.rotation, source.get_rid()) \
+		or _swap_shapes_overlap(source, fighter_destination, prop, prop_destination):
 		return {"error": "Destination trop étroite"}
-	sim.place(source, destination, source.velocity)
-	target.place_at(source_center, target.rotation, target.linear_velocity, target.angular_velocity)
-	return {"b": target_center}
+	sim.place(source, fighter_destination, source.velocity)
+	prop.place_at(prop_destination, prop.rotation, prop.linear_velocity, prop.angular_velocity)
+	return {"b": prop_center}
+
+func _swap_shapes_overlap(source: Fighter, feet: Vector3, prop: Prop, prop_center: Vector3) -> bool:
+	var to_prop := Transform3D(prop.basis, prop_center).affine_inverse()
+	var size := Prop.local_box_size(prop.kind)
+	var bounds := AABB(-size * 0.5, size).grow(Fighter.RADIUS + 0.015)
+	var start := to_prop * (feet + source.up_direction * Fighter.RADIUS)
+	var end := to_prop * (feet + source.up_direction * (source.height() - Fighter.RADIUS))
+	return bounds.has_point(start) or bounds.has_point(end) or bounds.intersects_segment(start, end) != null
 
 func _rewind(player: Fighter) -> Dictionary:
 	if player.anchor > 0.0:
@@ -393,7 +421,6 @@ func _gravity(source: Fighter, target: Node3D) -> Dictionary:
 	if target.gravity_pending:
 		return {"error": "Gravité en cours"}
 	target.start_gravity(source.id)
-	interrupt(target, "Canalisation interrompue par Gravité")
 	return {"target": target.id}
 
 func _invert(source: Fighter, target: Node3D) -> Dictionary:
@@ -435,7 +462,6 @@ func _silence(target: Node3D) -> Dictionary:
 		return {"error": "Silence exige un adversaire"}
 	var duration: float = sim.control(target, 2.15)
 	target.silence = maxf(target.silence, duration)
-	interrupt(target, "Canalisation interrompue par Silence")
 	return {"b": target.center(), "target": target.id, "value": duration}
 
 func _reflect(source: Fighter, target: Fighter, spell: int) -> Array:
@@ -459,29 +485,42 @@ func _compress(player: Fighter) -> Dictionary:
 			target.apply_push(force.normalized() * magnitude, player.id, 11)
 	return {"b": point, "value": 5.0}
 
-func _prepare_ultimate(player: Fighter, spell: int) -> void:
+func _cast_ultimate(player: Fighter, spell: int) -> void:
 	if player.ult < 100.0:
 		_deny(player, spell, "Ultime en charge")
 		return
 	player.spawn_guard = 0.0
-	var point := _field_center(player, Spells.RANGE[spell])
-	var duration: float = Spells.ULT_PREP[spell - 12]
 	player.ult = 0.0
-	player.windup = {"spell": spell, "point": point, "time": duration, "origin": player.position}
-	sim.emit_effect("warn", player.id, 0, spell, player.eye(), point, duration, "Canalisation")
-
-func _release_ultimate(player: Fighter) -> void:
-	var spell: int = player.windup.spell
-	var point: Vector3 = player.windup.point
-	var radius: float = Spells.ULT_RADIUS[spell - 12]
-	player.windup.clear()
 	player.cd[spell] = Spells.CD[spell]
+	if spell == Spells.PALM:
+		var origin := player.eye()
+		var selected := _trace(player, origin, origin + player.aim() * float(Spells.RANGE[spell]))
+		var victim := selected.get("body") as Fighter
+		var point: Vector3 = selected.at if victim == null else victim.center()
+		var target := 0 if victim == null else victim.id
+		zones.append({"spell": spell, "source": player.id, "point": point, "origin": origin,
+			"age": 0.0, "target": target, "deaths": -1 if victim == null else victim.deaths})
+		sim.emit_effect("cast", player.id, target, spell, origin, point, Spells.PALM_CLAP_TIME)
+		return
+	var point := _field_center(player, Spells.RANGE[spell])
+	var radius: float = Spells.ULT_RADIUS[spell - 12]
 	zones.append({"spell": spell, "source": player.id, "point": point, "age": 0.0,
 		"radius": radius, "pulse": 0, "records": {}})
 	sim.emit_effect("cast", player.id, 0, spell, player.eye(), point, radius)
 
+func _palm_tick(zone: Dictionary) -> bool:
+	if zone.age < Spells.PALM_CLAP_TIME:
+		return false
+	var victim: Fighter = sim.players.get(zone.target)
+	if sim.alive(victim) and victim.deaths == zone.deaths \
+		and victim.center().distance_squared_to(zone.point) <= Spells.PALM_CLAP_RADIUS * Spells.PALM_CLAP_RADIUS \
+		and sim.visible_to(zone.origin, victim.center()):
+		if sim.damage(victim, 46.0, zone.source, Spells.PALM, "Paume des mille mains") and sim.alive(victim):
+			_stun(victim, 0.65)
+	return true
+
 func _rupture_tick(zone: Dictionary) -> bool:
-	var times := [0.04, 0.37, 0.72]
+	var times := [0.0, 0.37, 0.72]
 	var pulse: int = zone.pulse
 	if zone.age < times[pulse]:
 		return false
@@ -553,7 +592,7 @@ func _loop_tick(zone: Dictionary) -> bool:
 			if destination.is_finite():
 				sim.place(target, destination, saved.vel)
 				sim.damage(target, 10.0, zone.source, 14, "Boucle temporelle")
-		elif _cube_fits(target, saved.pos, saved.rot):
+		elif _prop_fits(target, saved.pos, saved.rot):
 			target.place_at(saved.pos, saved.rot, saved.vel, saved.spin)
 	zone.pulse += 1
 	return zone.pulse >= 3
@@ -687,14 +726,12 @@ func _dispel_clone(selected: Dictionary, player: Fighter, spell: int) -> bool:
 	sim.emit_effect("hit", player.id, 0, spell, player.eye(), selected.at, 0.0, "Le double se dissipe")
 	return true
 
-func _cube_fits(cube: Prop, at: Vector3, euler: Vector3, extra: RID = RID()) -> bool:
+func _prop_fits(prop: Prop, at: Vector3, euler: Vector3, extra: RID = RID()) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3.ONE * 0.69
-	query.shape = shape
-	query.transform = Transform3D(Basis.from_euler(euler), sim.to_global(at))
+	query.shape = prop.collider.shape
+	query.transform = sim.global_transform * Transform3D(Basis.from_euler(euler), at)
 	query.collision_mask = 1 | 2 | 4
-	var excluded_rids: Array[RID] = [cube.get_rid()]
+	var excluded_rids: Array[RID] = [prop.get_rid()]
 	if extra.is_valid():
 		excluded_rids.append(extra)
 	query.exclude = excluded_rids

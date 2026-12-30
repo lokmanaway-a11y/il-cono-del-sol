@@ -456,14 +456,13 @@ func _ultimates() -> void:
 		_expect(_has_effect("deny", spell, "Ultime en charge"), "Ultime %d exige une charge pleine" % spell)
 		source.ult = 100.0
 		await _cast(spell, Vector3(0, 0.01, -5.0))
-		_expect(_has_effect("warn", spell) and not _has_effect("cast", spell), "Ultime %d annonce la canalisation" % spell)
-		await _frames(68)
-		_expect(_has_effect("cast", spell) and source.cd[spell] > 0.0, "Ultime %d libère une zone" % spell)
+		_expect(_has_effect("cast", spell) and not _has_effect("warn", spell) \
+			and source.cd[spell] > 0.0, "Ultime %d libère sa zone sur le pas de l’incantation" % spell)
 		if spell == 14:
 			var start: Vector3 = target.position
 			await _frames(28, {2: {"move": Vector2(1, 0)}})
 			_expect(target.position.distance_to(start) > 1.0, "La cible se déplace dans la boucle avant son retour")
-			await _frames(50)
+			await _frames(40)
 			_expect(target.position.distance_to(start) < 0.4 and _has_effect("hit", 14), "Boucle temporelle ramène à la position mémorisée")
 		else:
 			await _frames(95)
@@ -475,8 +474,8 @@ func _ultimates() -> void:
 	await _cast(13, Vector3(0, 0.01, -5.0))
 	await _cast(1, source.center(), false, 2)
 	await _frames(75)
-	_expect(not _has_effect("cast", 13) and _has_effect("deny", 13) and source.windup.is_empty()
-		and source.ult > 50.0, "Une Paralysie interrompt la préparation d’un ultime")
+	_expect(_has_effect("cast", 13) and _has_effect("hit", 13) and source.cd[13] > 0.0,
+		"Une Paralysie laisse agir l’ultime déjà lancé")
 	_expect(target.ult > 0.0, "Les dégâts infligés chargent l’ultime")
 
 func _kills_and_training() -> void:
@@ -496,7 +495,8 @@ func _kills_and_training() -> void:
 	_expect(target.deaths == 1 and source.kills == 1 and target.respawn > 2.0 and _has_effect("kill", -1), "Une chute crédite le dernier agresseur")
 	await _frames(156)
 	_expect(target.hp == 100.0 and target.respawn == 0.0 and target.spawn_guard > 0.0, "Réapparition avec PV et protection")
-	_expect(sim.private_state(1).cd.size() == 15 and sim.private_state(1).ult > 20.0, "État privé des recharges et de la jauge")
+	_expect(sim.private_state(1).cd.size() == Spells.CD.size() and sim.private_state(1).ult > 20.0,
+		"État privé des recharges et de la jauge")
 	sim.remove_player(2)
 	_expect(not sim.snapshot().players.has(2), "Suppression d’un joueur déconnecté")
 	sim.start({1: {}}, {1: [0, 1, 2, 4, 13]}, [Vector3(0, 0.03, 0), Vector3(0, 0.03, -5),

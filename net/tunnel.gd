@@ -1,137 +1,201 @@
 extends Node
-# Quick Tunnel temporaire. Aucun compte ou jeton stocké dans le jeu.
-const VERSION := "2026.12.2"
-const URL := "https://github.com/cloudflare/cloudflared/releases/download/" + VERSION + "/cloudflared-windows-amd64.exe"
-const SHA := "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264"
-const EXE := "user://cloudflared-" + VERSION + ".exe"
+
+const Dns = preload("res://net/tunnel_dns.gd")
+const NAMESERVER := "kevin.ns.cloudflare.com"
+const POLL_INTERVAL := 500
+const DNS_INTERVAL := 2000
+const STARTUP_TIMEOUT := 60000
+const WATCH_TIMEOUT := 5000
+const PENDING := "Lien bientôt prêt…"
+static var _link_pattern := RegEx.create_from_string(
+	"https://([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.]trycloudflare[.]com)/?(?=[\\s|\"']|$)"
+)
+
 var link := ""
 var status := ""
 var failed := false
-var _pid := -1
-var _request: HTTPRequest
-var _log := ""
-var _deadline := 0
-var _next := 0
-var _port := 0
-var local_url := ""
-var _portal := -1
-var _http_port := 0
 
-func connect_guest(origin: String) -> void:
-	stop()
-	failed = false
-	local_url = origin.trim_suffix("/").replace("https://","wss://").replace("http://","ws://") + "/partie"
-	status = "Connexion au salon…"
+var _pid := -1
+var _watch_pid := -1
+var _executable := ""
+var _directory := ""
+var _config := ""
+var _log := ""
+var _watch_ready := ""
+var _port := 0
+var _deadline := 0
+var _next_poll := 0
+var _host := ""
+var _resolve_id := IP.RESOLVER_INVALID_ID
+var _dns := PacketPeerUDP.new()
+var _question := PackedByteArray()
+var _next_dns := 0
 
 func start(port: int) -> void:
 	stop()
-	_port = port
-	failed = false
-	if OS.get_name() != "Windows":
-		status = "WebSocket local"
+	if OS.get_name() not in ["Windows", "Linux"]:
+		_fail("Le tunnel Cloudflare est indisponible sur ce système.")
 		return
-	var dir := OS.get_executable_path().get_base_dir()
-	if not FileAccess.file_exists(dir.path_join("web/index.wasm.gz")):
-		_fail("Dossier web absent. Extrais le ZIP entier.")
+	var install_dir := OS.get_executable_path().get_base_dir()
+	var windows := OS.get_name() == "Windows"
+	var executable_name := "cloudflared.exe" if windows else "cloudflared"
+	_executable = install_dir.path_join(executable_name)
+	if not windows and OS.has_feature("editor") and OS.has_environment("ICS_CLOUDFLARED"):
+		_executable = OS.get_environment("ICS_CLOUDFLARED")
+	if not _executable.is_absolute_path() or not FileAccess.file_exists(_executable):
+		_fail("%s introuvable. Vérifie le dossier du jeu." % executable_name)
 		return
-	var probe := TCPServer.new()
-	if probe.listen(0, "127.0.0.1") != OK:
-		_fail("Impossible de réserver le port Web.")
-		return
-	_http_port = probe.get_local_port()
-	probe.stop()
-	_portal = OS.create_process(dir.path_join("serveur-web.exe"),
-		[str(port), str(_http_port), str(OS.get_process_id())],false)
-	if _portal <= 0:
-		_fail("Serveur Web indisponible.")
-		return
-	if FileAccess.file_exists(EXE) and FileAccess.get_sha256(EXE) == SHA:
-		_launch()
-		return
-	status = "Téléchargement de cloudflared…"
-	_request = HTTPRequest.new()
-	add_child(_request)
-	_request.use_threads = true
-	_request.download_file = EXE + ".part"
-	_request.body_size_limit = 60000000
-	_request.timeout = 150
-	_request.request_completed.connect(_downloaded)
-	if _request.request(URL) != OK:
-		_fail("GitHub inaccessible.")
 
-func _downloaded(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
-	_request.queue_free()
-	_request = null
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		_fail("Téléchargement impossible. Vérifie GitHub.")
-	elif FileAccess.get_sha256(EXE + ".part") != SHA:
-		_fail("Fichier cloudflared invalide.")
-	elif DirAccess.rename_absolute(EXE + ".part", EXE) != OK:
-		_fail("Installation de cloudflared impossible.")
+	var watcher := install_dir.path_join("tunnel-watch.exe")
+	if windows and not FileAccess.file_exists(watcher):
+		_fail("tunnel-watch.exe introuvable. Vérifie le dossier du jeu.")
+		return
+	_port = port
+	_directory = ProjectSettings.globalize_path("user://quick-tunnel-%d" % OS.get_process_id())
+	_config = _directory.path_join("VIDE.yml")
+	_log = _directory.path_join("tunnel.log")
+	_watch_ready = _directory.path_join("watch.ready")
+	if DirAccess.make_dir_recursive_absolute(_directory) != OK:
+		_fail("Impossible de préparer le dossier du tunnel.")
+		return
+	for path in [_log, _watch_ready]:
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+			_fail("Impossible d’effacer les anciens fichiers du tunnel.")
+			return
+	var config := FileAccess.open(_config, FileAccess.WRITE)
+	if config == null:
+		_fail("Impossible de créer la configuration du tunnel.")
+		return
+	config.store_string("{}\n")
+	var write_error := config.get_error()
+	config.close()
+	if write_error != OK:
+		_fail("Impossible d’écrire la configuration du tunnel.")
+		return
+	status = PENDING
+	set_process(true)
+	if windows:
+		_watch_pid = OS.create_process(watcher, [str(OS.get_process_id()), _directory], false)
+		_deadline = Time.get_ticks_msec() + WATCH_TIMEOUT
+		if _watch_pid <= 0:
+			_fail("Impossible de lancer le surveillant du tunnel.")
 	else:
 		_launch()
 
 func _launch() -> void:
-	status = "Ouverture du tunnel…"
-	_log = "user://tunnel-%d-%d.log" % [OS.get_process_id(), Time.get_ticks_usec()]
-	var args := ["tunnel", "--no-autoupdate", "--protocol", "http2", "--logfile",
-		ProjectSettings.globalize_path(_log), "--url", "http://127.0.0.1:%d" % _http_port]
-	_pid = OS.create_process(ProjectSettings.globalize_path(EXE), args, false)
-	_deadline = Time.get_ticks_msec() + 45000
+	var args := [
+		"tunnel", "--config", _config, "--logfile", _log, "--no-autoupdate",
+		"--url", "http://127.0.0.1:%d/" % _port,
+	]
+	_pid = OS.create_process(_executable, args, false)
+	_deadline = Time.get_ticks_msec() + STARTUP_TIMEOUT
 	if _pid <= 0:
-		_fail("Impossible de lancer cloudflared.")
+		_fail("Impossible de lancer cloudflared. Vérifie le dossier du jeu.")
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
-	if now < _next: return
-	_next = now + 500
-	if _portal > 0 and not OS.is_process_running(_portal):
-		_portal = -1
-		_fail("Serveur Web interrompu.")
+	if now < _next_poll:
 		return
-	if _request != null:
-		status = "Cloudflared · %d / 56 Mo" % (_request.get_downloaded_bytes() / 1000000)
-	if _pid <= 0: return
+	_next_poll = now + POLL_INTERVAL
+	if _watch_pid > 0:
+		if not OS.is_process_running(_watch_pid):
+			_watch_pid = -1
+			_fail("Le surveillant du tunnel s’est arrêté. Réessaie.")
+			return
+		if _pid <= 0:
+			if FileAccess.file_exists(_watch_ready):
+				_launch()
+			elif now >= _deadline:
+				_fail("Le surveillant du tunnel n’a pas démarré. Réessaie.")
+			return
+	if _pid <= 0:
+		return
 	if not OS.is_process_running(_pid):
 		_pid = -1
-		_fail("Tunnel arrêté. Vérifie le réseau.")
-	elif link.is_empty() and local_url.is_empty():
-		if now > _deadline:
-			_fail("Cloudflare ne répond pas.")
-		elif FileAccess.file_exists(_log):
-			var log_text := FileAccess.get_file_as_string(_log)
-			if not log_text.contains("Registered tunnel connection"): return
-			var pattern := RegEx.create_from_string("https://[a-z0-9-]+[.]trycloudflare[.]com")
-			var found := pattern.search(log_text)
-			if found:
-				link = found.get_string()
-				status = "Lien prêt"
+		_fail("Cloudflared s’est arrêté. Vérifie ta connexion puis réessaie.")
+		return
+	if not link.is_empty():
+		return
+	if now >= _deadline:
+		if _host.is_empty():
+			_fail("Cloudflare n’a pas ouvert le tunnel. Vérifie ta connexion puis réessaie.")
+		else:
+			_fail("Le lien Cloudflare ne répond pas encore au DNS. Réessaie.")
+		return
+	if _host.is_empty() and FileAccess.file_exists(_log):
+		_host = _find_host(FileAccess.get_file_as_string(_log))
+	if not _host.is_empty() and _check_dns(now):
+		_close_dns()
+		link = "https://" + _host
+		status = "Lien prêt"
+
+static func _find_host(journal: String) -> String:
+	if not journal.contains("Registered tunnel connection"):
+		return ""
+	for entry in _link_pattern.search_all(journal):
+		var host := entry.get_string(1)
+		if host != "api.trycloudflare.com":
+			return host
+	return ""
+
+func _check_dns(now: int) -> bool:
+	if _dns.is_socket_connected():
+		while _dns.get_available_packet_count() > 0:
+			if Dns.has_answer(_dns.get_packet(), _question, _host):
+				return true
+		if now >= _next_dns:
+			_question = Dns.query(_host, randi() & 0xffff)
+			_dns.put_packet(_question)
+			_next_dns = now + DNS_INTERVAL
+	elif _resolve_id == IP.RESOLVER_INVALID_ID:
+		if now >= _next_dns:
+			# La résolution locale ne sert qu’à trouver le serveur autoritaire.
+			_resolve_id = IP.resolve_hostname_queue_item(NAMESERVER, IP.TYPE_IPV4)
+			_next_dns = now + DNS_INTERVAL
+	else:
+		var result := IP.get_resolve_item_status(_resolve_id)
+		if result == IP.RESOLVER_STATUS_DONE:
+			var nameserver := IP.get_resolve_item_address(_resolve_id)
+			_close_dns()
+			if _dns.connect_to_host(nameserver, 53) == OK:
+				_next_dns = now
+		elif result != IP.RESOLVER_STATUS_WAITING:
+			_close_dns()
+	return false
+
+func _close_dns() -> void:
+	if _resolve_id != IP.RESOLVER_INVALID_ID:
+		IP.erase_resolve_item(_resolve_id)
+		_resolve_id = IP.RESOLVER_INVALID_ID
+	_dns.close()
+	_question.clear()
 
 func _fail(reason: String) -> void:
 	stop()
 	status = reason
 	failed = true
 
-func diagnosis() -> String:
-	return "Salon inaccessible. Vérifie que l’hôte est en ligne puis réessaie."
-
 func stop() -> void:
-	if _portal > 0 and OS.is_process_running(_portal):
-		OS.kill(_portal)
-	_portal = -1
-	if _request != null:
-		_request.cancel_request()
-		_request.queue_free()
-		_request = null
-	if _pid > 0 and OS.is_process_running(_pid):
-		OS.kill(_pid)
+	set_process(false)
+	_close_dns()
+	for pid in [_pid, _watch_pid]:
+		if pid > 0 and OS.is_process_running(pid):
+			OS.kill(pid)
 	_pid = -1
-	if not _log.is_empty() and FileAccess.file_exists(_log):
-		DirAccess.remove_absolute(_log)
+	_watch_pid = -1
+	for path in [_config, _log, _watch_ready, _directory]:
+		if not path.is_empty():
+			DirAccess.remove_absolute(path)
+	_config = ""
 	_log = ""
+	_watch_ready = ""
+	_directory = ""
+	_host = ""
+	_next_poll = 0
+	_next_dns = 0
 	link = ""
-	local_url = ""
 	status = ""
+	failed = false
 
 func _exit_tree() -> void:
 	stop()

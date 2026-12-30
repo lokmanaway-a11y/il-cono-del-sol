@@ -1,6 +1,7 @@
 extends SceneTree
 # Fichiers mono PCM 16 bits / 16 kHz. Mesure la segmentation et le décodage
 # sans temporisation du mixeur. La latence en jeu se mesure séparément.
+const SYNTHETIC_WITNESSES := 36
 var voice
 var recognized=[]
 var wrong:=0
@@ -17,7 +18,7 @@ func run():
 		return
 	voice=preload("res://voice/voice.gd").new()
 	root.add_child(voice)
-	voice.configure(range(15),"Default",.65,false,false,true,0.)
+	voice.configure(range(voice.WORDS.size()),"Default",.65,false,false,true,0.)
 	voice.recognized.connect(func(id,_text):recognized.append(id))
 	var until=Time.get_ticks_msec()+15000
 	while not voice._worker_port and Time.get_ticks_msec()<until:await process_frame
@@ -26,9 +27,10 @@ func run():
 		quit(2)
 		return
 	for who in ["siwis","tom"]:
-		for i in 44:
-			await check(voice_dir.path_join("fixtures/%s/%d.wav"%[who,i]),i if i<15 else -1)
-	print("Synthèse · ",30-miss-wrong," / 30 commandes · ",wrong," confusions · ",false_hits," / 58 témoins déclenchés")
+		for i in voice.WORDS.size() + SYNTHETIC_WITNESSES:
+			await check(voice_dir.path_join("fixtures/%s/%d.wav"%[who,i]),i if i<voice.WORDS.size() else -1)
+	print("Synthèse · ",seen-miss-wrong," / ",seen," commandes · ",wrong," confusions · ",false_hits,
+		" / ",2*SYNTHETIC_WITNESSES," témoins déclenchés")
 	var faults=wrong+miss+false_hits
 	wrong=0
 	miss=0

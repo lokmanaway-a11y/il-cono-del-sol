@@ -127,9 +127,11 @@ func snapshot() -> Dictionary:
 			"hp": p.hp, "kills": p.kills, "deaths": p.deaths, "respawn": p.respawn,
 			"crouch": p.crouch, "stun": p.stun, "anchor": p.anchor, "silence": p.silence,
 			"reflect": p.reflect, "inv": p.inv, "shield": maxf(p.shield, p.spawn_guard), "charge": p.charge,
-			"mantle": p.mantle, "pin": p.pin, "rewind": p.rewind,
+			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "rewind": p.rewind,
 			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
-			"grounded": p.is_on_floor(), "sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06,
+			"grounded": p.is_on_floor() and not p.suppress_floor,
+			"air_jump": p.air_jump_used,
+			"sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06,
 		}
 	for cube in props:
 		public_props.append({"pos": cube.position, "rot": cube.rotation})
@@ -142,7 +144,7 @@ func private_state(id: int) -> Dictionary:
 	var player: Fighter = players.get(id)
 	if player == null:
 		var empty: Array[float] = []
-		empty.resize(15)
+		empty.resize(Spells.CD.size())
 		empty.fill(0.0)
 		return {"cd": empty, "ult": 0.0}
 	return {"cd": player.cd.duplicate(), "ult": player.ult}
@@ -172,8 +174,6 @@ func damage(target: Fighter, amount: float, source: int, spell: int, msg: String
 	var origin := credit.eye() if alive(credit) else target.center()
 	var effect_end := target.center() if credit != target else target.position
 	emit_effect("hit", source, target.id, spell, origin, effect_end, dealt, msg)
-	if amount >= 9.0:
-		combat.interrupt(target, "Canalisation interrompue")
 	if target.hp <= 0.0:
 		kill(target, source, spell, msg)
 	return true
@@ -182,7 +182,6 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	if target.respawn > 0.0:
 		return
 	var credit: Fighter = players.get(source)
-	combat.interrupt(target, "Canalisation interrompue")
 	target.hp = 0.0
 	target.deaths += 1
 	target.respawn = 1.55 if target.id == -1 else RESPAWN_TIME
@@ -235,13 +234,18 @@ func ray(from: Vector3, to: Vector3, mask: int = 1, excludes: Array = [], hit_in
 func visible_to(from: Vector3, to: Vector3) -> bool:
 	return from.distance_squared_to(to) < 0.0001 or ray(from, to).is_empty()
 
-func can_place(player: Fighter, feet: Vector3, extra_exclude: Array = []) -> bool:
-	var open_shape := CapsuleShape3D.new()
-	open_shape.radius = Fighter.RADIUS - 0.025
-	open_shape.height = player.height() - 0.06
+func can_place(player: Fighter, feet: Vector3, extra_exclude: Array = [], strict: bool = false) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = open_shape
-	var world_center := to_global(feet + player.up_direction * (player.height() * 0.5 + 0.025))
+	var center_offset := player.height() * 0.5
+	if strict:
+		query.shape = player.capsule
+	else:
+		var open_shape := CapsuleShape3D.new()
+		open_shape.radius = Fighter.RADIUS - 0.025
+		open_shape.height = player.height() - 0.06
+		query.shape = open_shape
+		center_offset += 0.025
+	var world_center := to_global(feet + player.up_direction * center_offset)
 	query.transform = Transform3D(Basis.IDENTITY, world_center)
 	query.collision_mask = 1 | 2 | 4
 	var excluded_rids: Array[RID] = [player.get_rid()]
@@ -256,6 +260,7 @@ func place(player: Fighter, feet: Vector3, speed: Vector3) -> void:
 	player.stagger = maxf(player.stagger, 0.16)
 	player.coyote = 0.0
 	player.jump_buffer = 0.0
+	player.hop_window = 0.0
 	player.suppress_floor = true
 	player.force_update_transform()
 
@@ -379,7 +384,7 @@ func _check_prop_impact(cube: Prop) -> void:
 			if source == collider.id:
 				continue
 			var force: Vector3 = collider.center() - cube.position
-			var cause: String = ["Impact d’un cube","Ballon","Fût"][cube.kind]
+			var cause: String = ["Impact d’un cube", "Ballon", "Fût", "Impact d’une voiture"][cube.kind]
 			var ceiling := 14.0 if cube.kind==Prop.Kind.BALL else 29.0
 			if damage(collider, clampf((speed - 5.0) * 2.45, 4.0, ceiling), source, spell, cause):
 				push(collider, force.normalized() * minf(12.0, speed * 0.6), source, spell)
@@ -443,7 +448,7 @@ func _bot_inputs(bot: Fighter, dt: float) -> Dictionary:
 	return input
 
 func _bot_spell(bot: Fighter, distance: float) -> int:
-	if bot.ult >= 100.0 and distance < 14.0 and bot.windup.is_empty():
+	if bot.ult >= 100.0 and distance < 14.0:
 		return bot.kit.back()
 	if bot.cd[2] <= 0.0 and distance < 6.5:
 		return 2

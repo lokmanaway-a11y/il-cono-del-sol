@@ -50,7 +50,7 @@ func go():
 					check(bone.transform.is_finite() and absf(bone.basis.determinant()-1.)<.001,"rotation "+id)
 				frames+=1
 			check(moved,"mouvement "+id)
-	check(all.size()==27,"27 clips accessibles")
+	check(all.size()==41,"41 clips accessibles")
 	game.back()
 	check(game.screen=="title","retour galerie")
 	actor=Actor.new()
@@ -96,6 +96,34 @@ func go():
 	state.pin=0.
 	tick(34)
 	check(clips.size()==20,"sélection des 20 mouvements jouables")
+	for side in [-1,1]:
+		state.grounded=false
+		state.wall_mode=1
+		state.wall_normal=Vector3.RIGHT*side
+		state.vel=Vector3.FORWARD*8.
+		tick(15)
+		check(actor.motion.current==("WallRun_L_Loop" if side==1 else "WallRun_R_Loop"),"côté de course")
+		state.wall_mode=0
+		state.vel+=state.wall_normal*8.+Vector3.UP*9.
+		tick(4)
+		check(actor.motion.current==("WallRun_Jump_L" if side==1 else "WallRun_Jump_R"),"rebond")
+		tick(30)
+		state.air_jump=true
+		state.vel=Vector3.UP*7.+Vector3.FORWARD*(9. if side==1 else 4.)
+		tick(3)
+		check(actor.motion.current==("NinjaJump_Double" if side==1 else "DoubleJump"),"appui aérien")
+		state.grounded=true
+		state.air_jump=false
+		state.vel=Vector3.ZERO
+		tick(20)
+	for action in ["vault","high_ledge"]:
+		state[action]=true
+		state.mantle=.38
+		tick(4)
+		check(actor.motion.current==("SafetyVault" if action=="vault" else "ClimbUp_2m"),"franchissement")
+		state.mantle=0.
+		state[action]=false
+		tick(20)
 	var last=actor.history[actor.history.size()-10]
 	state.rewind=.75-(actor.animation_clock-last[0])/4.
 	tick(1)

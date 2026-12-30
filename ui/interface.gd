@@ -1,6 +1,6 @@
 extends Control
 const Invite = preload("res://net/invite.gd")
-var cloud=OS.get_name()=="Windows"
+var cloud=true
 const B=preload("res://art/OpenSans-Bold.ttf")
 const I=preload("res://art/OpenSans-ExtraBoldItalic.ttf")
 const R=preload("res://art/OpenSans-Regular.ttf")
@@ -60,13 +60,11 @@ func show_page(dest):
 	if is_instance_valid(preview):preview.queue_free()
 	preview=null
 	doll=null
-	if dest in ["join","create"] and !OS.has_feature("web"):
+	if dest in ["join","create"]:
 		field("nick",game.cfg.nick,214,24)
-		field("code",game.code,304,12)
-		field("port",str(game.port),394,5)
-		if dest=="join":field("address",game.address,484,256)
+		if dest=="join":field("address",game.address,324,256)
 	if dest in ["loadout","gallery"]:
-		index=0 if dest=="gallery" else game.kit[0]+1
+		index=0 if dest=="gallery" else [0,3,4,10,1,6,7,8,2,5,9,11].find(game.kit[0])+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
@@ -130,37 +128,20 @@ func field(key,value,y,limit):
 
 func paste_invite():
 	if !fields.has("address"):return
-	var link=DisplayServer.clipboard_get().strip_edges()
-	if Invite.parse(link).is_empty():
-		game.join_error="Copie le lien complet envoyé par l’hôte, avec la partie #salon=."
-		return
-	fields.address.text=link
+	fields.address.text=DisplayServer.clipboard_get().strip_edges()
 	connect_room()
 
 func connect_room():
 	if !fields.has("nick"):return
 	game.join_error=""
-	if fields.has("address"):
-		var raw=fields.address.text.strip_edges()
-		var invite=Invite.parse(raw)
-		if !invite.is_empty():
-			fields.address.text=invite.address
-			fields.code.text=invite.code
-		elif raw.contains("github.com") or raw.contains("#"):
-			game.join_error="Invitation incomplète ou ancienne. Copie le lien entier de la 0.3.7."
-			return
 	game.cfg.nick=fields.nick.text.strip_edges()
-	game.code=fields.code.text.strip_edges()
-	game.port=int(fields.port.text)
-	if fields.has("address") and (fields.address.text.contains("://") or fields.address.text.contains(".trycloudflare.com")):
-		game.port=game.PORT
 	game.solo=false
 	if fields.has("address"):
 		game.address=fields.address.text.strip_edges()
-		if game.net.join_room(game.address,game.port,game.code,game.cfg.nick,game.cfg.skin):
+		if game.net.join_room(game.address,game.cfg.nick,game.cfg.skin):
 			game.save()
 			game.go("waiting")
-	elif game.net.host(game.port,game.code,game.cfg.nick,game.cfg.skin,cloud):game.save()
+	elif game.net.host(game.cfg.nick,game.cfg.skin,cloud,!cloud):game.save()
 
 func _process(dt):
 	clock+=dt
@@ -249,9 +230,6 @@ func _draw():
 				"settings":settings()
 				"pause":pause()
 				"results":ranking(game.scores,false)
-	if OS.has_feature("web") and page=="game" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
-		slash(415,518,610,52,SHADE)
-		mid("CLIQUE POUR CAPTURER LA SOURIS",720,553,22,GOLD,I,590)
 	if Time.get_ticks_msec()<game.toast_end and game.toast!="":
 		var w=minf(B.get_string_size(game.toast,0,-1,18).x+58,1370.)
 		var y=137 if page=="game" else 749
@@ -277,8 +255,6 @@ func title():
 	draw_set_transform(Vector2.ZERO)
 	draw_colored_polygon(PackedVector2Array([Vector2(70,314),Vector2(634,269),Vector2(548,292)]),RED)
 	var labels=["Entraînement","Créer un salon","Rejoindre un salon","Réglages","Quitter"]
-	if OS.has_feature("web"):
-		labels=["Entraînement","Rejoindre le salon","Réglages"]
 	for j in labels.size():
 		var y=346+j*65
 		var over=active(Rect2(87,y,412,60),Callable(self,"title_click").bind(j))
@@ -291,7 +267,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.7",1377,755,14,W)
+	right("APERÇU    0.3.8",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -336,13 +312,13 @@ func gallery():
 	var names=Motion.GROUPS[group]
 	var id=names[1][movement]
 	var duration=Motion.LIB.get_animation(id).length
-	var library_only=group>3 or id=="Sword_Dash"
-	header("MOUVEMENTS","27 ANIMATIONS     /     QUATERNIUS")
+	var library_only=group in [4,5] or id in ["Sword_Dash","BackFlip","Climb_Idle_Loop","Climb_Left_Loop","Climb_Right_Loop"]
+	header("MOUVEMENTS","%d ANIMATIONS     /     QUATERNIUS"%Motion.LIB.get_animation_list().size())
 	for g in Motion.GROUPS.size():
-		var x=84+g*213
-		var hot=active(Rect2(x,151,204,49),choose_group.bind(g))
-		slash(x,151,200,49,RED if g==group else (W if hot else PANEL))
-		mid(Motion.GROUPS[g][0],x+106,183,20,INK if hot and group!=g else W,I,195)
+		var x=84+g*159
+		var hot=active(Rect2(x,151,152,49),choose_group.bind(g))
+		slash(x,151,149,49,RED if g==group else (W if hot else PANEL))
+		mid(Motion.GROUPS[g][0],x+78,183,18,INK if hot and group!=g else W,I,143)
 	for i in names[1].size():
 		var y=225+i*60
 		var hot=active(Rect2(88,y,460,55),choose_move.bind(i))
@@ -376,20 +352,14 @@ func gallery():
 	btn("SUIVANT    ›",1047,694,270,choose_move.bind(movement+1),true)
 
 func title_click(j):
-	if OS.has_feature("web"):
-		if j==1:
-			game.browser_join()
-			return
-		if j==2:
-			options()
-			return
 	match j:
 		0:
+			game.net.stop_preparation()
 			game.solo=true
 			game.go("loadout")
 		1,2:
 			game.join_error=""
-			game.code=str(randi_range(100000,999999)) if j==1 else ""
+			if j==2:game.address=""
 			game.go("create" if j==1 else "join")
 		3:options()
 		4:
@@ -409,38 +379,25 @@ func connection():
 	var create=game.screen=="create"
 	if game.screen=="waiting":
 		header("CONNEXION…")
-		text(game.net.tunnel.status if game.net.tunnel.status else "Recherche du salon…",102,205,23)
+		text("Recherche du salon…",102,205,23)
 		text(game.address,102,246,18,FADE,R,1130)
 		btn("ANNULER",102,285,220,game.leave)
 		return
-	if OS.has_feature("web"):
-		header("REJOINDRE LE SALON")
-		text(game.join_error if game.join_error else "Ouvre le lien complet reçu de l’hôte.",102,230,21,GOLD)
-		btn("RÉESSAYER",102,295,280,game.browser_join,true)
-		btn("MENU",414,295,170,game.leave)
-		return
 	header("CRÉER UN SALON" if create else "REJOINDRE UN SALON","TOUS CONTRE TOUS   /   KASUMI")
-	for j in (3 if create else 4):text(["PSEUDO","CODE PRIVÉ" if create else "CODE   /   AUTOMATIQUE AVEC INVITATION","PORT LOCAL" if create and cloud else "PORT UDP","INVITATION, LIEN CLOUDFLARE OU IP"][j],102,200+j*90,16,GOLD)
+	text("PSEUDO",102,200,16,GOLD)
 	if create:
-		text("CONNEXION",725,200,16,GOLD)
-		btn("CLOUDFLARE",725,218,260,func():cloud=true,cloud)
-		btn("DIRECT UDP",1000,218,250,func():cloud=false,!cloud)
-		if cloud:
-			text("Un lien pour jouer dans Chrome",725,327,25,W,I)
-			text("Au premier lancement, le jeu télécharge",725,366,19,W,R)
-			text("cloudflared depuis GitHub (56 Mo, Windows).",725,395,19,W,R)
-			text("Le jeu et le chat passent par Cloudflare.",725,436,19,FADE,R)
-			text("Le tunnel ferme quand tu quittes le salon.",725,464,19,FADE,R)
-		else:text("Partage ton IP, le port UDP et le code.",725,333,20,W,R)
+		text("CONNEXION",102,310,16,GOLD)
+		btn("CLOUDFLARE",102,330,247,func():cloud=true,cloud)
+		btn("RÉSEAU LOCAL",368,330,247,func():cloud=false,!cloud)
+		text("ENTRE AMIS" if cloud else "MÊME WI-FI",725,209,24,GOLD,I)
+		var hint="Copie le lien dans le salon. Tes amis le collent dans Rejoindre depuis leur jeu. Garde ce lien privé." if cloud else "Partage ton IP locale. Seuls les joueurs sur le même réseau pourront te rejoindre."
+		draw_multiline_string(R,Vector2(725,259),hint,HORIZONTAL_ALIGNMENT_LEFT,490,21,6,W)
 	else:
-		text("Avec un lien Cloudflare, le port est ignoré.",102,589,18,W,R)
-		text("CLOUDFLARE   /   0.3.7",725,200,16,GOLD)
-		btn("COLLER ET REJOINDRE",725,220,425,paste_invite,true)
-		text("Copie l’invitation de ton ami. Le code est inclus.",725,311,18,W,R)
-		text("Pour jouer sans installation, ouvre le lien",725,351,18,FADE,R)
-		text("dans Chrome sur ordinateur.",725,378,18,FADE,R)
-		if game.join_error:
-			draw_multiline_string(B,Vector2(725,445),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,535,21,5,GOLD)
+		text("LIEN CLOUDFLARE, NOM DU TUNNEL OU IP LOCALE",102,310,16,GOLD)
+		btn("COLLER ET REJOINDRE",725,324,425,paste_invite,true)
+		text("Utilise le lien transmis par l’hôte.",725,286,19,W,R)
+	if game.join_error:
+		draw_multiline_string(B,Vector2(102,460),game.join_error,HORIZONTAL_ALIGNMENT_LEFT,850,21,4,GOLD)
 	btn("OUVRIR LE SALON" if create else "REJOINDRE",101,633,322,connect_room,true)
 	btn("RETOUR",449,633,163,game.back)
 
@@ -448,18 +405,20 @@ func lobby():
 	var net=game.net
 	if !net.roster.has(net.mine):return
 	header("SALON PRIVÉ","KASUMI    /    6 MIN    /    %d SUR 8"%net.roster.size())
-	text("CODE   /   "+game.code,88,189,29,GOLD,I)
-	text("CLOUDFLARE" if net.web() else "UDP   "+str(game.port),448,187,17,FADE)
-	if net.hosting and net.web():
+	text("CLOUDFLARE" if net.cloud_room else "RÉSEAU LOCAL",88,189,23,GOLD,I)
+	if net.hosting and net.cloud_room:
 		var tunnel=net.tunnel
 		if tunnel.link:
-			btn("COPIER L’INVITATION",88,685,282,func():
-				DisplayServer.clipboard_set(Invite.make(tunnel.link,game.code))
-				game.notify("Invitation copiée, code inclus. Partage-la en privé."))
-			draw_multiline_string(R,Vector2(395,705),"Ouvre le salon dans Chrome · code inclus",HORIZONTAL_ALIGNMENT_LEFT,465,16,2,W)
+			btn("COPIER LE LIEN",88,685,264,func():
+				DisplayServer.clipboard_set(tunnel.link)
+				game.notify("Lien copié. Partage-le en privé."))
+			draw_multiline_string(R,Vector2(375,712),tunnel.link,HORIZONTAL_ALIGNMENT_LEFT,477,16,2,W)
 		else:
-			text(tunnel.status,88,717,19,GOLD)
-			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.port))
+			draw_multiline_string(B,Vector2(88,705),tunnel.status,HORIZONTAL_ALIGNMENT_LEFT,460,17,3,GOLD)
+			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.PORT))
+	elif net.hosting:
+		var ips=Array(IP.get_local_addresses()).filter(func(ip):return !ip.contains(":") and !ip.begins_with("127.") and !Invite.parse(ip).is_empty())
+		text("IP locale    /    "+("   ·   ".join(ips) if ips else "127.0.0.1"),88,717,19,GOLD,B,730)
 	var y=219
 	for id in net.roster:
 		var d=net.roster[id]
@@ -472,7 +431,9 @@ func lobby():
 	text("TON ÉQUIPEMENT",878,189,23,W,I)
 	text("Les autres joueurs ne voient pas tes choix.",878,222,18,FADE,R)
 	btn("MODIFIER MES CHOIX" if ready else "CHOISIR MES POUVOIRS",878,265,430,edit_kit,true)
-	if net.hosting:btn("LANCER LA PARTIE",878,343,430,net.launch)
+	if net.hosting:
+		btn("LANCER LA PARTIE",878,343,430,net.launch)
+		btn("AJOUTER 2 IA" if !net.bots else "RETIRER LES 2 IA",878,414,430,func():net.bots=!net.bots,net.bots)
 	elif ready:text("L’hôte lancera la partie.",878,386,19,GOLD)
 	btn("RÉGLAGES",878,486,430,options)
 	btn("QUITTER LE SALON",878,559,430,game.leave)
@@ -507,16 +468,17 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	if OS.has_feature("web"):advice[2]="Voix de Chrome active. Touches 1 à 4 et F disponibles."
-	text("En solo, les quinze incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les seize incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	for i in 15:
+	var order=[0,3,4,10,1,6,7,8,2,5,9,11,12,13,14,15]
+	for n in 16:
+		var i=order[n]
 		var ult=i>=12
-		var w=271 if ult else 201
-		var h=83 if ult else 106
-		var x=84+(i-12)*(w+11) if ult else 84+(i%4)*(w+11)
-		var y=575 if ult else 183+floori(i/4.)*115
+		var w=201
+		var h=83 if ult else 97
+		var x=84+(i-12)*(w+11) if ult else 84+(n%4)*(w+11)
+		var y=575 if ult else 196+floori(n/4.)*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
 		var slot=game.kit.find(i)
@@ -528,18 +490,20 @@ func loadout():
 		if over or slot==select_slot:draw_rect(Rect2(x,y,w,h),W if over else c,false,2.)
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
-			icon(i,x+38,y+41,25,c)
-			text(P.NAMES[i],x+71,y+37,14 if i==13 else 18,W,I)
-			text(P.DAMAGE[i],x+71,y+61,14,c,B)
+			icon(i,x+26,y+40,19,c)
+			var title=["Rupture spatiale","Sphère de\nl’espace infini","Boucle temporelle","Paume des\nmille mains"][i-12]
+			draw_multiline_string(I,Vector2(x+51,y+(23 if "\n" in title else 35)),title,HORIZONTAL_ALIGNMENT_LEFT,146,15,2,W)
+			text(P.DAMAGE[i],x+51,y+66,13,c,B)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+72,18,W,I,w)
-			mid(P.DAMAGE[i],x+w*.5,y+95,14,c,B,w)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,18,W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+91,13,c,B,w)
 		if over:game.selection=i
-	text("01   /   TECHNIQUE ULTIME",85,555,18,W,I)
+	for n in 3:text(["DÉPLACEMENT ET LEURRE","ENTRAVE","DÉGÂTS ET RENVOI"][n],85,191+n*119,14,GOLD,B)
+	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
-	text(P.NAMES[id].to_upper(),970,183,23 if id==13 else 30,col,I)
+	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15] else 30,col,I)
 	var distance=("   /   %d m"%S.RANGE[id]) if S.RANGE[id]>0 else ""
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
@@ -564,9 +528,6 @@ func adjust(k,d):
 			if !devices.is_empty():c.device=devices[posmod(devices.find(c.device)+d,devices.size())]
 		"voice":
 			var mode=posmod(c.voice+d,3)
-			if OS.has_feature("web") and mode and !JavaScriptBridge.get_interface("kasumi").allowSpeech():
-				game.notify("Reconnaissance non activée. Touches 1 à 4 et F.")
-				return
 			c.voice=mode
 		"shadow":
 			c.shadow=!c.shadow
@@ -593,7 +554,7 @@ func settings():
 			mid("−" if d<0 else "+",x+17,y+32,24,HOT if over else W,B,47)
 	var mic=game.voice
 	text("TEST DU MICRO",886,179,26,W,I)
-	right("CHROME   /   FR" if OS.has_feature("web") else "LOCAL   /   KROKO FR",1314,177,14,FADE)
+	right("LOCAL   /   KROKO FR",1314,177,14,FADE)
 	draw_multiline_string(B,Vector2(888,212),mic.status,HORIZONTAL_ALIGNMENT_LEFT,450,16,2,GOLD)
 	var level=clampf(sqrt(mic.meter_peak)*1.45,0.,1.)
 	for k in 45:
@@ -604,15 +565,13 @@ func settings():
 		detail="La jauge mesure le micro indépendamment du moteur de reconnaissance."
 	elif c.voice==1 and !Input.is_key_pressed(KEY_V):detail="Maintiens V pour tester une incantation. Relâche pour valider."
 	draw_multiline_string(R,Vector2(888,290),detail,HORIZONTAL_ALIGNMENT_LEFT,437,16,5,W)
-	if OS.has_feature("web"):
-		text("Micro et autorisations dans Chrome.",888,435,17,FADE,R)
-	elif c.voice and mic._worker_problem:
+	if c.voice and mic._worker_problem:
 		btn("RELANCER LA RECONNAISSANCE",886,397,420,mic.retry_worker)
 	else:
 		btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
 		text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
 	rect(884,493,441,151,PANEL)
-	text("ESSAI   /   15 INCANTATIONS",902,523,15,FADE)
+	text("ESSAI   /   16 INCANTATIONS",902,523,15,FADE)
 	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,555,21,W,I)
 	draw_multiline_string(B,Vector2(902,587),mic.detail if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,16,3,GOLD)
 	btn("ENREGISTRER ET REVENIR",87,690,360,game.back,true)
@@ -634,7 +593,7 @@ func pause():
 	text("B",493,722,17,GOLD)
 	text("Changer de caméra",634,722,17,W,R)
 	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir V","Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
-	var desc=["Se déplacer","Courir","Saut · tenir vers ou le long du mur","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Forcer Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
+	var desc=["Se déplacer","Courir","Saut · tenir vers ou le long du mur","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Viser  ·  Alt pour Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
 	for j in keys.size():
 		text(keys[j],493,259+38*j,17,GOLD)
 		text(desc[j],634,259+38*j,17,W,R)
@@ -663,8 +622,8 @@ func ranking(data,live):
 	right("MORTS",1190,182,17,FADE)
 	for i in ids.size():
 		var id=ids[i]
-		var y=201+56*i
-		slash(168,y,1068,49,RED if i==0 else PANEL)
+		var y=201+(46 if ids.size()>8 else 56)*i
+		slash(168,y,1068,43 if ids.size()>8 else 49,RED if i==0 else PANEL)
 		text("%02d"%(i+1),195,y+34,23,W,I)
 		text(data[id].get("nick",game.nick(id)),281,y+34,22)
 		right(data[id].kills,992,y+34,23,W,I)
@@ -782,12 +741,12 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 	if flashing:
 		var wave=1.-float(game.word_end-now)/480.
 		draw_arc(center,radius+wave*14.,0.,TAU,52,Color(W,1.-wave),3.,true)
-	if game.cfg.voice==0 or OS.has_feature("web"):
+	if game.cfg.voice==0:
 		draw_circle(Vector2(x-30,y-27),12,INK,true,-1.,true)
 		mid("F" if slot==4 else str(slot+1),x-30,y-21,15,W,I,24)
 	var label=P.NAMES[id]
 	var lines=[label]
-	if ultimate:lines=["Sphère de","l’espace infini"] if id==13 else Array(label.split(" "))
+	if ultimate:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
 	for j in lines.size():
 		var origin=Vector2(x-68,y+64+j*17)
 		draw_string_outline(B,origin,lines[j],HORIZONTAL_ALIGNMENT_CENTER,136,16,6,Color("0b0917ea"))
@@ -816,7 +775,7 @@ func combat_feedback(now,players):
 		var y=390-27*age-43*i
 		slash(767,y-29,240,37,Color(SHADE,opacity*.85),9)
 		text("−"+hit[0],782,y,24,Color(GOLD,opacity),I,92)
-		text(("Sphère" if hit[1]==P.NAMES[13] else hit[1]).to_upper(),867,y-3,14,Color(W,opacity),B,136)
+		text(("Sphère" if hit[1]==P.NAMES[13] else ("Mille mains" if hit[1]==P.NAMES[15] else hit[1])).to_upper(),867,y-3,14,Color(W,opacity),B,136)
 	if now<game.result_end and game.result_line!="":
 		var w=clampf(B.get_string_size(game.result_line,0,-1,18).x+51.,176.,650.)
 		slash(715-w*.5,472,w,35,SHADE)

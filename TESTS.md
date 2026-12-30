@@ -1,3 +1,26 @@
+# Essais de la 0.3.8 · 30 décembre 2026
+
+## Réseau
+
+1. **Partie locale complète effectuée** avec deux fenêtres Godot 4.7.2, hôte et invité sur 127.0.0.1:7777. La scène de production est pilotée par script. Graine identique, sélection privée, brèche synchronisée, élimination par Paralysie, réapparition, six minutes de simulation, résultat 1 à 0 et retour au salon. Les positions et les 7 PV initiaux de la cible ont été imposés pour ce test. Les deux fenêtres entraient en conflit pour la capture de souris X11. Une répétition courte sur deux écrans virtuels distincts et avec arrêt de la piste de musique avant fermeture a terminé sans erreur. [Captures et traces](preuves/038/README.md).
+2. **Tunnel public bloqué** avant l’obtention d’un lien. Lors de deux essais, cloudflared a reçu un refus TCP sur api.trycloudflare.com:443. Voir [les deux erreurs](preuves/038/cloudflare.txt). Le test local de lecture du journal et du format des réponses DNS ne valide pas la propagation d’un vrai nom.
+3. **Deux accès Internet distincts non testés.** L’étape précédente reste ouverte.
+4. **Coupures en ligne non testées.** Restent à provoquer la perte de l’invité, celle de l’hôte et la coupure de la connexion pendant une manche réelle. Les contrôles isolés valident les liens mal formés, l’annulation et le délai d’admission de 20 secondes face à un serveur muet. Le bouton Coller et rejoindre a servi dans un test d’interface avec un faux destinataire, sans connexion publique.
+
+Les essais locaux de protocole passent pour les six rôles du test d’admission et pour les huit places avec refus du neuvième. Avec la graine 1969387572, une IA placée à un mètre devant la cible s’est retrouvée sur la ligne de tir imposée au test, qui a raté l’élimination prévue. Le test place désormais les IA sur les toits. Trois répétitions courtes ont abouti avec les deux IA regroupées dans chaque envoi. Voir [les journaux du test](preuves/038/ia.txt). Un autre vérifie un tir manqué de Gravité, l’attraction d’Effacement puis le poing qui termine le duel. Ce sont des clients locaux automatisés. Les tests de capacité ne mesurent pas la fluidité d’un match à huit.
+
+## Simulation, rendu et audio
+
+- 116 vérifications dans sim/test_sim.gd. Combat, bots et parcours de la supérette dans sim/test_arena.gd. 76 contrôles des murs, 14 de déplacement aérien, 17 de pouvoirs aériens et 42 de brèches. Aucune erreur dans les contrôles de la ville, des 20 enseignes et du placement des voitures après correction.
+- 41 mouvements, 1 770 poses parcourues et 28 états observés dans tests/motion.gd. Vérification des directions gauche/droite, du rebond, du double saut, des angles et des poses de Retour. Tests de charge et d’incantation réussis. Les deux séquences vidéo proviennent du rendu Godot sur un écran virtuel avec Mesa llvmpipe. Aucun débit d’images sur GPU de joueur ne peut être extrapolé. En entraînement, la frappe des paumes a fait passer le mannequin de 100 à 54 PV.
+- Reconnaissance hors ligne avec le décodeur français existant. 32 commandes reconnues sur 32 avec les voix de synthèse Tom et SIWIS. Aucun déclenchement sur 72 phrases témoins synthétiques. 11 commandes humaines enregistrées sur six anciens noms, toutes reconnues, et un mot témoin écarté. La nouvelle formule n’a pas été testée avec un locuteur humain.
+- Sur entrée virtuelle PulseAudio, le jeu a lancé Paume des mille mains une fois pour une prise de synthèse. Le mixeur a reconnu 16 commandes sur 16 et 6 à −24 dB sur 6. Médiane de 465 ms et maximum de 981 ms entre la fin de parole et l’événement. Mode manuel mesuré à 142 ms après relâchement. Lors de premiers essais en charge, « Pomme des mille vingt » a été rejeté et Ricochet a été tardif. Ces mesures ne garantissent pas la précision ni la latence avec un micro physique Windows ou plusieurs joueurs qui parlent.
+- Export Windows avec le moteur 4.7.2. L’empreinte de l’exécutable est identique à la 0.3.7. Chargement de main.tscn sous Wine sans affichage. Un essai séparé du surveillant sous Wine a utilisé deux processus de test pour vérifier l’arrêt de l’enfant après la mort du parent. Pas de test de jeu sur Windows natif ni de crash réel avec tunnel actif.
+
+Les procédures se trouvent dans [net/RESEAU.md](net/RESEAU.md), [voice/README.md](voice/README.md) et [sim/README.md](sim/README.md). Les sections qui suivent décrivent uniquement les versions antérieures.
+
+---
+
 # Essais de la 0.3.7
 
 - Deux duels locaux avec Chromium et Godot natif. Ouverture directe du lien, salon à deux, équipement, lancement, capture de souris, déplacement et activation d’Effacement observée côté serveur. Un essai en HTTP et un autre en HTTPS/WSS avec certificat de test local. Reproduction après construction avec python3 tests/cloudflare.py ../builds/v037/windows/portal-linux, Playwright, Chromium et OpenSSL.
