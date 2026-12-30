@@ -15,8 +15,11 @@ func snap(label):
 	if !film:RenderingServer.force_draw()
 	else:await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(out.path_join(label+".jpg"),.96)
+# Le décompte dure trois secondes à toutes les fréquences de rendu.
+# Les jalons du tournage sont exprimés en pas à 60 Hz.
 func frames(n):
-	for i in n:await process_frame
+	for i in n:await physics_frame
+	await process_frame
 func run():
 	if !film:RenderingServer.render_loop_enabled=false
 	game=load("res://main.tscn").instantiate()
@@ -61,6 +64,10 @@ func run():
 	game.net.phase="idle"
 	game.net.roster={}
 	game.queue_free()
+	# Les lecteurs audio libèrent leurs ressources sur l’horloge du mixeur.
+	for i in 12:
+		await process_frame
+		OS.delay_msec(15)
 	await frames(4)
 	print("Entrées, poses, salon à 4 · ",failures," échecs")
 	quit(failures)
