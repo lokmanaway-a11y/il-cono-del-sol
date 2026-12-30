@@ -1,3 +1,13 @@
+# Il Cono del Sol · 0.3.12 · préversion
+
+- Rendu et cri de Barrage validés par le porteur du projet pour la publication de la préversion. L’extrait vocal de l’animé a été fourni pour le jeu. Aucune licence tierce indépendante fournie pour le cri. Même vigilance pour les autres extraits sans licence documentée et les modèles non commerciaux.
+- Le sort 17 se prononce « Barrage ». Le lancer du kunai possède une commande distincte. Les deux postes doivent être en protocole 8. Le double et ses poings sont à 140 %. Les coups bloquent les actions jusqu’à perte de visée, interruption ou projection. Les tests incluent les cinq tenues et trois duels.
+- Grille du terrain à 1,40 m, passage élargi, cadres de fenêtre encastrés. Regénérer la scène statique après toute retouche de géométrie. Les commandes de reconstruction sont dans le [rapport de mesures](preuves/0312/README.md).
+- tinyASR est livré avec le modèle fr-de et le détecteur Silero. Contrôler Barrage et Ricochet sur de vrais micros après deux rejets avec la voix synthétique Tom. Pas d’apprentissage manuel.
+- Vérifier le temps d’image sur Windows avec un GPU, puis à huit en ligne. L’objectif des 33 ms reste ouvert. Recontrôler les avertissements de fermeture sur une longue session. [Bilan des essais](TESTS.md).
+
+---
+
 # Il Cono del Sol · 0.3.11
 
 - Quatre GLB fournis dans le dernier Personnages-56-os.zip, mêmes identifiants, cinquième tenue Polly conservée. Le squelette complet est piloté localement à partir des 12 cibles existantes. Conserver les crédits de Polly, Rei et Mika dans les ZIP. Voir [la licence](art/raiden/LICENCE.txt).

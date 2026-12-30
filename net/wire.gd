@@ -1,6 +1,7 @@
 extends RefCounted
 
-const VERSION := 7
+const Spells := preload("res://sim/spells.gd")
+const VERSION := 8
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -14,7 +15,8 @@ const CONTROL_LIMIT := 3072
 const PLAYER_SIZE := 54
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
-const PRIVATE_SIZE := 41
+const COOLDOWN_COUNT := Spells.THROW_KUNAI
+const PRIVATE_SIZE := 7 + 2 * COOLDOWN_COUNT
 const SNAPSHOT_HEADER := 28
 const FX_HEADER := 43
 const FX_MESSAGE_LIMIT := 240
@@ -89,7 +91,7 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) \
 			or not _valid_tick(cast, serial) or not _valid_tick(punch, serial):
 		return {}
-	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 17)):
+	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > Spells.THROW_KUNAI)):
 		return {}
 	return {
 		"position": position, "velocity": velocity,
@@ -143,7 +145,8 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 		buffer.put_u8(posture)
 		var normal: Vector3 = player.get("wall_normal",Vector3.ZERO)
 		if player.get("wall_mode",0)==0:
-			buffer.put_u8(int(player.get("high_ledge",false)))
+			var ground_data := int(player.get("high_ledge",false)) | (int(player.get("barrage_locked",false)) << 1)
+			buffer.put_u8(ground_data)
 		else:
 			buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
 		buffer.put_u8(clampi(int(round(player.get("charge", 0.0) * 255.0)), 0, 255))
@@ -164,7 +167,7 @@ static func personal(state: Dictionary, ack := 0) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u32(ack)
 	var cooldowns: Array = state.get("cd", [])
-	for index in range(17):
+	for index in COOLDOWN_COUNT:
 		_put_timer(buffer, cooldowns[index] if index < cooldowns.size() else 0.0)
 	buffer.put_u8(clampi(state.get("kunai",0),0,3) | (int(state.get("marked",false)) << 2))
 	buffer.put_u16(clampi(int(round(state.get("ult", 0.0) * 100.0)), 0, 10000))
@@ -216,7 +219,8 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		player.dashing = bool(posture & 8)
 		player.wall_mode = (posture >> 4) & 3
 		var wall_data := buffer.get_u8()
-		player.high_ledge = not player.wall_mode and wall_data==1
+		player.high_ledge = not player.wall_mode and bool(wall_data & 1)
+		player.barrage_locked = not player.wall_mode and bool(wall_data & 2)
 		var wall_yaw := wall_data * TAU / 256.
 		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
@@ -233,7 +237,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		clones.append({"id": buffer.get_u32(), "pos": _get_vector(buffer), "yaw": _get_angle(buffer)})
 	var ack := buffer.get_u32()
 	var cooldowns := []
-	for _index in range(17):
+	for _index in COOLDOWN_COUNT:
 		cooldowns.append(_get_timer(buffer))
 	var marks := buffer.get_u8()
 	if marks > 7:
@@ -246,7 +250,8 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
 	var kind := FX_KINDS.find(event.get("kind", ""))
-	if kind == -1:
+	var spell: int = event.get("spell", -1)
+	if kind == -1 or spell < -1 or spell > Spells.BARRAGE:
 		return PackedByteArray()
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(EFFECT)
@@ -254,7 +259,7 @@ static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
 	buffer.put_u8(kind)
 	buffer.put_32(event.get("id", 0))
 	buffer.put_32(event.get("target", 0))
-	buffer.put_8(event.get("spell", -1))
+	buffer.put_8(spell)
 	_put_vector(buffer, event.get("a", Vector3.ZERO))
 	_put_vector(buffer, event.get("b", Vector3.ZERO))
 	buffer.put_float(event.get("value", 0.0))
@@ -281,7 +286,7 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
 
-	if event.spell < -1 or event.spell > 16 or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+	if event.spell < -1 or event.spell > Spells.BARRAGE or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
 		return {}
 	return event
 

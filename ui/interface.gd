@@ -1,4 +1,5 @@
 extends Control
+const Meter=preload("res://ui/chargement.gd")
 const Invite = preload("res://net/invite.gd")
 var cloud=true
 const B=preload("res://art/OpenSans-Bold.ttf")
@@ -79,7 +80,7 @@ func show_page(dest):
 		field("nick",game.cfg.nick,214,24)
 		if dest=="join":field("address",game.address,324,256)
 	if dest in ["loadout","gallery"]:
-		index=0 if dest=="gallery" else [0,3,4,10,16,1,6,7,8,2,5,9,11].find(game.kit[0])+1
+		index=0 if dest=="gallery" else [0,3,4,10,16,1,6,7,8,2,5,9,11,17].find(game.kit[0])+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
@@ -264,6 +265,10 @@ func _draw():
 				"settings":settings()
 				"pause":pause()
 				"results":ranking(game.scores,false)
+	if not game.preparation.pending.is_empty() and !game.playing:
+		Meter.draw(self,"PRÉPARATION DE KASUMI",Vector2(957,788),405,game.preparation.fraction())
+	elif page in ["settings","lobby","loadout"] and game.cfg.voice>0 and game.voice.status.begins_with("Chargement"):
+		Meter.draw(self,"VOIX FRANÇAISE",Vector2(957,788),405)
 	if Time.get_ticks_msec()<game.toast_end and game.toast!="":
 		var w=minf(B.get_string_size(game.toast,0,-1,18).x+58,1370.)
 		var y=137 if page=="game" else 749
@@ -417,7 +422,7 @@ func connection():
 	var create=game.screen=="create"
 	if game.screen=="waiting":
 		header("CONNEXION…")
-		text("Recherche du salon…",102,205,23)
+		Meter.draw(self,"RECHERCHE DU SALON",Vector2(103,201),466)
 		text(game.address,102,246,18,FADE,R,1130)
 		btn("ANNULER",102,285,220,game.leave)
 		return
@@ -453,6 +458,7 @@ func lobby():
 			draw_multiline_string(R,Vector2(375,712),tunnel.link,HORIZONTAL_ALIGNMENT_LEFT,477,16,2,W)
 		else:
 			draw_multiline_string(B,Vector2(88,705),tunnel.status,HORIZONTAL_ALIGNMENT_LEFT,460,17,3,GOLD)
+			if !tunnel.failed:Meter.draw(self,"OUVERTURE DU TUNNEL",Vector2(104,655),432)
 			if tunnel.failed:btn("RÉESSAYER",575,685,192,tunnel.start.bind(game.PORT))
 	elif net.hosting:
 		var ips=Array(IP.get_local_addresses()).filter(func(ip):return !ip.contains(":") and !ip.begins_with("127.") and !Invite.parse(ip).is_empty())
@@ -508,17 +514,18 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les dix-sept incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les dix-huit incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,12,13,14,15]
+	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,17,12,13,14,15]
 	for n in order.size():
 		var i=order[n]
 		var ult=i>=12 and i<=15
-		var w=159 if n<5 else 201
+		var dense=n<5 or (n>=9 and not ult)
+		var w=159 if dense else 201
 		var h=83 if ult else 97
-		var x=84+n*169 if n<5 else 84+((n-5)%4)*212
-		var y=575 if ult else 196+(0 if n<5 else 1+floori((n-5)/4.))*119
+		var x=84+(n if n<5 else n-9)*169 if dense else 84+(n-(14 if ult else 5))*212
+		var y=575 if ult else 196+(0 if n<5 else (1 if n<9 else 2))*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
 		var slot=game.kit.find(i)
@@ -536,15 +543,15 @@ func loadout():
 			text(P.DAMAGE[i],x+51,y+66,13,c,B)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,16 if n<5 else 18,W,I,w)
-			mid(P.DAMAGE[i],x+w*.5,y+91,12 if n<5 else 13,c,B,w)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,16 if dense else 18,W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+91,12 if dense else 13,c,B,w)
 		if over:game.selection=i
 	for n in 3:text(["DÉPLACEMENT ET LEURRE","ENTRAVE","DÉGÂTS ET RENVOI"][n],85,191+n*119,14,GOLD,B)
 	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
 	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15] else 30,col,I)
-	var distance=("   /   %d m"%S.RANGE[id]) if S.RANGE[id]>0 else ""
+	var distance=("   /   %s m"%str(S.RANGE[id]).trim_suffix(".0").replace(".",",")) if S.RANGE[id]>0 else ""
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
 	text(P.MODE[id]+speed,970,239,17,col)
@@ -622,7 +629,7 @@ func settings():
 		btn("CALIBRER LE BRUIT AMBIANT",886,397,420,mic.calibrate)
 		text("Garde le silence pendant le calibrage.",888,475,16,FADE,R)
 	rect(884,493,441,151,PANEL)
-	text("ESSAI   /   16 INCANTATIONS",902,523,15,FADE)
+	text("ESSAI   /   %d INCANTATIONS"%P.NAMES.size(),902,523,15,FADE)
 	text("Dis « Effacement »" if c.voice!=1 else "Maintiens V et dis « Effacement »",902,555,21,W,I)
 	draw_multiline_string(B,Vector2(902,587),mic.detail if game.word else "En attente d’une incantation…",HORIZONTAL_ALIGNMENT_LEFT,410,16,3,GOLD)
 	btn("ENREGISTRER ET REVENIR",87,690,360,game.back,true)
@@ -691,7 +698,7 @@ func ranking(data,live):
 func hud():
 	if !game.state.has("players") or !game.state.players.has(game.mine):
 		draw_rect(SCREEN,INK)
-		mid("KASUMI   /   SYNCHRONISATION",720,410,26,W,I,720)
+		Meter.draw(self,"KASUMI    /    SYNCHRONISATION",Vector2(461,440),520)
 		return
 	var players=game.state.players
 	var player=players[game.mine]
@@ -728,6 +735,7 @@ func hud():
 	var effects=[]
 	for key in ["stun","inv","anchor","silence","reflect","shield"]:
 		if player[key]>.01:effects.append({"stun":"ÉTOURDI","inv":"INVERSION","anchor":"ANCRAGE","silence":"SILENCE","reflect":"RICOCHET","shield":"RÉSISTANCE"}[key])
+	if player.get("barrage_locked",false):effects.append("PRIS DANS LE BARRAGE")
 	if player.get("pin",0.)>0:effects.append("PLAQUÉ AU SOL")
 	if player.get("rewind",0.)>0:effects.append("RETOUR")
 	if !effects.is_empty():

@@ -8,6 +8,7 @@ var seen=[]
 var packets=0
 var with_bots=OS.has_environment("ICS_BOTS")
 var blades=OS.has_environment("ICS_HIRAISHIN")
+var barrage=OS.has_environment("ICS_BARRAGE")
 var full=OS.has_environment("ICS_FULL_MATCH")
 var folder=OS.get_environment("ICS_CAPTURES")
 func shot(stage):
@@ -59,6 +60,7 @@ func go():
 	game.kit=[4,6,7,9,13] if host else [1,2,3,5,14]
 	if brawl and !host:game.kit=[0,5,2,7,14]
 	if blades and !host:game.kit=[1,2,3,16,14]
+	if barrage and !host:game.kit=[17,2,3,5,14]
 	game.ui.validate()
 	game.net.effect.connect(func(e):seen.append(e.kind))
 	if host:
@@ -92,6 +94,9 @@ func go():
 		game.sim.players[1].position=Vector3(0,.1,0)
 		game.sim.players[1].hp=20. if brawl else 7.
 		attacker.position=Vector3(0,.1,9)
+		if barrage:
+			game.sim.players[1].hp=50.
+			attacker.position.z=3.12
 		game.sim.players[1].force_update_transform()
 		attacker.force_update_transform()
 	else:
@@ -142,7 +147,7 @@ func go():
 			click.pressed=false
 			game._input(click)
 		elif audio:
-			await wait_for(func():return game.voice._worker_port!=0,"Kroko")
+			await wait_for(func():return game.voice._worker_port!=0,"tinyASR")
 			var mic=game.voice._microphone
 			mic.stop()
 			mic.stream=AudioStreamWAV.load_from_file(OS.get_environment("DICTUM_VOICE_TEST_WAVS").path_join("france/1.wav"))
@@ -154,18 +159,31 @@ func go():
 			key.physical_keycode=KEY_1
 			key.keycode=KEY_1
 			Input.parse_input_event(key)
+	if barrage:
+		await wait_for(func():return game.state.players[1].barrage_locked,"prise du Barrage")
+		check(game.arena.barrages.size()==1,"une seule invocation")
+		if game.arena.barrages.size()==1:
+			var echo=game.arena.barrages.values()[0]
+			print("BARRAGE prise ",echo.age," s, cri ",echo.cri.playing,", échelle ",echo.actor.scale)
+			await wait_for(func():return seen.count("impact")>=5,"milieu de la rafale")
+			print("BARRAGE en cours ",echo.age," s, cri ",echo.cri.playing,", échelle ",echo.actor.scale)
+			check(echo.cri.playing and echo.actor.scale.is_equal_approx(Vector3.ONE*1.4),"cri et double agrandi sur les deux postes")
 	await wait_for(func():return "kill" in seen,"élimination")
+	if barrage:
+		await wait_for(func():return seen.count("impact")==13,"treizième impact")
 	if blades:
 		check("shot" in seen and "impact" in seen and "cast" in seen, "lancer, ancrage et échange transmis")
 		if host:check(game.personal.kunai==0 and not game.personal.marked, "inventaire de l’hôte isolé")
+	# La notification de KO peut précéder le paquet de positions transmis à 20 Hz.
 	await wait_for(func():return game.state.players[1].respawn>0,"mort")
+	if barrage:check(not game.state.players[1].barrage_locked,"libération au KO")
 	if audio:
 		if host:
 			print("Trames de voix reçues ",packets)
 			check(packets>=4 and game.voice._peers.size()==1,"réception du chat spatial")
 		else:check(game.word=="Paralysie","incantation reconnue")
 	if !host:
-		check(game.personal.cd[0 if brawl else 1]>0.,"recharge")
+		check(game.personal.cd[17 if barrage else (0 if brawl else 1)]>0.,"recharge")
 		if brawl:check(game.damage_numbers[0][1]=="Coup de poing","affichage de la cause")
 		check(game.state.players[game.mine].kills==1,"élimination créditée")
 	print("KILL ",game.state.players[1].deaths," t=",game.remaining)

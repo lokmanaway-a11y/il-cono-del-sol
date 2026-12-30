@@ -9,6 +9,7 @@ var sim: Node3D
 var zones: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var kunai_anchors: Dictionary = {}
+var barrages: Dictionary = {}
 var previous_bodies: Dictionary = {}
 var previous_clones: Dictionary = {}
 
@@ -16,11 +17,13 @@ func clear() -> void:
 	zones.clear()
 	projectiles.clear()
 	kunai_anchors.clear()
+	barrages.clear()
 	previous_bodies.clear()
 	previous_clones.clear()
 
 func remove_owner(id: int) -> void:
 	drop_kunai(id)
+	cancel_barrage(id)
 	for index in range(zones.size() - 1, -1, -1):
 		if zones[index].source == id:
 			zones.remove_at(index)
@@ -35,6 +38,9 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	if spell < 0 or spell >= Spells.CD.size() or not sim.alive(player):
 		return
 	if not player.kit.has(spell) and not (sim.training and player.id == 1):
+		return
+	if player.barrage_locked:
+		_deny(player, spell, "Pris dans le barrage")
 		return
 	if player.stun > 0.0:
 		_deny(player, spell, "Paralysé")
@@ -54,10 +60,10 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		else:
 			_teleport_kunai(player)
 		return
-	if player.cd[spell] > 0.0:
+	if player.cd[spell] > 0.0 or (spell == Spells.BARRAGE and barrages.has(player.id)):
 		_deny(player, spell, "Pouvoir en recharge")
 		return
-	if spell >= 12:
+	if spell >= 12 and spell <= Spells.PALM:
 		_cast_ultimate(player, spell)
 		return
 	player.spawn_guard = 0.0
@@ -65,6 +71,12 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	var cooldown: float = Spells.CD[spell]
 	if player.pact == 3 and player.is_on_floor() and player.velocity.length() < 0.8:
 		cooldown *= 0.78
+	if spell == Spells.BARRAGE:
+		player.cd[spell] = cooldown
+		barrages[player.id] = {"start": sim.clock, "next": 1, "origin": origin, "target": 0}
+		var end := origin + player.aim() * float(Spells.RANGE[spell])
+		sim.emit_effect("cast", player.id, 0, spell, origin, end)
+		return
 	if Spells.SPEED[spell] > 0.0:
 		player.cd[spell] = cooldown
 		_launch(player, spell)
@@ -94,6 +106,8 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 	_emit_result("cast", player, spell, origin, result)
 
 func punch(player: Fighter, strength: float) -> void:
+	if player.barrage_locked:
+		return
 	player.spawn_guard = 0.0
 	var range_m := lerpf(Spells.PUNCH_MIN_RANGE, Spells.PUNCH_MAX_RANGE, strength)
 	var origin := player.eye()
@@ -263,6 +277,7 @@ func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, re
 		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
 
 func tick(dt: float) -> void:
+	_tick_barrages()
 	for index in range(zones.size() - 1, -1, -1):
 		var zone := zones[index]
 		zone.age += dt
@@ -278,6 +293,80 @@ func tick(dt: float) -> void:
 				done = _palm_tick(zone)
 		if done:
 			zones.remove_at(index)
+
+func cancel_barrage(id: int) -> void:
+	var barrage: Dictionary = barrages.get(id, {})
+	if barrage.is_empty():
+		return
+	var source: Fighter = sim.players.get(id)
+	var origin: Vector3 = source.eye() if is_instance_valid(source) else barrage.origin
+	barrages.erase(id)
+	_set_barrage_target(barrage, 0)
+	sim.emit_effect("miss", id, 0, Spells.BARRAGE, origin, origin, 0.0, "Barrage interrompu")
+
+func _tick_barrages() -> void:
+	for id: int in barrages.keys():
+		if not barrages.has(id):
+			continue
+		var source: Fighter = sim.players.get(id)
+		if not sim.alive(source) or source.barrage_locked or source.stun > 0.0 or source.silence > 0.0 \
+			or source.gravity_pending or source.pin > 0.0 or source.rewind > 0.0 \
+			or source.position.y < sim.FALL_LIMIT:
+			cancel_barrage(id)
+			continue
+		var barrage: Dictionary = barrages[id]
+		barrage.origin = source.eye()
+		if barrage.target != 0:
+			var held: Fighter = sim.players.get(barrage.target)
+			var selected := _barrage_trace(source)
+			if not sim.alive(held) or selected.get("body") != held:
+				_set_barrage_target(barrage, 0)
+		var elapsed: float = sim.clock - barrage.start
+		while barrages.has(id):
+			var number: int = barrage.next
+			var last := number > Spells.BARRAGE_DIRECTS
+			var time := Spells.BARRAGE_LAST if last else Spells.BARRAGE_DELAY + (number - 1) * Spells.BARRAGE_INTERVAL
+			if elapsed + 0.000001 < time:
+				break
+			barrage.next = number + 1
+			if last:
+				barrages.erase(id)
+			_barrage_strike(source, barrage, number, last)
+
+func _set_barrage_target(barrage: Dictionary, target: int) -> void:
+	var previous: int = barrage.target
+	if previous == target:
+		return
+	barrage.target = target
+	var released: Fighter = sim.players.get(previous)
+	if is_instance_valid(released):
+		released.barrage_locked = barrages.values().any(func(active): return active.target == previous)
+
+func _barrage_trace(source: Fighter) -> Dictionary:
+	var origin := source.eye()
+	return _trace(source, origin, origin + source.aim() * float(Spells.RANGE[Spells.BARRAGE]))
+
+func _barrage_strike(source: Fighter, barrage: Dictionary, number: int, last: bool) -> void:
+	const SPELL := Spells.BARRAGE
+	var origin := source.eye()
+	var selected := _barrage_trace(source)
+	var target := selected.get("body") as Fighter
+	if last or selected.get("body") != sim.players.get(barrage.target):
+		_set_barrage_target(barrage, 0)
+	if _dispel_clone(selected, source, SPELL) or target == null \
+		or not sim.damage(target, 12.0 if last else 3.0, source.id, SPELL, "Barrage"):
+		_set_barrage_target(barrage, 0)
+		return
+	sim.emit_effect("impact", source.id, target.id, SPELL, origin, selected.at, float(number))
+	if not sim.alive(target):
+		_set_barrage_target(barrage, 0)
+	elif last:
+		var horizontal := source.aim().slide(target.up_direction).normalized()
+		sim.push(target, (horizontal + target.up_direction * 0.30).normalized() * 15.0, source.id, SPELL)
+	else:
+		_set_barrage_target(barrage, target.id)
+		target.hold_barrage()
+		cancel_barrage(target.id)
 
 func _deny(player: Fighter, spell: int, message: String) -> void:
 	sim.emit_effect("deny", player.id, player.id, spell, player.eye(), player.eye(), 0.0, message)

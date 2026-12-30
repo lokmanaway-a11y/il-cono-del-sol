@@ -1,9 +1,9 @@
 config_version=5
 [application]
 config/name="Il Cono del Sol"
-config/version="0.3.11-preview.1"
+config/version="0.3.12-preview.1"
 config/icon="res://art/eclipse.svg"
-run/main_scene="res://main.tscn"
+run/main_scene="res://ui/amorce.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 [display]
 window/size/viewport_width=1440

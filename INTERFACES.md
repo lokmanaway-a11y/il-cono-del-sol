@@ -12,11 +12,11 @@ L’hôte et le mode solo instancient `sim/sim.gd`. La méthode `start` prend le
 
 Les identifiants jouables des apparences sont 0, 1, 2, 3 et 5. L’indice 4 reste réservé au mannequin. Polly utilise le même contrôleur, douze pivots et six groupes de phalanges. Sa ressource dérivée est décrite dans [Polly.txt](art/Polly.txt).
 
-La commande 17 est une action physique de lancer, accessible avec Hiraishin en case classique. Seul l’indice 16 représente ce sort dans le catalogue et les effets. X lance, l’incantation ou la touche de la case en mode clavier commande le déplacement. Une activation et un lancer arrivant dans le même lot réseau sont répartis sur deux pas consécutifs.
+La commande 18 est une action physique de lancer, accessible avec Hiraishin en case classique. Seul l’indice 16 représente ce sort dans le catalogue et les effets. X lance, l’incantation ou la touche de la case en mode clavier commande le déplacement. Une activation et un lancer arrivant dans le même lot réseau sont répartis sur deux pas consécutifs.
 
 ## Réplication et rendu
 
-`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v7 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges, le stock de kunais, la présence de la marque et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
+`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v8 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges, le stock de kunais, la présence de la marque et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
 
 `sim.fx` émet les événements de combat ordonnés. `kind` identifie la nature, `id` l’auteur, `target` la victime, `spell` la technique, `a` et `b` les points du monde, `value` la valeur selon le type et `msg` la cause ou le motif. Les refus `deny` sont privés. `cast` déclenche les effets instantanés ou de zone. `shot` démarre un projectile à une vitesse en m/s, `impact` et `miss` terminent son rendu. Le serveur teste les déplacements relatifs des corps et du projectile à chaque pas. `punch` anime les poings. Seul `hit` avec une valeur positive alimente les dégâts affichés. `kill` déclenche la chute du personnage et la notification.
 
@@ -30,11 +30,11 @@ Le fichier `art/parkour.res` contient 41 animations partagées. L’importateur 
 
 ## Voix
 
-`voice/voice.gd` configure le périphérique, la sensibilité et les modes. `recognized(id, mot)` alimente la visée uniquement dans l’état `game`. `feedback(message)` explique les rejets. L’écran des réglages accepte les quinze noms et coupe l’émission. `meter_peak`, `mic_detail` et `status` permettent de distinguer acquisition, seuil, chargement de Kroko FR et reconnaissance.
+`voice/voice.gd` configure le périphérique, la sensibilité et les modes. `recognized(id, mot)` alimente la visée uniquement dans l’état `game`. `feedback(message)` explique les rejets. L’écran des réglages accepte les dix-huit noms et coupe l’émission. `meter_peak`, `mic_detail` et `status` permettent de distinguer acquisition, seuil, chargement de tinyASR et reconnaissance.
 
-Le flux du micro est capturé sur un bus local muet. La reconnaissance utilise le moteur natif Kroko FR via la boucle locale. Le chat compresse et relaie des paquets distincts. `set_transmit` contrôle uniquement l’émission du chat, `hold` l’incantation manuelle. `locate` met à jour les positions d’écoute 3D. Voir [la voix](voice/README.md) et [l’auxiliaire natif](native/README.md).
+Le flux du micro est capturé sur un bus local muet. La reconnaissance utilise le moteur natif tinyASR via la boucle locale. Le chat compresse et relaie des paquets distincts. `set_transmit` contrôle uniquement l’émission du chat, `hold` l’incantation manuelle. `locate` met à jour les positions d’écoute 3D. Voir [la voix](voice/README.md) et [l’auxiliaire natif](native/README.md).
 
-Les pages de réglages et le solo permettent les dix-sept incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
+Les pages de réglages et le solo permettent les dix-huit incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
 
 ## Décor
 

@@ -1,0 +1,16 @@
+[package]
+name = "sol-tinyasr"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+tinyasr = { path = "../tinyasr-engine" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"

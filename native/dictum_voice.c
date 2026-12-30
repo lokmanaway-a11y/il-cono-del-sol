@@ -7,98 +7,35 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "c-api.h"
+/* The Rust adapter links tinyASR statically. */
+void *sol_tiny_load(void);
+void sol_tiny_free(void *models);
+char *sol_tiny_recognize(const void *models, const float *pcm, size_t count);
+void sol_tiny_free_text(char *text);
 
 #ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
 #include <wchar.h>
 typedef SOCKET Socket;
-typedef HMODULE Library;
 #define INVALID_CHANNEL INVALID_SOCKET
 #define CLOSE_CHANNEL closesocket
-#define LOAD_SYMBOL GetProcAddress
 #else
 #include <arpa/inet.h>
-#include <dlfcn.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 typedef int Socket;
-typedef void *Library;
 #define INVALID_CHANNEL (-1)
 #define CLOSE_CHANNEL close
-#define LOAD_SYMBOL dlsym
 #endif
 
 #define RATE 16000
 #define MAX_SAMPLES (RATE * 4)
-#define TAIL_SAMPLES (RATE * 16 / 10)
 #define MAX_DATAGRAM_AUDIO 1280
 #define RECEIVE_BUFFER (512 * 1024)
 #define IDLE_MS 30000
-
-#define SHERPA_API(X) \
-    X(SherpaOnnxGetVersionStr) \
-    X(SherpaOnnxCreateOnlineRecognizer) \
-    X(SherpaOnnxDestroyOnlineRecognizer) \
-    X(SherpaOnnxCreateOnlineStream) \
-    X(SherpaOnnxDestroyOnlineStream) \
-    X(SherpaOnnxOnlineStreamAcceptWaveform) \
-    X(SherpaOnnxOnlineStreamInputFinished) \
-    X(SherpaOnnxIsOnlineStreamReady) \
-    X(SherpaOnnxDecodeOnlineStream) \
-    X(SherpaOnnxGetOnlineStreamResult) \
-    X(SherpaOnnxDestroyOnlineRecognizerResult)
-
-#define DECLARE_API(name) static __typeof__(&name) fn_##name;
-SHERPA_API(DECLARE_API)
-#undef DECLARE_API
-
-static Library open_library(void) {
-#ifdef _WIN32
-    wchar_t path[32768];
-    DWORD size = GetModuleFileNameW(NULL, path, sizeof(path) / sizeof(*path));
-    if (!size || size >= sizeof(path) / sizeof(*path)) return NULL;
-    wchar_t *slash = wcsrchr(path, L'\\');
-    const wchar_t name[] = L"sherpa-onnx-c-api.dll";
-    if (!slash || (size_t)(slash - path) + 1 + sizeof(name) / sizeof(*name) > sizeof(path) / sizeof(*path)) return NULL;
-    memcpy(slash + 1, name, sizeof(name));
-    return LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-#else
-    char path[4096];
-    ssize_t size = readlink("/proc/self/exe", path, sizeof(path) - 1);
-    if (size <= 0 || size >= (ssize_t)sizeof(path) - 1) return NULL;
-    path[size] = '\0';
-    const char name[] = "libsherpa-onnx-c-api.so";
-    char *slash = strrchr(path, '/');
-    if (!slash || (size_t)(slash - path) + 1 + sizeof(name) > sizeof(path)) return NULL;
-    memcpy(slash + 1, name, sizeof(name));
-    return dlopen(path, RTLD_NOW | RTLD_LOCAL);
-#endif
-}
-
-static void close_library(Library library) {
-#ifdef _WIN32
-    FreeLibrary(library);
-#else
-    dlclose(library);
-#endif
-}
-
-static int bind_api(Library library) {
-#define LOAD_API(name) \
-    do { \
-        union { __typeof__(&name) function; __typeof__(LOAD_SYMBOL(library, #name)) address; } symbol; \
-        symbol.address = LOAD_SYMBOL(library, #name); \
-        fn_##name = symbol.function; \
-        if (!fn_##name) return 0; \
-    } while (0);
-    SHERPA_API(LOAD_API)
-#undef LOAD_API
-    return strcmp(fn_SherpaOnnxGetVersionStr(), "2.0.4") == 0;
-}
 
 static uint64_t monotonic_ms(void) {
 #ifdef _WIN32
@@ -180,35 +117,7 @@ static void reply_transcript(Socket channel, uint32_t serial, const char *text) 
     free(message);
 }
 
-static const SherpaOnnxOnlineRecognizer *load_recognizer(void) {
-    const char *const files[] = {"encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt"};
-    for (size_t i = 0; i < sizeof(files) / sizeof(*files); ++i) {
-        FILE *file = fopen(files[i], "rb");
-        if (!file) return NULL;
-        fclose(file);
-    }
-
-    SherpaOnnxOnlineRecognizerConfig config = {0};
-    config.feat_config.sample_rate = RATE;
-    config.feat_config.feature_dim = 80;
-    config.model_config.transducer.encoder = files[0];
-    config.model_config.transducer.decoder = files[1];
-    config.model_config.transducer.joiner = files[2];
-    config.model_config.tokens = files[3];
-    config.model_config.provider = "cpu";
-    config.model_config.num_threads = 1;
-    config.decoding_method = "greedy_search";
-    return fn_SherpaOnnxCreateOnlineRecognizer(&config);
-}
-
-static void transcribe(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer,
-                       uint32_t serial, float *samples, int count) {
-    const SherpaOnnxOnlineStream *stream = fn_SherpaOnnxCreateOnlineStream(recognizer);
-    if (!stream) {
-        reply_transcript(channel, serial, "");
-        return;
-    }
-
+static void transcribe(Socket channel, const void *models, uint32_t serial, float *samples, int count) {
     float peak = 0.0f;
     for (int i = 0; i < count; ++i) {
         float magnitude = samples[i] < 0.0f ? -samples[i] : samples[i];
@@ -220,22 +129,14 @@ static void transcribe(Socket channel, const SherpaOnnxOnlineRecognizer *recogni
         for (int i = 0; i < count; ++i) samples[i] *= gain;
     }
 
-    /* The streaming encoder needs trailing frames to decode the last words. */
-    memset(samples + count, 0, TAIL_SAMPLES * sizeof(*samples));
-    fn_SherpaOnnxOnlineStreamAcceptWaveform(stream, RATE, samples, count + TAIL_SAMPLES);
-    fn_SherpaOnnxOnlineStreamInputFinished(stream);
-    while (fn_SherpaOnnxIsOnlineStreamReady(recognizer, stream)) {
-        fn_SherpaOnnxDecodeOnlineStream(recognizer, stream);
-    }
-    const SherpaOnnxOnlineRecognizerResult *result = fn_SherpaOnnxGetOnlineStreamResult(recognizer, stream);
-    reply_transcript(channel, serial, result && result->text ? result->text : "");
-    if (result) fn_SherpaOnnxDestroyOnlineRecognizerResult(result);
-    fn_SherpaOnnxDestroyOnlineStream(stream);
+    char *text = sol_tiny_recognize(models, samples, (size_t)count);
+    reply_transcript(channel, serial, text ? text : "");
+    sol_tiny_free_text(text);
 }
 
-static void serve(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer) {
+static void serve(Socket channel, const void *models) {
     unsigned char request[2048];
-    float samples[MAX_SAMPLES + TAIL_SAMPLES];
+    float samples[MAX_SAMPLES];
     int64_t utterance = -1;
     int count = 0;
     uint64_t last_packet = monotonic_ms();
@@ -277,7 +178,7 @@ static void serve(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer) 
                 samples[count++] = sample / 32768.0f;
             }
         } else if (request[0] == 'E' && !audio && serial == utterance) {
-            if (count <= MAX_SAMPLES) transcribe(channel, recognizer, serial, samples, count);
+            if (count <= MAX_SAMPLES) transcribe(channel, models, serial, samples, count);
             else reply_transcript(channel, serial, "");
             utterance = -1;
             count = 0;
@@ -289,20 +190,17 @@ static void serve(Socket channel, const SherpaOnnxOnlineRecognizer *recognizer) 
 static int run(int model_directory, unsigned short owner_port) {
     Socket channel = connect_owner(owner_port);
     if (channel == INVALID_CHANNEL) return 1;
-    Library library = open_library();
-    const SherpaOnnxOnlineRecognizer *recognizer = NULL;
-    if (library && model_directory && bind_api(library)) recognizer = load_recognizer();
+    void *models = model_directory ? sol_tiny_load() : NULL;
     int status = 1;
-    if (recognizer) {
+    if (models) {
         reply(channel, "ready");
-        serve(channel, recognizer);
-        fn_SherpaOnnxDestroyOnlineRecognizer(recognizer);
+        serve(channel, models);
+        sol_tiny_free(models);
         status = 0;
     } else {
-        fputs("Sol Voice : impossible de charger Sherpa-ONNX ou le modele Kroko.\n", stderr);
+        fputs("Sol Voice : impossible de charger le modele tinyASR francais.\n", stderr);
         reply(channel, "error");
     }
-    if (library) close_library(library);
     CLOSE_CHANNEL(channel);
     return status;
 }

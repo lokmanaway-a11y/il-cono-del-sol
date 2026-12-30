@@ -11,6 +11,7 @@ signal effect(event: Dictionary)
 signal speech(id: int, bytes: PackedByteArray)
 
 const Wire := preload("res://net/wire.gd")
+const Spells := preload("res://sim/spells.gd")
 const SERVER := 1
 const PLAYER_LIMIT := 8
 const TRANSPORT_LIMIT := 12
@@ -295,7 +296,7 @@ func take_inputs() -> Dictionary:
 		saved.punch_held = result[id].punch
 		latest.jump = false
 		latest.dash = false
-		latest.cast = 16 if saved.get("follow_teleport",false) else -1
+		latest.cast = Spells.HIRAISHIN if saved.get("follow_teleport",false) else -1
 		saved.follow_teleport = false
 	return result
 
@@ -676,7 +677,7 @@ func _validated_input(data: Dictionary) -> Dictionary:
 		return {}
 	if not (pitch is float or pitch is int) or not is_finite(pitch):
 		return {}
-	if not cast is int or cast < -1 or cast > 17:
+	if not cast is int or cast < -1 or cast > Spells.THROW_KUNAI:
 		return {}
 	if not climb is bool:
 		return {}
@@ -708,13 +709,14 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 			accepted_ticks[key] = ticks[key]
 		if key == "cast":
 			var kit: Array = kits.get(source, [])
-			next.cast = ticks.spell if fresh and kit.has(16 if ticks.spell == 17 else ticks.spell) else previous.cast
+			var required_spell: int = Spells.HIRAISHIN if ticks.spell == Spells.THROW_KUNAI else ticks.spell
+			next.cast = ticks.spell if fresh and kit.has(required_spell) else previous.cast
 		else:
 			next[key] = fresh or bool(previous[key])
 	# Si le lancer et la téléportation arrivent ensemble après une variation
 	# de latence, conserver le lancer sur ce pas et le saut sur le suivant.
-	if previous.cast == 17 and next.cast == 16:
-		next.cast = 17
+	if previous.cast == Spells.THROW_KUNAI and next.cast == Spells.HIRAISHIN:
+		next.cast = Spells.THROW_KUNAI
 		saved.follow_teleport = true
 	# Deux messages peuvent arriver pendant le même pas physique. Le sort
 	# garde l’orientation exacte du front, même si la souris a bougé depuis.
@@ -810,7 +812,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, 16))
+		kit.append(_integer(value, 0, Spells.BARRAGE))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -821,9 +823,9 @@ func _valid_kit(kit: Array) -> bool:
 		var spell: Variant = kit[index]
 		if not spell is int or seen.has(spell):
 			return false
-		if index < 4 and spell != 16 and (spell < 0 or spell > 11):
+		if index < 4 and spell not in [Spells.HIRAISHIN, Spells.BARRAGE] and (spell < 0 or spell > 11):
 			return false
-		if index == 4 and (spell < 12 or spell > 15):
+		if index == 4 and (spell < 12 or spell > Spells.PALM):
 			return false
 		seen[spell] = true
 	return true

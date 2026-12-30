@@ -14,6 +14,7 @@ var delay:=.32
 var statue:MeshInstance3D
 var struck=false
 var gold_material:ShaderMaterial
+const BANK=preload("res://art/reserve.res")
 
 func summon(eye:Vector3, point:Vector3, duration:float):
 	var dir=(point-eye).slide(Vector3.UP).normalized()
@@ -22,6 +23,22 @@ func summon(eye:Vector3, point:Vector3, duration:float):
 	look_at(position+dir)
 	target=to_local(point)
 	delay=duration
+	statue=_part(0)
+	for i in 2:
+		palms.append(_part(1+i*3))
+		arms.append(_part(2+i*3))
+		forearms.append(_part(3+i*3))
+	_process(0.)
+
+func _part(index:int):
+	var part=MeshInstance3D.new()
+	part.mesh=BANK.meshes[index]
+	add_child(part)
+	_gild(part)
+	return part
+
+# L'outil bake_fx.gd utilise exactement la géométrie d'origine.
+func sculpt():
 	var g=Geometry.new()
 	# Lotus, drapé, collier de perles et visage sculpté.
 	for i in 3:
@@ -111,7 +128,7 @@ func summon(eye:Vector3, point:Vector3, duration:float):
 		var lower=g.finish(self)
 		_gild(lower)
 		forearms.append(lower)
-	_process(0.)
+
 
 func _gild(mesh):
 	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -159,9 +176,9 @@ func _process(dt):
 			fx.ring(floor_hit.position+Vector3.UP*.07,5.8,Color("fff9dc"),Vector3.UP,.38)
 			for k in 14:
 				var ray=Vector3.RIGHT.rotated(Vector3.UP,TAU*k/14)
-				var cloud=Geometry.new()
-				cloud.cushion(Vector3.ZERO,Vector3(1.7,.45,1.12),Vector3(.74,.21,.53),"e1b481")
-				var dust=cloud.finish(fx)
+				var dust=MeshInstance3D.new()
+				dust.mesh=BANK.meshes[7]
+				fx.add_child(dust)
 				dust.position=floor_hit.position+ray*.68
 				dust.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var tw=dust.create_tween().set_parallel()
@@ -182,6 +199,6 @@ func _process(dt):
 		var arena=fx.get_parent()
 		if arena.get("camera") and arena.camera.position.distance_to(point)<24.:arena.kick=maxf(arena.kick,.78)
 		fx.burst(to_global(target),Color(GOLD),62,4.7)
-		fx.play_at(to_global(target),17,1.)
-		fx.cue(to_global(target),"chop",2.,.57)
+		# L'attaque du claquement est calée sur la première image de contact.
+		fx.emit_at(point,preload("res://art/audio/paume_claque.ogg"),-.6,1.,0.,16.)
 	if fade<=0.:queue_free()

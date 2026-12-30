@@ -3,10 +3,10 @@ const G=preload("res://art/geometry.gd")
 const JP=preload("res://art/Signs.otf")
 var shutters
 var wind=preload("res://world/wind.gd").new()
-var g=G.new()
-var lit=G.new()
+var g
+var lit
 var rng=RandomNumberGenerator.new()
-var ground=StaticBody3D.new()
+var ground:StaticBody3D
 var sun=DirectionalLight3D.new()
 const INK="262337"
 const TRIM="514458"
@@ -33,14 +33,33 @@ static func prop_kind(i:int) -> int:
 const EDGE=26
 const SIGNAL="ff4b32"
 
+const DECOR="res://world/kasumi_static.scn"
+
 func _ready():
+	light()
+	if ResourceLoader.exists(DECOR):
+		var environment=load(DECOR).instantiate()
+		ground=environment.get_node("Sol")
+		add_child(environment)
+	else:construct()
+	shutters=preload("res://world/shutters.gd").new()
+	add_child(shutters)
+	add_child(preload("res://world/fuji.gd").new())
+	add_child(wind)
+	add_child(preload("res://world/train.gd").new())
+
+# Source du décor statique pour tools/bake_city.gd et secours si le cache manque.
+func construct():
+	g=G.new()
+	lit=G.new()
+	ground=StaticBody3D.new()
+	ground.name="Sol"
 	rng.seed=1804
 	add_child(ground)
-	light()
 	block(Vector3(0,-1.5,0),Vector3(EDGE*2,3,EDGE*2),"524c61")
 	# Les limites arrêtent aussi les objets, sans fournir de prise de parkour.
 	var perimeter=StaticBody3D.new()
-	perimeter.add_to_group("limites")
+	perimeter.add_to_group("limites",true)
 	add_child(perimeter)
 	for axis in [Vector3.RIGHT,Vector3.BACK]:
 		for side in [-1,1]:
@@ -59,10 +78,8 @@ func _ready():
 	stairs(Vector3(-18.65,0,9),7.2,1)
 	stairs(Vector3(20.65,0,-8),4.2,-1)
 	store()
-	court()
+	court(perimeter)
 	parking()
-	shutters=preload("res://world/shutters.gd").new()
-	add_child(shutters)
 	runways()
 	vending(Vector3(-7.3,0,9.3),RED)
 	vending(Vector3(-8.65,0,9.3),"3867ac")
@@ -90,9 +107,8 @@ func _ready():
 		for j in 3:
 			g.box(p+Vector3(0,h-6.7-j*2.7,0),Vector3(10,.21,10),"594863")
 	tower(Vector3(9,0,-65))
-	add_child(preload("res://world/fuji.gd").new())
-	add_child(wind)
-	add_child(preload("res://world/train.gd").new())
+	g.st.index()
+	lit.st.index()
 	g.finish(self)
 	lit.finish(self,false)
 	g=null
@@ -111,8 +127,14 @@ func landing(x,z,w,d,h,open=false):
 		g.box(edge+Vector3(.34*w,.02,0),Vector3(.2,.19,.19),WHITE)
 		if open:
 			var foot=top+Vector3(side*(w*.5-.2),0,0)
+			# Les trois passerelles du terrain sont ancrées au mur du nord.
+			# Des poteaux au sol y condamneraient la ruelle de 1,46 m.
+			if x<0 and is_equal_approx(z-d*.5,-18.5):
+				var fixing=foot+Vector3(0,-.96,-d*.5+.03)
+				g.bar(fixing,foot+Vector3(0,-.23,d*.34),.125,TRIM)
+				g.box(fixing,Vector3(.32,.44,.06),INK)
 			# Les passerelles de l’avenue portent sur les façades extérieures.
-			if abs(foot.x)<5.2:
+			elif abs(foot.x)<5.2:
 				g.bar(foot+Vector3(0,-.25,0),foot+Vector3(sign(x)*w*.67,-1.13,0),.145,TRIM)
 			else:
 				block(foot-Vector3.UP*h*.5,Vector3(.19,h,.19),TRIM)
@@ -206,12 +228,12 @@ func light():
 	sun.shadow_normal_bias=1.95
 	add_child(sun)
 
-func collide(p,s):
+func collide(p,s,body=ground):
 	var cs=CollisionShape3D.new()
 	cs.shape=BoxShape3D.new()
 	cs.shape.size=s
 	cs.position=p
-	ground.add_child(cs)
+	body.add_child(cs)
 
 func block(p,s,c):
 	g.box(p,s,c)
@@ -222,7 +244,13 @@ func signboard(p:Vector3, size:Vector3, color, neon=false):
 	(lit if neon else g).box(p,size,color)
 	collide(p,size)
 	var shape = ground.get_child(-1)
-	shape.add_to_group("enseignes")
+	shape.add_to_group("enseignes",true)
+
+# La face des bandeaux reste tangible pour les tirs, sans auvent sur le trajet
+# de la capsule. Les enseignes suspendues conservent leur volume indépendant.
+func flush_sign(at:Vector3, normal:Vector3, width:float, height:float, color):
+	var size=normal.abs()*.06 + normal.cross(Vector3.UP).abs()*width + Vector3.UP*height
+	signboard(at-normal*.026,size,color)
 
 func label(p,txt,scale_f,rot=0,col=WHITE):
 	var l=Label3D.new()
@@ -262,7 +290,7 @@ func building(x,z,w,d,h,k):
 	var tiers=roundi(h/3.6)
 	for i in tiers:
 		var y=1.9+3.6*i
-		g.box(base+Vector3.UP*(y+1.6),Vector3(w+.36,.22,d+.36),TRIM)
+		g.box(base+Vector3.UP*(y+1.6),Vector3(w+.004,.20,d+.004),TRIM)
 		for side in [1,-1]:
 			for axis in 2:
 				var count=int((w if !axis else d)/2.6)
@@ -270,20 +298,22 @@ func building(x,z,w,d,h,k):
 				var right=Vector3.RIGHT if !axis else Vector3.BACK
 				var span=right*1.8
 				for j in count:
-					var v=base+normal*((d if !axis else w)*.5+.035)+right*((j-(count-1)*.5)*2.55)+Vector3.UP*y
-					g.box(v,span+Vector3.UP*1.63+normal.abs()*.07,INK)
+					var v=base+normal*((d if !axis else w)*.5)+right*((j-(count-1)*.5)*2.55)+Vector3.UP*y
+					# Façade plane. Montants et garde-corps restent des détails
+					# graphiques à moins de 3 cm du plan de collision.
+					g.box(v,span+Vector3.UP*1.63+normal.abs()*.012,INK)
 					var glass=GOLD if rng.randf()<.12 else ["423950","645264","454664"][rng.randi()%3]
 					var geom=lit if glass==GOLD else g
-					geom.box(v+normal*.049,span*.92+Vector3.UP*1.42+normal.abs()*.04,glass)
-					g.box(v+normal*.09,right*.07+Vector3.UP*1.52+normal.abs()*.045,TRIM)
-					g.box(v+Vector3.UP*.8+normal*.14,span*1.12+Vector3.UP*.09+normal.abs()*.46,TRIM)
+					geom.box(v+normal*.008,span*.92+Vector3.UP*1.42+normal.abs()*.008,glass)
+					g.box(v+normal*.014,right*.07+Vector3.UP*1.52+normal.abs()*.008,TRIM)
+					g.box(v+Vector3.UP*.8+normal*.012,span*1.12+Vector3.UP*.09+normal.abs()*.024,TRIM)
 					if (i+k)%2==1:
-						g.box(v-Vector3.UP*.92+normal*.13,span*1.14+Vector3.UP*.15+normal.abs()*.5,wall)
-						for a in 3:g.box(v-Vector3.UP*(.88-a*.22)+normal*.36,span*1.1+Vector3.UP*.045+normal.abs()*.05,INK)
+						g.box(v-Vector3.UP*.92+normal*.01,span*1.14+Vector3.UP*.15+normal.abs()*.02,TRIM)
+						for a in 3:g.box(v-Vector3.UP*(.88-a*.22)+normal*.023,span*1.1+Vector3.UP*.045+normal.abs()*.012,INK)
 	for side in [-1,1]:
-		var edge=base+Vector3(0,h+.1,side*d*.5)
-		g.box(edge,Vector3(w,.24,.22),TRIM)
-		g.box(base+Vector3(side*w*.5,h+.1,0),Vector3(.22,.24,d),TRIM)
+		var edge=base+Vector3(0,h+.012,side*(d*.5-.09))
+		g.box(edge,Vector3(w,.06,.18),TRIM)
+		g.box(base+Vector3(side*(w*.5-.09),h+.012,0),Vector3(.18,.06,d-.36),TRIM)
 	var roof=base+Vector3(-w*.26,h,d*.22)
 	block(roof+Vector3.UP*.6,Vector3(2.4,1.2,1.5),"938592")
 	for i in 7:g.box(roof+Vector3(0,.28+.1*i,.77),Vector3(2,.05,.05),INK)
@@ -296,8 +326,10 @@ func building(x,z,w,d,h,k):
 	lit.box(p,Vector3(1.09,4.09,.485),[RED,"3860a8","feaf36"][k])
 	var txt=["電\n気\n商\n店","星\n空\n酒\n場","映\n画\n館"][k]
 	for a in [1,-1]:label(p+Vector3(0,0,a*.269),txt,.74,0 if a==1 else PI)
-	signboard(base+Vector3(0,3.42,sign(-z)*(d*.5+.24)),Vector3(w*.98,.68,.48),[RED,"446986","bd4a3c"][k])
-	label(base+Vector3(0,3.45,sign(-z)*(d*.5+.5)),["霞市  電気商店","夕暮  珈琲","ラーメン  一番"][k],.46,0 if z<0 else PI)
+	var normal=Vector3.BACK*sign(-z)
+	var panel=base+normal*(d*.5)+Vector3.UP*minf(3.42,h-.36)
+	flush_sign(panel,normal,w*.98,.68,[RED,"446986","bd4a3c"][k])
+	label(panel+normal*.016+Vector3.UP*.03,["霞市  電気商店","夕暮  珈琲","ラーメン  一番"][k],.46,0 if z<0 else PI)
 
 func stairs(p,height,side):
 	var n=roundi(height/.24)
@@ -331,22 +363,22 @@ func store():
 				g.box(shelves+Vector3.UP*(.33+.47*k),Vector3(.19,.07,1.78),WHITE)
 				for m in 6:
 					g.box(shelves+Vector3(-.06*side,.49+k*.47,.28*m-.7),Vector3(.13,.25,.19),[RED,GOLD,"479ca2","62985c"][posmod(k+m+bay,4)])
-		for z in [-5.78,-16.14]:
-			g.box(Vector3(13+side*2.,1.3,z),Vector3(.15,2.6,.18),INK)
+		for z in [-5.994,-16.006]:
+			g.box(Vector3(13+side*2.,1.3,z),Vector3(.15,2.6,.042),INK)
 	block(p+Vector3.UP*3.38,Vector3(13,1.64,10),"ede2c6")
 	g.box(p+Vector3.UP*.021,Vector3(3.84,.034,10),"877b80")
 	for k in 4:
 		lit.box(p+Vector3(0,2.53,k*2.4-3.6),Vector3(1.05,.05,.22),WHITE)
 		g.box(p+Vector3(0,.044,k*2.4-3.6),Vector3(3.83,.01,.04),TRIM)
 	for i in [0,1,2,5,6,7]:
-		var v=Vector3(7.28+i*1.42+(.48 if i>=5 else 0.),1.48,-5.95)
-		g.box(v,Vector3(1.5,2.7,.1),GLASS)
-		g.box(v+Vector3.UP*.82,Vector3(1.44,.07,.17),WHITE)
-		for j in 3:g.box(v+Vector3.UP*(j*.15-.36),Vector3(1.5,.105,.15),[GOLD,WHITE,RED][j])
-	signboard(Vector3(13,3.47,-5.73),Vector3(13.45,1.3,.57),RED)
-	lit.box(Vector3(13,3.47,-5.425),Vector3(13.45,.89,.06),WHITE)
-	label(Vector3(13,3.48,-5.382),"カスミマート     24",.68,0,RED)
-	for i in 3:signboard(Vector3(6.42,3.2+i*.27,-11),Vector3(.24,.26,10),[RED,GOLD,RED][i])
+		var v=Vector3(7.28+i*1.42+(.48 if i>=5 else 0.),1.48,-5.995)
+		g.box(v,Vector3(1.5,2.7,.01),GLASS)
+		g.box(v+Vector3.UP*.82,Vector3(1.44,.07,.03),WHITE)
+		for j in 3:g.box(v+Vector3.UP*(j*.15-.36),Vector3(1.5,.105,.03),[GOLD,WHITE,RED][j])
+	flush_sign(Vector3(13,3.47,-6),Vector3.BACK,13.,1.3,RED)
+	lit.box(Vector3(13,3.47,-5.992),Vector3(13.,.89,.008),WHITE)
+	label(Vector3(13,3.48,-5.977),"カスミマート     24",.68,0,RED)
+	for i in 3:flush_sign(Vector3(6.5,3.2+i*.27,-11),Vector3.LEFT,10.,.26,[RED,GOLD,RED][i])
 	block(Vector3(9,4.8,-14),Vector3(3,1.2,2),TRIM)
 	for i in 3:g.box(Vector3(9,4.8+i*.18,-12.97),Vector3(2.6,.065,.05),INK)
 
@@ -368,13 +400,13 @@ func parking():
 			lit.box(Vector3(x,h+2.81,14),Vector3(.14,.05,2.1),WHITE)
 		stairs(Vector3(23.15,h,9 if h==0 else 17),3.2,1)
 		if h==0:block(Vector3(23.22,3.07,16.1),Vector3(2.4,.26,2.),TRIM)
-		g.box(Vector3(16.25,h+3,8.94),Vector3(11.5,.18,.16),RED)
+		g.box(Vector3(16.25,h+3,9.),Vector3(11.5,.18,.004),RED)
 	signboard(Vector3(10.43,4.3,10),Vector3(.3,1.8,1.8),"1c74af",true)
-	signboard(Vector3(17,2.99,8.94),Vector3(4.5,.48,.18),INK)
+	flush_sign(Vector3(17,3.02,9),Vector3.FORWARD,4.5,.36,INK)
 	label(Vector3(10.23,4.3,10),"P",1.3,-PI/2)
-	label(Vector3(17,2.99,8.84),"霞市  駐車場",.35)
+	label(Vector3(17,3.02,8.98),"霞市  駐車場",.31)
 
-func court():
+func court(perimeter:StaticBody3D):
 	var p=Vector3(-15.4,.021,-9)
 	g.box(p,Vector3(16,.035,16),"527873")
 	g.box(p,Vector3(15,.04,14),"ac6551")
@@ -395,10 +427,15 @@ func court():
 	g.box(p+Vector3.UP*.034,Vector3(.085,.01,14),WHITE)
 	for i in 40:
 		g.bar(p+Vector3.UP*.04+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/40)*1.8,p+Vector3.UP*.04+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/40)*1.8,.075,WHITE)
+	var fence_height=1.4
+	var center=p+Vector3(0,fence_height*.5,-8)
 	for j in 9:
-		g.box(p+Vector3(j*2-8,1.4,-8),Vector3(.08,2.8,.08),INK)
-	for j in 10:g.box(p+Vector3(0,.3*j,-8),Vector3(16,.035,.035),TRIM)
-	collide(p+Vector3(0,1.4,-8),Vector3(16,2.8,.08))
+		g.box(center+Vector3.RIGHT*(j*2-8),Vector3(.08,fence_height,.08),INK)
+	for j in 5:
+		g.box(p+Vector3(0,fence_height*(j+1)/5.-.02,-8),Vector3(16,.035,.035),TRIM)
+	# Comme les limites, le grillage n’offre aucune prise. Sinon la commande
+	# de saut lance une escalade trop courte pour franchir les barreaux.
+	collide(center,Vector3(16,fence_height,.08),perimeter)
 
 static func car_model(parent,c):
 	var mesh=G.new()

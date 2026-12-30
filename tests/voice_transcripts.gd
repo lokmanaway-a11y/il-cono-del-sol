@@ -5,6 +5,7 @@ const Voice = preload("res://voice/voice.gd")
 const Codec = preload("res://voice/adpcm.gd")
 const PALM := 15
 const HIRAISHIN := 16
+const BARRAGE := 17
 
 var _failures := 0
 
@@ -14,19 +15,25 @@ func _initialize() -> void:
 		_check(Incantations.identify(name) == spell, name)
 	_check(Incantations.identify("Sert de l’espace infini") == 13, "variante de Sphère de l’espace infini")
 	_check(Incantations.identify("La répulsion") == 2, "article retranscrit avant Répulsion")
+	_check(Incantations.identify("Accrage.") == 7, "variante de transcription tinyASR pour Ancrage")
+	_check(Incantations.identify("Récochet.") == 9, "variante de transcription tinyASR pour Ricochet")
 	for raw: String in ["Paume des 1000 mains", "« La PAUME des 1 000 mains ! »",
 			"Paume des 1 000 mains", "Paumes des mille mains", "Pomme des mille mains.",
 			"Paume des mille main", "Paume\tdes mille mains"]:
 		_check(Incantations.identify(raw) == PALM, raw)
-	for raw: String in ["Hiraishin", "« Hiraïshin ! »", "Iraï-chine", "Irishin.", "Irachim.", "Ira et Chine.", "Iray Chine."]:
+	for raw: String in ["Hiraishin", "« Hiraïshin ! »", "Iraï-chine", "Irishin.", "Irachim.", "Ira et Chine.", "Iray Chine.", "Iraïchin."]:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
+	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage."]:
+		_check(Incantations.identify(raw) == BARRAGE, raw)
 	for raw: String in ["paume", "mille mains", "paume des mille", "paume de la main",
 			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
 			"je prépare Paume des mille mains", "Paume des mille mains du temple",
 			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",
 			"il sert de l’espace infini", "La gravité", "Hiroshima", "racine", "la Chine",
 			"il ira en Chine", "ira en Chine", "Irak et Chine", "Iran et Chine", "j’irai en Chine", "ira chiner", "irai", "irech",
-			"hiraishin maintenant", "attends je lance hiraishin"]:
+			"hiraishin maintenant", "attends je lance hiraishin", "coups", "parage", "par âge",
+			"barrage de coup", "barrage de coups", "barrage de cou", "barrage de coupe", "barrage en cours",
+			"barrage de coups de pied", "je lance un barrage de coups"]:
 		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
 	_check_recognized_signal()
 	_check_short_pause()
@@ -54,6 +61,14 @@ func _check_recognized_signal() -> void:
 	_transcript(voice, 7, "Irishin", 2020)
 	_transcript(voice, 8, "Iraichine", 2030)
 	_check(events == [[HIRAISHIN, "Hiraishin"]], "une reconnaissance de Hiraishin sur deux variantes rapprochées")
+	events.clear()
+	_transcript(voice, 9, "Barrage", 3000)
+	_check(events.is_empty(), "aucun signal pour Barrage hors du vocabulaire")
+	voice._kit = [BARRAGE]
+	_transcript(voice, 10, "Barrage de coups de pied", 3010)
+	_transcript(voice, 11, "Barrage", 3020)
+	_transcript(voice, 12, "BARRAGE !", 3030)
+	_check(events == [[BARRAGE, "Barrage"]], "un seul signal pour deux détections rapprochées de Barrage")
 	voice.free()
 
 func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:

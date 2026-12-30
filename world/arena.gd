@@ -3,6 +3,8 @@ const City=preload("res://world/kasumi.gd")
 const Actor=preload("res://art/actor.gd")
 const FX=preload("res://art/fx.gd")
 const G=preload("res://art/geometry.gd")
+const Barrage=preload("res://art/barrage.gd")
+var barrages={}
 var camera=Camera3D.new()
 var fx=FX.new()
 var traces=preload("res://art/traces.gd").new()
@@ -124,7 +126,7 @@ var local_casts={}
 func anticipate(input,p,personal):
 	var id=input.cast
 	if id<0 or id>=16 or not actors.has(game.mine) or not personal.has("cd"):return
-	if p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
+	if p.get("barrage_locked",false) or p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
 	if personal.cd[id]>0 or (id>=12 and personal.ult<100.):return
 	var now=Time.get_ticks_msec()
 	if now-local_casts.get(id,-2000)<850:return
@@ -146,6 +148,27 @@ func effect(e):
 		local_casts.erase(e.spell)
 	if e.kind=="deny":
 		if anticipated:fx.stop_shot(Vector2i(e.id,e.spell))
+		return
+	if e.spell==FX.S.BARRAGE and e.kind in ["cast","impact","miss","hit"]:
+		if e.kind=="cast":
+			if barrages.has(e.id):barrages[e.id].queue_free()
+			var echo=Barrage.new()
+			barrages[e.id]=echo
+			add_child(echo)
+			echo.summon(game.skin_of(e.id),e.id)
+			if actors.has(e.id):actors[e.id].gesture=0.
+			fx.cue(e.a,"apparition",-7.,1.32)
+			fx.ring(e.a,.61,Color("ffe994"),e.a.direction_to(e.b),.19)
+			if e.id==game.mine:
+				hand_move=1.
+				kick=.25
+		elif e.kind=="impact" and barrages.has(e.id):
+			barrages[e.id].contact(e,self)
+		elif e.kind=="hit" and actors.has(e.target):
+			actors[e.target].recoil=.55 if e.value<7. else 1.
+		elif e.kind=="miss" and barrages.has(e.id):
+			barrages[e.id].age=1.44
+			barrages[e.id].out=true
 		return
 	if not (anticipated and e.kind=="shot"):fx.effect(e)
 	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15]:city.wind.disturb(e.b,2.7)
@@ -197,6 +220,7 @@ func avatar(key,id,p,dt):
 	if p.has("hp"):
 		actor.next_fist=punch_arms.get(id,1)
 		actor.pose(p,dt)
+		if not barrages.has(id) and actor.skin==Actor.POLLY:Barrage.Pose.command(actor,-1.)
 		movement_audio(key,p,dt)
 		if id>0 and id!=game.mine:game.voice.locate(id,actor.position+Vector3.UP*1.35)
 	else:
@@ -209,6 +233,13 @@ func render(state,dt):
 	for id in state.players:
 		avatar(id,id,state.players[id],dt)
 		existing[id]=true
+	for id in barrages.keys():
+		var echo=barrages[id]
+		if echo.age>=Barrage.END or not state.players.has(id) or state.players[id].respawn>0:
+			if actors.has(id):Barrage.Pose.command(actors[id],-1.)
+			echo.queue_free()
+			barrages.erase(id)
+		else:echo.advance(self,state.players[id],dt)
 	for i in state.clones.size():
 		var clone=state.clones[i]
 		var key="double%d"%i
@@ -267,7 +298,7 @@ func render(state,dt):
 	traces.draw_marks(camera.position)
 	pose_hands(p,run,third)
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
-	var blade=16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0
+	var blade=not barrages.has(game.mine) and 16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0
 	actors[game.mine].show_kunai(blade and third)
 	Actor.show_kunai_fps(hands[1],blade and not third)
 
@@ -284,6 +315,9 @@ func pose_hands(p,run,third):
 		var m=hands[i]
 		m.visible=p.respawn<=0 and !third
 		var reach=extension*1.24 if punching and i==me.punch_fist else (sin(hand_move*PI) if i==1 and not punching else 0.)
+		if barrages.has(game.mine) and i==1:
+			var t=barrages[game.mine].age
+			reach=smoothstep(.04,.19,t)*(1.-smoothstep(1.30,1.56,t))
 		var loaded=winding if i==active else 0.
 		var guard=maxf(winding,extension) if i!=active else 0.
 		m.position=Vector3(side*(.375-reach*.235-.037*loaded-.071*guard),

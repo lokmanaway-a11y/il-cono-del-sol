@@ -1,6 +1,13 @@
-# Il Cono del Sol · Aperçu 0.3.11 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.12 · Windows x64
 
-[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.11/Il-Cono-del-Sol-0311.zip) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0311/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.12](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.12/Il-Cono-del-Sol-0312.zip) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.12
+
+- Choisis **Barrage** dans la rangée des dégâts. Dis « Barrage » ou utilise la touche de son emplacement en mode clavier. Une copie translucide 40 % plus grande frappe à ta place. Son cri suit la rafale en 3D. Le premier coup bloque les déplacements et le treizième projette. Les 13 coups infligent 48 PV au total sans pacte. Quitter la ligne de visée libère la cible. Recharge de 9 secondes.
+- Le passage derrière le terrain de basket est dégagé et la grille de 1,40 m se franchit en un saut. Les bandeaux en façade sont encastrés. Les grandes enseignes ont toujours une collision.
+- Lancement et préparation de Kasumi ont une barre de progression. Le jeu utilise le rendu OpenGL et précalcule le décor et plusieurs effets. Le modèle vocal tinyASR est inclus pour fonctionner sans connexion.
+- Paume des mille mains produit un claquement au contact des paumes. Barrage alterne trois impacts. Les changements de son concernent aussi Inversion, Ancrage et Duplication.
 
 ## Nouveautés de la 0.3.11
 
@@ -11,7 +18,7 @@
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Tout le monde utilise la même version native. Cet aperçu emploie la version 8 du protocole et ne peut pas rejoindre les parties en 0.3.11. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
@@ -25,7 +32,7 @@ Aucune redirection de port sur le routeur n’est nécessaire. Les sorties HTTPS
 
 **Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-sept noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-huit noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
 ## Bruitages de la 0.3.10
 
@@ -56,9 +63,9 @@ Les ultimes apparaissent immédiatement. **Paume des mille mains** invoque une s
 
 ## Micro et voix
 
-Le ZIP complet inclut le modèle français. La reconnaissance locale utilise Kroko FR avec Sherpa-ONNX. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
+Le ZIP complet inclut le modèle français. La reconnaissance locale utilise [tinyASR](https://github.com/dkaraush/tinyasr) avec son modèle français-allemand réglé sur le français. Aucun exemple à enregistrer, compte ou abonnement. Le mode automatique est activé pour un profil neuf. Les anciens profils en mode « Maintenir V » passent une fois en automatique. Tu peux réactiver le mode manuel dans les réglages. Le choix « Clavier seul » reste conservé. Le périphérique sélectionné est conservé.
 
-Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Un dossier voice_runtime de la version 0.3 ne contient pas le nouveau moteur.
+Dans **Réglages**, tu peux changer de périphérique, ajuster la sensibilité, calibrer le bruit de fond et voir les mots transcrits. L’écran de test ne lance aucun sort. Si la jauge reste vide, vérifie l’accès Windows au micro pour les applications de bureau. Extrais le ZIP entier, y compris le nouveau dossier voice_runtime. La voix et les salons de la version précédente sont incompatibles avec cet aperçu.
 
 Le chat de proximité est indépendant et désactivé par défaut. En mode automatique, un nom de sort isolé dit en conversation peut déclencher le sort. Pour bluffer, active le chat avec le mode « Tenir V » et parle sans V. Seule ta propre entrée micro sert au déclenchement.
 
@@ -89,6 +96,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Duplication | Sur soi, double qui rejoue une trajectoire | 0 |
 | Compression | Zone visée à 24 m, rayon de 5 m | 8 |
 | Hiraishin | Kunai, 48 m à 30 m/s. Une charge toutes les 6 s | 0 |
+| Barrage | Maintiens la cible dans le viseur à moins de 3,8 m. La série bloque les déplacements, puis le dernier coup projette. | 12 × 3 + 12 |
 | Rupture spatiale | Ultime, 3 contractions | 11 + 14 + 24 |
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
@@ -124,7 +132,7 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0311/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0312/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
@@ -135,3 +143,8 @@ La ville, les effets 3D, les pictogrammes et les couches sonores synthétisées 
 Les 41 mouvements proviennent des Universal Animation Library 1 et 2 de Quaternius (CC0 1.0). Les 27 premiers viennent de Course_Parkour.zip. Les 14 suivants incluent les courses murales, les rebonds et les doubles sauts. La suspension, les deux déplacements latéraux en suspension et le salto arrière sont des études dans F3 uniquement. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque, récupère [ual1.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual1.glb) et [ual2.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual2.glb) puis lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip /chemin/ual1.glb /chemin/ual2.glb`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
 
 Consulte [les essais de cette version](TESTS.md), [le suivi](SUIVI.md) et [l’architecture](INTERFACES.md).
+
+
+### Régénérer les données
+
+Les ressources binaires précalculées font partie du projet. Après un changement de géométrie statique de Kasumi, lancer `godot --headless --script tools/bake_city.gd`. Pour les poings et le mannequin, utiliser `tools/bake_actor.gd`. Pour les sept parties du gardien, les bouffées de poussière et les sons synthétisés, utiliser `tools/bake_fx.gd`. Redémarrer Godot entre la génération et le contrôle. Le protocole réseau est en version 8.

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -eu
+if [[ -n ${ICS_BARRAGE+x} && ( -n ${ICS_HIRAISHIN+x} || ${CONO_DUEL:-0} == 1 || -n ${DICTUM_VOICE_TEST_WAVS:-} ) ]]; then
+  echo "Lancer le scénario Barrage séparément des autres duels." >&2
+  exit 2
+fi
 if [[ -n ${ICS_HIRAISHIN+x} && ${CONO_DUEL:-0} == 1 ]]; then
   echo "Hiraishin et le duel de mêlée emploient des kits et des PV de départ différents. Exécuter les deux scénarios séparément." >&2
   exit 2

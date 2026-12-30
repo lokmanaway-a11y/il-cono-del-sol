@@ -7,7 +7,7 @@ signal feedback(message: String)
 const Codec = preload("res://voice/adpcm.gd")
 const Incantations = preload("res://voice/incantations.gd")
 const WORDS = Incantations.WORDS
-const MODEL := "kroko-fr"
+const MODEL := "tinyasr-fr"
 const FRAME_MS := 40
 const MIN_SEND_INTERVAL_US := 22000
 const PRE_ROLL_FRAMES := 4
@@ -626,38 +626,6 @@ func _reset_recognition() -> void:
 	_wait_for_quiet = false
 	_last_spell = -1
 
-# Le ZIP léger conserve le modèle français dans le profil après sa première utilisation.
-const MODEL_URL := "https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/windows-alpha-0.3.7/encoder.onnx"
-const MODEL_SHA := "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b"
-const CACHE_MODEL := "user://kroko-fr-20250806"
-var _fetch: HTTPRequest
-
-func _cache_model(source: String) -> void:
-	_worker_problem="Chargement du modèle français (70 Mo)…"
-	if _fetch != null:return
-	DirAccess.make_dir_recursive_absolute(CACHE_MODEL)
-	for name in ["tokens.txt","decoder.onnx","joiner.onnx"]:
-		if DirAccess.copy_absolute(source.path_join(name),CACHE_MODEL.path_join(name))!=OK:
-			_worker_problem="Dossier vocal incomplet. Extrais le ZIP entier."
-			return
-	_fetch=HTTPRequest.new()
-	add_child(_fetch)
-	_fetch.use_threads=true
-	_fetch.timeout=200
-	_fetch.body_size_limit=72000000
-	_fetch.download_file=CACHE_MODEL.path_join("encoder.part")
-	_fetch.request_completed.connect(_model_arrived)
-	if _fetch.request(MODEL_URL)!=OK:_model_arrived(-1,0,[],[])
-
-func _model_arrived(result:int,code:int,_headers:PackedStringArray,_body:PackedByteArray) -> void:
-	_fetch.queue_free()
-	_fetch=null
-	var temp:=CACHE_MODEL.path_join("encoder.part")
-	if result!=HTTPRequest.RESULT_SUCCESS or code!=200 or FileAccess.get_sha256(temp)!=MODEL_SHA or DirAccess.rename_absolute(temp,CACHE_MODEL.path_join("encoder.onnx"))!=OK:
-		_worker_problem="Modèle indisponible. Vérifie la connexion à GitHub."
-	elif _model_needed:
-		_start_worker()
-
 func retry_worker() -> void:
 	if _model_needed and _worker == null:
 		_start_worker()
@@ -676,16 +644,10 @@ func _start_worker() -> void:
 			continue
 		var path := root.path_join(binary)
 		var model := root.path_join(MODEL)
-		if OS.get_name()=="Windows" and FileAccess.file_exists(path) and not FileAccess.file_exists(model.path_join("encoder.onnx")):
-			if FileAccess.file_exists(CACHE_MODEL.path_join("encoder.onnx")):
-				model=ProjectSettings.globalize_path(CACHE_MODEL)
-			elif _worker_candidates.is_empty():
-				_cache_model(model)
-				return
-		if FileAccess.file_exists(path) and FileAccess.file_exists(model.path_join("encoder.onnx")):
+		if FileAccess.file_exists(path) and FileAccess.file_exists(model.path_join("fr-de.tzf")) and FileAccess.file_exists(model.path_join("silero_vad.onnx")):
 			_worker_candidates.append({"path":path,"model":model})
 	if _worker_candidates.is_empty():
-		_worker_problem = "Kroko FR introuvable. Gardez voice_runtime à côté du jeu."
+		_worker_problem = "tinyASR FR introuvable. Gardez voice_runtime à côté du jeu."
 		return
 	_launch_worker("Impossible de démarrer la reconnaissance vocale.")
 
@@ -739,20 +701,20 @@ func _poll_worker(now: int) -> void:
 				for serial: int in _pending.keys():
 					_dispatch(serial)
 			elif message.get("kind") == "error":
-				_worker_failed("Modèle Kroko FR illisible. Vérifiez le dossier voice_runtime.")
+				_worker_failed("Modèle tinyASR FR illisible. Vérifiez le dossier voice_runtime.")
 				return
 			elif _worker_port > 0:
 				_handle_recognition(message, now)
 	if not OS.is_process_running(_worker_pid):
 		var code := OS.get_process_exit_code(_worker_pid)
 		_worker_pid = -1
-		_worker_failed("Kroko FR arrêté (code %d)." % code)
+		_worker_failed("tinyASR FR arrêté (code %d)." % code)
 		return
 	if _worker_port == 0 and now - _worker_started > 30000:
-		_worker_failed("Kroko FR ne démarre pas (30 s).")
+		_worker_failed("tinyASR FR ne démarre pas (30 s).")
 		return
 	if _worker_port > 0 and now - _worker_last_seen > 15000:
-		_worker_failed("Kroko FR ne répond plus (15 s).")
+		_worker_failed("tinyASR FR ne répond plus (15 s).")
 		return
 	if _worker_port > 0 and now - _worker_started > 60000:
 		_worker_restarted = false
@@ -894,7 +856,7 @@ func _update_status(now: int) -> void:
 	elif _recognition_enabled and not _worker_problem.is_empty():
 		status = _worker_problem
 	elif _recognition_enabled and _worker_port == 0 and _worker_problem.is_empty():
-		status = "Chargement de Kroko FR"
+		status = "Chargement de tinyASR FR"
 	elif _recognition_enabled and (_auto_listen or _held):
 		if _utterance >= 0:
 			status = "Parole détectée"

@@ -1,3 +1,17 @@
+# Vérifications de l’aperçu privé 0.3.12
+
+[Chronométrages et méthode](preuves/0312/README.md) · [Détail des contrôles](preuves/0312/verification.txt)
+
+- Quarante scénarios de régression terminés avec un code de sortie nul, dont une manche solo complète de six minutes simulées avec 29 éliminations, des duels locaux et cinq scénarios de déconnexion. Les 37 vérifications des façades et du terrain, les 76 vérifications de murs et les 20 panneaux passent.
+- Barrage a passé 25 contrôles de combat et 4 485 contrôles de pose. Après ajout du cri, nouveaux tests sur les cinq apparences, à 13 impacts par cible, 48 PV de dégâts sans pacte. Double à 140 %, lanceur à 100 %, son 3D pendant la rafale, projection et disparition validés. Deux captures réelles de Rei et Mika. Le cri provient de la vidéo de référence animée. Le double ne modifie pas la portée.
+- Trois duels Barrage entre deux processus Godot avec WebSocket sur 127.0.0.1. L’hôte et l’invité voient le double, sa source audio en lecture, la prise et les treize impacts. Avec le pacte Sacrifice, l’invité élimine l’hôte réglé à 50 PV, suivi de la réapparition, du score et du retour au salon. Les premiers contrôles interrogeaient le son et la libération au moment d’une notification réseau. Le contrôle final examine le son au milieu de la rafale et la libération dans le premier état de mort. Lancer séparément avec `ICS_BARRAGE=1 bash tests/match.sh`.
+- tinyASR a reconnu 11 commandes humaines sur 11 dans les enregistrements disponibles. Sur deux voix de synthèse, 34 sur 36 et aucun des 104 témoins déclenchés. Le banc complet reste en échec sur deux échantillons de la voix Tom, Ricochet transcrit « Retoché » et Barrage transcrit « Par âge ». Le filtre rejette ces résultats. Le test séparé du mixeur Godot réussit 18 sur 18, plus 6 à −24 dB. Délai médian de 392 ms et maximum de 603 ms de la fin de parole à l’événement. Le micro virtuel Linux déclenche Barrage et Répulsion et écarte la formule longue. Sous Wine le moteur Windows a décodé une prise de Barrage en 181 ms, hors détection du silence et capture.
+- Le PCK Windows charge le jeu et Kasumi sous OpenGL sans Vulkan. Avec ce PCK, le test de Barrage a infligé les 48 PV attendus. L’EXE Windows démarre sans affichage sous Wine. Le moteur Godot Windows reste inchangé. Aucun test sur un Windows physique, un vrai microphone, une carte graphique matérielle ou deux réseaux Internet pour cette version.
+- Quelques fermetures forcées ou accélérées signalent des références encore en mémoire et une passe de parkour accélérée a signalé une saturation de la file Jolt. Paume, Effacement et parkour repassés à 60 images par seconde maximum sans ces avertissements. La fermeture automatique de l’export sous OpenGL signale aussi des références résiduelles. Une session prolongée sur la machine cible reste à contrôler.
+- Sur trois essais alternés par version, le chargement médian de la carte passe de 2,57 à 1,84 seconde. En simulation sans affichage, 8 puis 1 intervalles au-dessus de 33 ms sur 330. Sur la série avec rendu logiciel, les 330 intervalles dépassent 33 ms dans les deux versions. La cible de fluidité reste ouverte.
+
+---
+
 # Vérifications de l’aperçu 0.3.11
 
 [Mesures, vidéos et journaux](preuves/0311/README.md) · [Tests réseau par étape](preuves/039/README.md)

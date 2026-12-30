@@ -35,7 +35,7 @@ func _ready():
 	add_child(consist)
 	make_train()
 	rolling = AudioStreamPlayer3D.new()
-	rolling.stream = rail_sound()
+	rolling.stream = preload("res://art/reserve.res").voices[20]
 	rolling.unit_size = 12.
 	rolling.max_distance = 63.
 	rolling.volume_db = -20.

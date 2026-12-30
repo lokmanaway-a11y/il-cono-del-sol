@@ -5,6 +5,7 @@ const Arena=preload("res://world/arena.gd")
 const Simulation=preload("res://sim/sim.gd")
 const Powers=preload("res://art/powers.gd")
 const Interface=preload("res://ui/interface.gd")
+const S=preload("res://sim/spells.gd")
 const DEFAULT_KIT=[0,2,4,5,13]
 const PORT=7777
 var prediction
@@ -40,6 +41,7 @@ var focus_end=0
 var taken=""
 var taken_end=0
 var damage_numbers=[]
+var series={}
 var dash=false
 var cast=-1
 var tick=0
@@ -53,7 +55,12 @@ var marker=0.
 var feed=[]
 var selection=0
 
+var preparation=preload("res://world/preparation.gd").new()
+func _exit_tree():
+	preparation.close()
+
 func _ready():
+	preparation.start()
 	var config=ConfigFile.new()
 	if config.load("user://apercu_parkour.cfg")==OK:
 		for k in cfg:
@@ -66,7 +73,7 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[16] if i<4 else range(12,16)):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE] if i<4 else range(12,16)):seen.append(spells[i])
 			if seen.size()==5:kit=seen
 	cfg.pact=clampi(cfg.pact,0,3)
 	if cfg.skin not in Session.SKINS:cfg.skin=0
@@ -211,6 +218,7 @@ func begin(training):
 	marker=0
 	feed.clear()
 	damage_numbers.clear()
+	series.clear()
 	focus_end=0
 	result_end=0
 	taken_end=0
@@ -289,6 +297,9 @@ func event(e):
 			if e.id==mine:combat_line(spell+"   /   En vol",color,800)
 		"cast","impact":
 			if e.id!=mine or e.spell<0:return
+			if e.spell==S.BARRAGE:
+				if e.kind=="cast":series.clear()
+				return
 			if e.spell==16 and e.kind=="impact":
 				if e.msg=="Planté":combat_line("Kunai planté",color,650)
 				return
@@ -324,7 +335,15 @@ func event(e):
 				focus_id=e.target
 				focus_end=now+1950
 				# Les PV proviennent exclusivement du simulateur, après pacte et plafonnement.
-				damage_numbers.push_front([amount,e.msg,now])
+				if e.spell==S.BARRAGE:
+					var hits=series.get(e.target,[0.,0])
+					hits[0]+=e.value
+					hits[1]+=1
+					series[e.target]=hits
+					for entry in damage_numbers:
+						if entry.size()==4 and entry[3]==e.target:damage_numbers.erase(entry);break
+					damage_numbers.push_front([str(snappedf(hits[0],.1)).trim_suffix(".0").replace(".",","),"Barrage  ×%d"%hits[1],now,e.target])
+				else:damage_numbers.push_front([amount,e.msg,now])
 				if damage_numbers.size()>3:damage_numbers.pop_back()
 		"kill":
 			feed.push_front([nick(e.id)+"   ×   "+nick(e.target),Time.get_ticks_msec()+3800])
@@ -363,7 +382,7 @@ func _input(e):
 				save()
 			KEY_E:dash=true
 			KEY_X:
-				if 16 in kit or solo:cast=17
+				if S.HIRAISHIN in kit or solo:cast=S.THROW_KUNAI
 			KEY_F:
 				if cfg.voice==0:cast=kit[4]
 			KEY_M:
@@ -397,6 +416,7 @@ func practice_run():
 	aim=Vector2(0,.08)
 	arena.boom=4.2
 	damage_numbers.clear()
+	series.clear()
 	focus_end=0
 	notify("Avance + Espace aux rebords   /   Maj + saut pour passer la rue")
 	toast_end=Time.get_ticks_msec()+3800
@@ -411,7 +431,7 @@ func controls():
 		movement.x=float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_Q if cfg.azerty else KEY_A))
 		movement.y=float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_Z if cfg.azerty else KEY_W))
 	var data={"move":movement.limit_length(),"yaw":aim.x,"pitch":aim.y,"jump":jump,"climb":f and Input.is_key_pressed(KEY_SPACE),"run":f and Input.is_key_pressed(KEY_SHIFT),"crouch":f and (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)),"punch":f and (fist_held or fist_tap),"alt":f and Input.is_key_pressed(KEY_ALT),"cast":cast,"dash":dash}
-	if cast>=0 and cfg.third and state.has("players") and state.players.has(mine):
+	if (cast>=0 or (arena and arena.barrages.has(mine))) and cfg.third and state.has("players") and state.players.has(mine):
 		var direction=arena.shot_direction(state)
 		data.yaw=atan2(-direction.x,-direction.z)
 		data.pitch=asin(clampf(direction.y,-1.,1.))
@@ -450,6 +470,7 @@ func _physics_process(dt):
 	if remaining<=0:finish()
 
 func _process(dt):
+	if not preparation.pending.is_empty():preparation.advance()
 	voice.hold(screen in ["game","settings"] and Input.is_key_pressed(KEY_V))
 	if !playing:return
 	flash=move_toward(flash,0.,dt*1.6)

@@ -7,8 +7,8 @@ const TRANSCRIPTS = {
 	"effacement":0, "paralysie":1, "paralysies":1,
 	"repulsion":2, "repulsions":2, "repulssion":2,
 	"permutation":3, "retour":4, "gravite":5, "inversion":6,
-	"ancrage":7, "antrage":7, "encrage":7, "silence":8,
-	"ricochet":9, "ricochets":9, "ricocher":9, "recocher":9,
+	"ancrage":7, "antrage":7, "encrage":7, "accrage":7, "silence":8,
+	"ricochet":9, "ricochets":9, "ricocher":9, "recocher":9, "recochet":9,
 	"duplication":10, "compression":11, "rupturespatiale":12,
 	"rupturespatial":12, "spheredelespaceinfini":13, "spheredelespaceinfinie":13,
 	# Variantes de transcription observées sur la formule entière.
@@ -19,9 +19,10 @@ const TRANSCRIPTS = {
 	"pommedesmillemains":15, "pommedesmillemain":15, "pommesdesmillemains":15,
 	"paumedes1000mains":15, "paumedes1000main":15, "paumesdes1000mains":15,
 	"pommedes1000mains":15, "pommedes1000main":15, "pommesdes1000mains":15,
-	# Kroko produit ces transcriptions pour le nom prononcé à la française.
+	# Transcriptions observées pour le nom prononcé à la française.
 	"hiraishin":16, "iraishin":16, "hiraichine":16, "iraichine":16,
-	"irishin":16, "irachim":16, "iraetchine":16, "iraychine":16,
+	"irishin":16, "irachim":16, "iraetchine":16, "iraychine":16, "iraichin":16,
+	"barrage":17,
 }
 
 static func identify(raw:String) -> int:

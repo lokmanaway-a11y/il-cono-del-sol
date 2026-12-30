@@ -19,3 +19,15 @@ Le kunaï de Hiraishin réutilise les échantillons Kenney CC0 déjà fournis. L
 Les sons de départ et d’arrivée sont issus de « Hiraishin no Jutsu Sound Effects   Efeitos sonoros do Deus voador do trovão.mp3 » fourni par le porteur du projet. Les deux impacts du fichier ont été isolés, égalisés en niveau, mixés en mono pour le rendu spatial et encodés en Ogg Vorbis. Aucune licence indépendante n’a été fournie pour ces extraits. Ils ne font pas partie des ressources CC0 de Kenney.
 
 Sphère de l’espace infini utilise « bruit sphere.MP3 », fourni par le porteur du projet. Les graves du début et le souffle final sont raccordés avec un fondu de 105 ms pour accompagner l’expulsion à 1,22 s. Conversion mono et encodage en Ogg Vorbis. Aucune licence indépendante n’a été fournie pour cet extrait.
+
+## Aperçu 0.3.12
+
+Les pistes suivantes proviennent de banques publiées sous CC0 1.0 sur OpenGameArt. Les liens renvoient à leur auteur et à la mention de licence. Conversion mono Vorbis à 44,1 kHz, ajustements de hauteur, égalisation et enveloppes pour l’audio spatial.
+
+- [Thwack Sounds](https://opengameart.org/content/thwack-sounds), Jordan Irwin (AntumDeluge), prises 02, 03 et 07, [Punch](https://opengameart.org/content/punch) et [Impact](https://opengameart.org/content/impact) de qubodup, prises Punch 01 à 03, ImpactMeat 01 et 02 et ImpactStone. Montages pour les trois directs de Barrage et le claquement de Paume. Sur Paume, ajout de graves synthétiques, d’un souffle et de réflexions courtes.
+- [Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) de JaggedStone, extraits magical_1_0 et magical_3 pour l’apparition du double, la préparation des paumes, Duplication et Ancrage.
+- [Gravity Inverter](https://opengameart.org/content/gravity-inverter) de fvcalderan pour Inversion.
+
+L’API Openverse a refusé la recherche HTTP depuis l’environnement de développement. Les fichiers ci-dessus ont été récupérés directement auprès de leur hébergeur.
+
+Le cri « ora ora » de Barrage vient de la vidéo d’animation « 2026-12-30 03-09-32.mp4 » fournie par le porteur du projet, de 5,56 à 7,40 s. Isolation de la voix par filtrage spectral, réduction du bruit, ajustement de la durée sans transposition et encodage Vorbis mono à 24 kHz. Aucune licence indépendante indiquée pour cet extrait. Cet extrait n’est pas couvert par les licences CC0 des bruitages.

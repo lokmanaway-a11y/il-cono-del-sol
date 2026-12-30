@@ -130,8 +130,8 @@ func snapshot() -> Dictionary:
 			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "rewind": p.rewind,
 			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
 			"grounded": p.is_on_floor() and not p.suppress_floor,
-			"air_jump": p.air_jump_used,
-			"sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06,
+			"air_jump": p.air_jump_used, "barrage_locked": p.barrage_locked,
+			"sliding": p.slide > 0.0, "dashing": p.dash_timer > 1.06 and not p.barrage_locked,
 		}
 	for cube in props:
 		public_props.append({"pos": cube.position, "rot": cube.rotation})
@@ -195,7 +195,9 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.gravity_pending = false
 	target.pin = 0.0
 	target.landing_protected = false
+	target.barrage_locked = false
 	combat.drop_kunai(target.id)
+	combat.cancel_barrage(target.id)
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1

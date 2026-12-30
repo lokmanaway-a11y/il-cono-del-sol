@@ -1,7 +1,7 @@
 extends SceneTree
 # Fichiers mono PCM 16 bits / 16 kHz. Mesure la segmentation et le décodage
 # sans temporisation du mixeur. La latence en jeu se mesure séparément.
-const SYNTHETIC_WITNESSES := 47
+const SYNTHETIC_WITNESSES := 52
 var voice
 var recognized=[]
 var wrong:=0

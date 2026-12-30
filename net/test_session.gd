@@ -2,8 +2,9 @@ extends SceneTree
 
 const Session := preload("res://net/session.gd")
 const Wire := preload("res://net/wire.gd")
-const KIT_HOST := [0, 1, 2, 16, 12]
-const KIT_A := [4, 5, 6, 7, 13]
+const Spells := preload("res://sim/spells.gd")
+const KIT_HOST := [0, 1, 2, Spells.HIRAISHIN, 12]
+const KIT_A := [4, 5, Spells.HIRAISHIN, Spells.BARRAGE, 13]
 const KIT_B := [8, 9, 10, 11, 14]
 
 var session := Session.new()
@@ -69,13 +70,15 @@ func _host() -> void:
 	_check(local_once.jump and local_once.climb and not local_held.jump and local_held.climb,
 		"saut ponctuel et escalade maintenue chez l’hôte")
 	local.jump = false
-	local.cast = 17
+	local.cast = Spells.THROW_KUNAI
 	session.send_input(local)
-	local.cast = 16
+	local.cast = Spells.HIRAISHIN
 	session.send_input(local)
-	_check(session.take_inputs()[1].cast == 17 and session.take_inputs()[1].cast == 16 and session.take_inputs()[1].cast == -1, "kunai et téléportation rapprochés")
+	_check(session.take_inputs()[1].cast == Spells.THROW_KUNAI and session.take_inputs()[1].cast == Spells.HIRAISHIN \
+		and session.take_inputs()[1].cast == -1, "kunai et téléportation rapprochés")
 	print("MATCH")
 	var cast_count := 0
+	var new_casts: Array[int] = []
 	var jump_count := 0
 	var dash_count := 0
 	var a_presses := 0
@@ -95,6 +98,8 @@ func _host() -> void:
 		var first: Dictionary = inputs[id_a]
 		var second: Dictionary = inputs[id_b]
 		cast_count += int(first.cast == 4)
+		if first.cast >= Spells.HIRAISHIN:
+			new_casts.append(first.cast)
 		jump_count += int(first.jump)
 		dash_count += int(first.dash)
 		moved = moved or (first.move.y < -0.49 and first.punch)
@@ -121,6 +126,8 @@ func _host() -> void:
 	_check(a_presses == 2, "le maintien et le clic bref donnent deux appuis reçus (reçu %d)" % a_presses)
 	_check(b_punch_frames == 1, "un appui bref perdu est rejoué une fois au relâchement")
 	_check(cast_count == 1 and jump_count == 1 and dash_count == 1, "impulsions répétées dédupliquées")
+	_check(new_casts == [Spells.BARRAGE, Spells.THROW_KUNAI, Spells.HIRAISHIN],
+		"barrage, lancer de kunai et téléportation du client distingués et dédupliqués")
 	_check(climb_frames > 1 and climb_released and climb_resumed, "maintien, relâchement et reprise de l’escalade (%d pas, relâchement %s, reprise %s)" % [climb_frames,climb_released,climb_resumed])
 	var idle: Dictionary = session.take_inputs()[id_a]
 	_check(idle.move == Vector2.ZERO and not idle.climb, "arrêt après perte prolongée d’entrées")
@@ -193,6 +200,13 @@ func _client() -> void:
 		for _index in range(4):
 			session.send_input(input)
 			await create_timer(0.024).timeout
+		input.cast = Spells.BARRAGE
+		session.send_input(input)
+		await create_timer(0.075).timeout
+		input.cast = Spells.THROW_KUNAI
+		session.send_input(input)
+		input.cast = Spells.HIRAISHIN
+		session.send_input(input)
 	else:
 		var spoof := Wire.voice(session._epoch, _id_named("Ariane"), PackedByteArray([51]))
 		session._send(1, spoof, Session.CHANNEL_VOICE)
@@ -210,6 +224,11 @@ func _client() -> void:
 		for _index in range(6):
 			await create_timer(0.024).timeout
 			session.send_input(Session.IDLE_INPUT)
+		for spell in [Spells.BARRAGE, Spells.THROW_KUNAI]:
+			var unauthorized: Dictionary = Session.IDLE_INPUT.duplicate()
+			unauthorized.cast = spell
+			session.send_input(unauthorized)
+			await create_timer(0.055).timeout
 	if not await _until(func() -> bool: return replays == 1, "résultats puis retour reçus"):
 		return
 	_check(not scores.is_empty() and scores[_id_named("Ariane")].kills == 2, "scores reçus")
@@ -277,7 +296,7 @@ func _capacity() -> void:
 		props.append({"pos": Vector3(index, 0.4, 0)})
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 933, "instantané compact à pleine capacité")
+	_check(packet.size() + Wire.PRIVATE_SIZE == 935, "instantané compact à pleine capacité")
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout
@@ -312,8 +331,13 @@ func _publish(id_a: int, id_b: int) -> void:
 		"wall_mode": 2, "wall_normal": Vector3.RIGHT, "mantle": 0.42, "pin": 1.25, "rewind": 2.75,
 		"grounded": false, "sliding": true, "dashing": true,
 	}
+	var locked := player.duplicate()
+	locked.wall_mode = 0
+	locked.wall_normal = Vector3.ZERO
+	locked.high_ledge = true
+	locked.barrage_locked = true
 	var state := {
-		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: player, id_b: player},
+		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: locked, id_b: player},
 		"props": [{"pos": Vector3(1, 2, 3), "rot": Vector3(0, 1, 0)}],
 		"clones": [{"id": id_a, "pos": Vector3(-2, 0, 5), "yaw": 0.6}],
 	}
@@ -330,7 +354,11 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 		_check(state.players.size() == 3 and state.props.size() == 1 and state.clones.size() == 1, "contenu complet de l’instantané")
 		var player: Dictionary = state.players[session.mine]
 		_check(player.pos == Vector3(1.25, 0, -4.75) and player.crouch, "position et posture")
-		_check(player.wall_mode == 2 and player.wall_normal.is_equal_approx(Vector3.RIGHT), "course sur un mur")
+		if role != "a":
+			_check(player.wall_mode == 2 and player.wall_normal.is_equal_approx(Vector3.RIGHT), "course sur un mur")
+		var held: Dictionary = state.players[_id_named("Ariane")]
+		_check(held.barrage_locked and held.high_ledge and held.wall_mode == 0,
+			"immobilisation du barrage transmise sans écraser le drapeau de rebord")
 		_check(not player.grounded and player.sliding and player.dashing, "états du parkour")
 		_check(is_equal_approx(player.stun, 0.17) and absf(player.yaw - 1.25) < 0.001, "quantification de l’instantané")
 		_check(absf(player.mantle - 0.42) <= 1.0 / 255.0 and player.pin == 1.25 and player.rewind == 2.75,
@@ -344,8 +372,9 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 
 func _private(value: float) -> Dictionary:
 	var cooldowns := []
-	cooldowns.resize(17)
+	cooldowns.resize(Spells.CD.size())
 	cooldowns.fill(value)
+	cooldowns[Spells.BARRAGE] = value - 1.0
 	return {"cd": cooldowns, "ult": value, "marked": value == 17.0, "kunai": int(value / 8.0)}
 
 func _event(kind: String, id: int, message: String) -> Dictionary:
@@ -363,6 +392,9 @@ func _public_effects(source: int) -> Array[Dictionary]:
 		{"kind": "shot", "id": source, "target": 0, "spell": 5, "a": origin, "b": point, "value": 34.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": origin, "b": point, "value": 0.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": point, "b": Vector3(1, 0, -15), "value": 1.5, "msg": ""},
+		{"kind": "cast", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, -0.8), "value": 0.0, "msg": ""},
+		{"kind": "impact", "id": source, "target": 1, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, 0), "value": 13.0, "msg": ""},
+		{"kind": "miss", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": origin, "value": 0.0, "msg": "Barrage interrompu"},
 		{"kind": "punch", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.5, "msg": ""},
 		{"kind": "kill", "id": source, "target": 1, "spell": -1, "a": origin, "b": point, "value": 0.0, "msg": "Point public"},
 	]

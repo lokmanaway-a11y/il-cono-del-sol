@@ -40,7 +40,9 @@ func receive(state: Dictionary, mine: int, ack: int) -> void:
 		frames.pop_front()
 	if not state.players.has(mine):return
 	var p: Dictionary = state.players[mine]
-	var forced: bool = p.respawn > 0 or p.stun > 0 or p.pin > 0 or p.rewind > 0 or body.inverted != (p.inv > 0)
+	var locked: bool = p.get("barrage_locked", false)
+	var forced: bool = p.respawn > 0 or p.stun > 0 or p.pin > 0 or p.rewind > 0 or body.inverted != (p.inv > 0) \
+		or locked or body.barrage_locked != locked
 	if not initialized or forced or not history.has(ack):
 		if not initialized or forced or body.position.distance_to(p.pos) > 2.0:
 			_snap(p)
@@ -57,6 +59,7 @@ func receive(state: Dictionary, mine: int, ack: int) -> void:
 	last_ack = ack
 	for key in ["inv","stun","pin","respawn","hp"]:
 		body.set(key,p[key])
+	body.barrage_locked = locked
 
 func _snap(p: Dictionary) -> void:
 	body.reset_to(p.pos)
@@ -73,11 +76,12 @@ func predict(dt: float, input: Dictionary, p: Dictionary, serial: int) -> void:
 	body.update_timers(dt)
 	body.move_tick(dt,input)
 	var shift := correction * (1.-exp(-12.*dt))
-	if shift.length_squared() > .000001:
+	if not body.barrage_locked and shift.length_squared() > .000001:
 		body.move_and_collide(shift)
 		correction -= shift
 	history[serial] = {"pos":body.position,"vel":body.velocity}
 	if history.size() > 180:history.erase(history.keys()[0])
+	if body.barrage_locked:return
 	p.pos = body.position
 	p.vel = body.velocity
 	p.grounded = body.is_on_floor()

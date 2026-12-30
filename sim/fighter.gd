@@ -66,6 +66,7 @@ var impact_owner := 0
 var impact_speed := 0.0
 var non_floor_impact_speed := 0.0
 var landing_protected := false
+var barrage_locked := false
 var stagger := 0.0
 var slide := 0.0
 var dash_timer := 0.0
@@ -137,8 +138,9 @@ func move_direction(move: Vector2) -> Vector3:
 	return Vector3(move.x, 0.0, move.y).rotated(Vector3.UP, yaw).limit_length()
 
 func update_timers(dt: float) -> void:
-	for index in Spells.HIRAISHIN:
-		cd[index] = maxf(0.0, cd[index] - dt)
+	for index in cd.size():
+		if index != Spells.HIRAISHIN:
+			cd[index] = maxf(0.0, cd[index] - dt)
 	if cd[Spells.HIRAISHIN] > 0.0:
 		cd[Spells.HIRAISHIN] -= dt
 		while cd[Spells.HIRAISHIN] <= 0.00001:
@@ -188,6 +190,19 @@ func cancel_traversal() -> void:
 	_leave_wall(false)
 	rewind = 0.0
 	rewind_path.clear()
+
+func hold_barrage() -> void:
+	barrage_locked = true
+	cancel_traversal()
+	if not gravity_pending and pin <= 0.0:
+		velocity = Vector3.ZERO
+	slide = 0.0
+	jump_buffer = 0.0
+	coyote = 0.0
+	hop_window = 0.0
+	charging = false
+	charge = 0.0
+	release_charge = -1.0
 
 func start_gravity(source: int) -> void:
 	cancel_traversal()
@@ -251,6 +266,7 @@ func reset_to(spawn: Vector3) -> void:
 	impact_speed = 0.0
 	non_floor_impact_speed = 0.0
 	landing_protected = false
+	barrage_locked = false
 	attacker_time = 0.0
 	last_attacker = 0
 	jump_buffer = 0.0
@@ -286,6 +302,9 @@ func move_tick(dt: float, input: Dictionary) -> void:
 		else:
 			velocity = Vector3.DOWN * maxf(0.5, -velocity.y + GRAVITY * dt)
 		move_and_slide()
+		return
+	if barrage_locked:
+		velocity = Vector3.ZERO
 		return
 	if rewind > 0.0:
 		_move_rewind(dt)

@@ -1,12 +1,13 @@
 """Prépare les WAV de test à partir de deux modèles Piper locaux et de leurs fichiers JSON."""
 import wave,numpy as np, pathlib as p, scipy.signal
 from piper import PiperVoice
-# La dernière entrée donne à Piper la prononciation française de Hiraishin.
-words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne']
+# « Iraï chîne » donne à Piper la prononciation française de Hiraishin.
+words=['Effacement','Paralysie','Répulsion','Permutation','Retour','Gravité','Inversion','Ancrage','Silence','Ricochet','Duplication','Compression','Rupture spatiale','Sphère de l’espace infini','Boucle temporelle','Paume des mille mains','Iraï chîne','Barrage']
 neg=['bonjour','tu me vois','salut tout le monde','tu m’entends','tu vas faire quoi','retourne à gauche','non','je reviens','regarde là haut','merci','pression','gravité retour','un retour','je te vois','attention','compression de données','il est où','pas maintenant','je vais utiliser gravité','tu es où','ferme la porte','attends je vais le pousser','effacement s’il te plaît','répression','la gravité','coucou','d’accord','retour retour','projection',
      'paume','mille mains','paume des deux mains','paume des mille mètres','pomme des mille pains','je lance paume des mille mains','paume des mille mains du temple',
      'Hiroshima','racine','la Chine','il ira en Chine','il ira chez nous','ira chiner','irai','Hiraishin maintenant',
-     'ira en Chine','Irak et Chine','Iran et Chine']
+     'ira en Chine','Irak et Chine','Iran et Chine',
+     'barrage de coups','barrage de coupe','barrage en cours','barrage de coups de pied','je lance un barrage de coups']
 for name in ['tom','siwis']:
  model=PiperVoice.load(name+'.onnx')
  path=p.Path('fixtures')/name

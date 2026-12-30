@@ -1,4 +1,4 @@
-# Transport natif v7
+# Transport natif v8
 
 Le PC hôte réserve 127.0.0.1:7777 avant d’exécuter cloudflared. L’option Wi-Fi, choisie explicitement, bascule vers une écoute sur toutes les interfaces et coupe le tunnel. En mode Internet le tunnel public transfère directement les requêtes WebSocket vers Godot. Le client transforme l’invitation en WSS sans port ni chemin particulier. Le portail HTTP et ENet ne participent plus aux parties.
 
@@ -16,7 +16,7 @@ L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue le m
 
 Les états des joueurs et objets sont groupés à 20 Hz. Les deux IA optionnelles utilisent ensemble un paquet binaire à 15 Hz. Le rendu invité interpole les joueurs distants avec un tampon de 100 ms. Le transport est fiable et ordonné pour le lancement, les événements, les résultats et le chat. Si le tampon sortant dépasse 64 Kio, les prochains états et trames de voix sont omis pour limiter les files d’attente. Une perte TCP reste susceptible d’augmenter la latence. Le jeu ne possède pas de migration automatique d’hôte.
 
-La partie privée v7 compte 41 octets, dont 17 recharges, deux bits de stock de kunais et un bit d’ancrage. Un instantané de 8 joueurs, 16 objets et 8 doubles occupe 933 octets avec cet état. La sélection des apparences refuse l’indice 4 du mannequin. Le transport des entrées admet 17 pour le lancer uniquement si le kit de l’émetteur contient 16. Les événements publics restent limités au catalogue.
+La partie privée v8 compte 43 octets, dont 18 recharges, deux bits de stock de kunais et un bit d’ancrage. Un instantané de 8 joueurs, 16 objets et 8 doubles occupe 935 octets avec cet état. La sélection des apparences refuse l’indice 4 du mannequin. Le transport des entrées réserve l’action 18 au lancer de kunai et exige Hiraishin (16) dans le kit. Barrage (17) occupe un emplacement de sort classique. L’instantané public synchronise l’immobilisation de la cible sans exposer le kit du lanceur.
 
 ## Reproduction
 

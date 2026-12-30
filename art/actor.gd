@@ -82,7 +82,23 @@ func _skin_mesh():
 	g.smooth_skin = true
 	return g
 
+const ACCESSORIES="res://art/accessoires.res"
+
 func _dummy():
+	var bank=load(ACCESSORIES)
+	for i in 12:
+		var parent=self if i<6 else limbs[i-4] if i<10 else knees[i-10]
+		var part=MeshInstance3D.new()
+		part.mesh=bank.meshes[i]
+		part.transform=bank.rest[i]
+		parent.add_child(part)
+		if i<6:limbs.append(part)
+		elif i<8:elbows.append(part)
+		elif i<10:knees.append(part)
+		else:shoes.append(part)
+	body=limbs[0]
+
+func sculpt_dummy():
 	var coat=JACKETS[skin]
 	var color=ACCENTS[skin]
 	var hair=HAIR[skin]
@@ -479,6 +495,18 @@ func collapse(parent,velocity):
 	corpse.get_tree().create_timer(2.4).timeout.connect(corpse.queue_free)
 
 static func hand(parent,side,skin_id):
+	var hand_mesh=MeshInstance3D.new()
+	var bank=load(ACCESSORIES)
+	hand_mesh.mesh=bank.meshes[12+skin_id*2+int(side>0)]
+	parent.add_child(hand_mesh)
+	hand_mesh.scale=Vector3.ONE*.87
+	hand_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shader=ShaderMaterial.new()
+	shader.shader=preload("res://art/fists.gdshader")
+	hand_mesh.material_override=shader
+	return hand_mesh
+
+static func sculpt_hand(parent,side,skin_id):
 	var g=G.new()
 	g.smooth_skin=true
 	var ink=JACKETS[skin_id]
@@ -498,10 +526,4 @@ static func hand(parent,side,skin_id):
 	g.taper(Vector3(-side*.076,.001,.031),Vector3(-side*.104,.027,-.085),.036,.042,"494057",1.,7)
 	for j in 2:g.bar(Vector3(-.073,.064+j*.001,.019+j*.019),Vector3(.071,.064+j*.001,.017+j*.019),.016,TAPE)
 	g.bar(Vector3(-.066,.071,-.017),Vector3(.056,.067,.017),.014,accent)
-	var hand_mesh=g.finish(parent,false)
-	hand_mesh.scale=Vector3.ONE*.87
-	hand_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var shader=ShaderMaterial.new()
-	shader.shader=preload("res://art/fists.gdshader")
-	hand_mesh.material_override=shader
-	return hand_mesh
+	return g.finish(parent,false)

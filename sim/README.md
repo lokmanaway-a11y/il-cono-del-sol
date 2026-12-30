@@ -37,6 +37,7 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 14 | Boucle temporelle | 30 s | 22 m | Ramène périodiquement les cibles présentes dans 5,8 m à leur position et vitesse d’entrée dans la zone. |
 | 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts à la cible visée si elle reste visible à 2,15 m du point. Étourdit 0,65 s avant résistance. |
 | 16 | Hiraishin | 6 s par kunai | 48 m | Technique classique. X lance le kunai à 30 m/s sans dégâts. La voix ou la touche du sort échange la place du joueur avec le dernier kunai, même en vol. De 1 à 3 en réserve avant utilisation. |
+| 17 | Barrage | 9 s | 3,8 m | Le double enchaîne 12 frappes de 3 PV puis un direct de 12 PV avec projection. La cible reste immobilisée tant que le lanceur la vise et que rien ne bloque les coups. |
 
 La propulsion personnelle de Répulsion et le saut spatial d’Effacement arment une protection contre les dégâts de chute pour le premier contact avec un sol praticable. Les coups adverses, Gravité et la limite basse de l’arène conservent leurs effets.
 
@@ -44,7 +45,9 @@ Les quatre ultimes se déclenchent immédiatement avec une jauge pleine. Recharg
 
 ## Tirs et événements
 
-Hiraishin est le sort 16. L’action 17 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
+Barrage commence à 0,20 s, espace les directs de 85 ms et projette à 1,30 s. La prise interdit les déplacements, le dash, les sauts, les coups de poing et les sorts sans empêcher la victime de regarder autour d’elle. Si la visée dévie ou si la rafale est interrompue, la victime reprend le contrôle immédiatement. L’hôte décide des touches. Le double animé est purement visuel.
+
+Hiraishin est le sort 16. L’action 18 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
 
 Les sorts offensifs disponibles consomment leur recharge dès le tir, y compris dans le vide. Effacement, Paralysie et Permutation suivent le rayon de visée jusqu’au premier obstacle ou à la première cible. Répulsion couvre un cône. Ancrage s’applique au lanceur en l’absence de cible. Effacement peut être renvoyé par Ricochet ou bloqué par Ancrage. La résistance au contrôle ramène son étourdissement de 0,80 à 0,272 s.
 

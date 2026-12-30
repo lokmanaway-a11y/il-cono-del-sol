@@ -39,19 +39,19 @@ func _run() -> void:
 	while _voice._worker_port == 0 and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if _voice._worker_port == 0:
-		printerr("Service Kroko non disponible : %s" % _voice.status)
+		printerr("Service tinyASR non disponible : %s" % _voice.status)
 		quit(2)
 		return
 	var latencies: Array[int] = []
 	for spell in Voice.WORDS.size():
 		_voice.configure(_kit_for(spell), "Default", 0.65, true, false, true, 0.5)
 		var report: Dictionary = await _sample("france", spell)
-		_check(report.get("spell", -1) == spell, "Kroko via AudioEffectCapture : %s (%s)" % [Voice.WORDS[spell], _voice.detail])
+		_check(report.get("spell", -1) == spell, "tinyASR via AudioEffectCapture : %s (%s)" % [Voice.WORDS[spell], _voice.detail])
 		if report.get("spell", -1) == spell:
 			latencies.append(report.latency)
 	latencies.sort()
 	if not latencies.is_empty():
-		print("Reconnaissance Godot → Kroko : %d/%d, fin du signal → événement médiane %d ms, max %d ms" % [
+		print("Reconnaissance Godot → tinyASR : %d/%d, fin du signal → événement médiane %d ms, max %d ms" % [
 			latencies.size(), Voice.WORDS.size(), latencies[latencies.size() >> 1], latencies.back()])
 	_voice.configure(range(Voice.WORDS.size()), "Default", 0.65, true, false, true, 0.5)
 	var weak_count := 0
@@ -175,7 +175,7 @@ func _check_chat() -> void:
 	_packets.clear()
 	_packet_times.clear()
 	await _sample("france", 13)
-	_check(_packets.size() >= 5, "émission chat sans Kroko")
+	_check(_packets.size() >= 5, "émission chat sans tinyASR")
 	var packet_bytes := PackedByteArray()
 	for index in _packets.size():
 		packet_bytes = _packets[index]

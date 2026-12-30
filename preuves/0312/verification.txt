@@ -1,0 +1,155 @@
+test_sim 0 Il Cono del Sol · Simulation : 116 vérifications réussies.
+test_arena 0 Il Cono del Sol · Combat, bots et parkour de la supérette vérifiés sur la carte.
+air_spells 0 Sorts aériens · 17 vérifications, 0 échec(s).
+air_traversal 0 Parkour aérien · 14 vérifications, 0 échec(s).
+city 0 Kasumi fini, échecs 0
+facades 0 Façades et basket · 37 vérifications · 0 échecs
+gestures 0 Gestes, ancrage du buste et sons, erreurs 0
+hiraishin 0 Hiraishin · 24 vérifications, 0 échec(s).
+landing39 0 Déplacements et réceptions 0.3.9 · 20 vérifications, 0 échec(s).
+modeles 0 Polly · 8910 triangles · 10 surfaces · 6 matériaux · 18 os Skeleton3D · 12 pivots corporels
+motion 0 41 mouvements, 1770 poses, 28 états de jeu ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Jump_Start
+palms_exit 0 Paume · 3 trajectoires, 6684 vérifications, 0 échec(s)
+parkour_preview 0 SUITE true true true hauteur 5.51755571365356 frames 0
+props 0 Objets dynamiques, erreurs 0
+punch 0 6 tenues, charge en vue subjective et à distance / 0 échec(s)
+rift 0 Effacement 9.95 m / écart final 0.0 / échecs 0
+rig56 0 Raiden · 4 modèles × 56 os, 15154 vérifications, 0 échec(s)
+shutters 0 Il Cono del Sol · Maçonnerie : 42 vérifications, 0 échec(s).
+signs 0 20 panneaux contrôlés, erreurs 0
+sphere_attraction 0 9 vérifications · 0 échecs
+traces 0 Appuis · 228 vérifications · 0 échecs
+voice_transcripts 0 Vérifications de la reconnaissance : 0 échec(s)
+wall 0 Il Cono del Sol · Murs : 76 vérifications, 0 échec(s).
+barrage_sim 0 Barrage · 25 vérifications, 0 échec(s).
+barrage_pose 0 Barrage · 5 tenues, 13 frappes, 4485 vérifications, 0 échec(s)
+entree 0 Lancement des modes, sélection et accès à Kasumi · 0 échecs
+kunai_visual 0 Kunai · 45 vérifications, 3 tintement(s), 0 échec(s)
+sphere_audio 0 Sphère · vie 0.24739850997925 / erreurs 0
+barrage_skin0 0 CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin1 0 CAPTURE Barrage · 1 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin2 0 CAPTURE Barrage · 2 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin3 0 CAPTURE Barrage · 3 · 13 impacts, 52.0 PV, 0 échecs
+barrage_skin5 0 CAPTURE Barrage · 5 · 13 impacts, 52.0 PV, 0 échecs
+invite 0 Invitations, journal du tunnel et réponses DNS hors connexion OK
+net 0 outdated OK
+duo 0 MATCH CLIENT ["punch", "hit", "kill", "cast", "cast"] OK
+duel 0 MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+kunai_combat 0 MATCH CLIENT ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK
+coupures 0 Bilan : cinq scénarios réussis.
+endurance 0 Manche results morts 29 temps mur (ms) 75199 pic mesuré de nœuds 594
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CAPTURE Barrage · 1 · 13 impacts, 52.0 PV, 0 échecs
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CAPTURE Barrage · 2 · 13 impacts, 52.0 PV, 0 échecs
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CAPTURE Barrage · 3 · 13 impacts, 52.0 PV, 0 échecs
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+CAPTURE Barrage · 5 · 13 impacts, 52.0 PV, 0 échecs
+
+Duel Barrage 1
+BARRAGE prise 0.20217388888889 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.55272944444444 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.11666666666667
+RESPAWN 100.0 t=2.65000000000001
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+BARRAGE prise 0.20155833333333 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.55877633333333 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.11666679382324
+RESPAWN 100.0 t=2.61666655540466
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+
+Duel Barrage 2
+BARRAGE prise 0.20361955555556 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.55909988888889 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.11666666666667
+RESPAWN 100.0 t=2.65000000000001
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+BARRAGE prise 0.20160555555556 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.55712733333333 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.11666679382324
+RESPAWN 100.0 t=2.61666655540466
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+
+Duel Barrage 3
+BARRAGE prise 0.2 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.54444444444444 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.1
+RESPAWN 100.0 t=2.63333333333335
+MATCH HÔTE ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+BARRAGE prise 0.23419311111111 s, cri true, échelle (1.4, 1.4, 1.4)
+BARRAGE en cours 0.54530422222222 s, cri true, échelle (1.4, 1.4, 1.4)
+KILL 1 t=5.06666660308838
+RESPAWN 100.0 t=2.61666655540466
+MATCH CLIENT ["punch", "cast", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "impact", "hit", "kill", "impact", "cast"] OK
+
+pack.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+
+demarrage.txt
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+Completed load for: 'res://main.tscn' remapped 'res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn' at thread 0
+Completed load for: 'res://world/kasumi_static.scn' remapped 'res://world/kasumi_static.scn' at thread 0
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+
+wine.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Completed load for: 'res://main.tscn' remapped 'res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn' at thread -1
+Completed load for: 'res://world/kasumi_static.scn' remapped 'res://world/kasumi_static.scn' at thread 0
+
+godot-mixer-final
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Reconnaissance Godot → tinyASR : 18/18, fin du signal → événement médiane 392 ms, max 603 ms
+Signaux faibles à −24 dB : 6/6
+Pousser à incanter : relâchement → événement 472 ms
+Vérifications Godot : 0 échec(s)
+
+lot-reference-final
+fixtures/tom/9.wav attendu 9 reçu [] Entendu « Retoché. »
+fixtures/tom/17.wav attendu 17 reçu [] Entendu « Par âge »
+Synthèse · 34 / 36 commandes · 0 confusions · 0 / 104 témoins déclenchés
+Voix humaines · 11 / 11 commandes · 0 confusions · 0 faux positifs
+
+Exit status: 1
+
+microphone-final
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+fixtures/siwis/17.wav → [[17, "Barrage"]] · « Barrage. »   →   Barrage
+fixtures/tom/65.wav → [] · Entendu « Barrage de coup. »
+humans/répulsion0.wav → [[2, "Répulsion"]] · « La répulsion. »   →   Répulsion
+Micro virtuel · 0 échec(s)
+
+transcriptions
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Vérifications de la reconnaissance : 0 échec(s)
+
+wine-worker-final
+17.wav → « Barrage. » (181 ms)
+9.wav → « Récochet. » (280 ms)
+65.wav → « Barrage de cou. » (197 ms)
+
+Exit status: 0

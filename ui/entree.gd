@@ -23,6 +23,7 @@ var rush=AudioStreamPlayer.new()
 var accent=Color("f33626")
 var subtitle=""
 var light_motion=false
+var controller
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -44,6 +45,7 @@ func start(previous,destination,game):
 	var fight=destination=="game" and previous in ["loadout","lobby","waiting"]
 	if not opens and not fight:return
 	if DisplayServer.get_name()=="headless":return
+	controller=game
 	page=destination
 	pass_data=SCENES[page]
 	age=0.
@@ -106,6 +108,11 @@ func bar(x,y,w,h,c,lean=0.):
 func _draw():
 	if not visible:return
 	var t=elapsed
+	if page=="game" and t<.69:
+		var fraction=controller.preparation.fraction()*.7
+		if controller.playing:fraction+=.15
+		if not controller.state.is_empty():fraction+=.15
+		preload("res://ui/chargement.gd").draw(self,"KASUMI    /    CARTE" if fraction<.99 else "KASUMI    /    PRÊT",Vector2(937,764),421,fraction)
 	if light_motion:
 		draw_rect(Rect2(0,0,1440,810),Color(.035,.045,.089,.42*(1.-t)))
 		return

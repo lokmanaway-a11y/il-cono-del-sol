@@ -2,15 +2,17 @@ extends Node3D
 const G=preload("res://art/geometry.gd")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
-var sounds={}
+const BANK=preload("res://art/reserve.res")
 var rng=RandomNumberGenerator.new()
 
 func _ready():
 	rng.seed=12135
 
-# Transitoires et balayages de fréquence générés à la première utilisation.
 func sound(id):
-	if sounds.has(id):return sounds[id]
+	return BANK.voices[id]
+
+# Compilation hors jeu des transitoires et balayages de fréquence.
+func synthesize(id):
 	var frequency=[820,2200,124,610,407,88,344,126,1010,1610,540,95,162,69,758,164,92,58,385,68][id]
 	var len_s=[.37,.32,.4,.32,.58,.54,.49,.3,.38,.32,.47,.59,.78,1.34,1.05,.15,.19,.56,.58,.085][id]
 	var total=int(len_s*22050)
@@ -32,7 +34,6 @@ func sound(id):
 	audio.format=AudioStreamWAV.FORMAT_16_BITS
 	audio.mix_rate=22050
 	audio.data=data
-	sounds[id]=audio
 	return audio
 
 # Une couche enregistrée par sort, en complément de sa signature synthétique.
@@ -46,6 +47,11 @@ func cue(p,name_id:String,vol:float,pitch:=1.):
 func play_at(p,id,vol=0.):
 	if id==0:
 		emit_at(p,preload("res://art/audio/effacement.ogg"),vol-1.,1.)
+		return
+	if id in [6,7,10]:
+		var cast={6:"renversement",7:"ancrage",10:"apparition"}[id]
+		cue(p,cast,vol-3.)
+		emit_at(p,sound(id),vol-12.,1.)
 		return
 	if id==19:
 		cue(p,STEPS.pick_random(),vol+5.)
@@ -66,14 +72,19 @@ func emit_at(p,stream,vol,pitch,variation:=.06,unit_size:=8.):
 	player.finished.connect(player.queue_free)
 	player.play()
 
-func ring(p,r,col,axis,duration,mode=0,delay=0.):
-	var m=MeshInstance3D.new()
+static var hoop:TorusMesh
+static func make_hoop():
 	var torus=TorusMesh.new()
 	torus.rings=46
 	torus.ring_segments=4
 	torus.inner_radius=.966
 	torus.outer_radius=1.
-	m.mesh=torus
+	return torus
+
+func ring(p,r,col,axis,duration,mode=0,delay=0.):
+	var m=MeshInstance3D.new()
+	if not hoop:hoop=make_hoop()
+	m.mesh=hoop
 	m.material_override=StandardMaterial3D.new()
 	m.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.material_override.albedo_color=col
@@ -252,7 +263,8 @@ func effect(e):
 				var guardian=preload("res://art/palms.gd").new()
 				add_child(guardian)
 				guardian.summon(e.a,p,e.value)
-				cue(e.a,"bong_001",-1.,.61)
+				cue(e.a,"bong_001",-5.,.61)
+				cue(e.a,"apparition",-8.,1.64)
 				return
 			if id==5 and e.msg=="Plaqué au sol":
 				play_at(p,17,-3)
