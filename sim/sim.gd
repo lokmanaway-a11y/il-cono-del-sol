@@ -146,8 +146,9 @@ func private_state(id: int) -> Dictionary:
 		var empty: Array[float] = []
 		empty.resize(Spells.CD.size())
 		empty.fill(0.0)
-		return {"cd": empty, "ult": 0.0}
-	return {"cd": player.cd.duplicate(), "ult": player.ult}
+		return {"cd": empty, "ult": 0.0, "kunai": 0, "marked": false}
+	return {"cd": player.cd.duplicate(), "ult": player.ult,
+		"kunai": player.kunai_stock, "marked": combat.kunai_anchors.has(id)}
 
 func emit_effect(kind: String, id: int, target: int, spell: int, a: Vector3, b: Vector3, value: float = 0.0, msg: String = "") -> void:
 	fx.emit({"kind": kind, "id": id, "target": target, "spell": spell, "a": a, "b": b, "value": value, "msg": msg})
@@ -193,6 +194,8 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.cancel_traversal()
 	target.gravity_pending = false
 	target.pin = 0.0
+	target.landing_protected = false
+	combat.drop_kunai(target.id)
 	if credit != null and credit != target:
 		if target.id != -1:
 			credit.kills += 1
@@ -298,6 +301,9 @@ func _add_player(id: int, kit: Array, slot: int, pact: int = 0) -> void:
 	spawn_slots[id] = slot % spawns.size()
 	player.reset_to(spawns[spawn_slots[id]])
 	player.spawn_guard = 0.0
+	if player.kit.has(Spells.HIRAISHIN) or (training and id == 1):
+		player.kunai_stock = 1
+		player.cd[Spells.HIRAISHIN] = Spells.CD[Spells.HIRAISHIN]
 	if id == -1: player.yaw = PI
 
 func _respawn(player: Fighter) -> void:
@@ -350,6 +356,9 @@ func _update_clones(dt: float) -> void:
 func _check_impact(player: Fighter) -> void:
 	if not alive(player):
 		return
+	var protected_landing := player.landing_protected
+	if player.is_on_floor() and not player.suppress_floor:
+		player.landing_protected = false
 	if player.gravity_pending:
 		if player.is_on_floor():
 			player.gravity_pending = false
@@ -368,9 +377,11 @@ func _check_impact(player: Fighter) -> void:
 		var impact_damage := clampf((player.impact_speed - 7.1) * 2.15, 3.0, 39.0)
 		damage(player, impact_damage, player.impact_owner, player.impact_spell, "Impact")
 		player.impact_time = 0.0
-	elif player.impact_speed > 13.4:
-		var attacker := player.last_attacker if player.attacker_time > 0.0 else 0
-		damage(player, minf(42.0, (player.impact_speed - 13.4) * 2.5), attacker, -1, "Chute")
+	else:
+		var fall_speed := player.non_floor_impact_speed if protected_landing else player.impact_speed
+		if fall_speed > 13.4:
+			var attacker := player.last_attacker if player.attacker_time > 0.0 else 0
+			damage(player, minf(42.0, (fall_speed - 13.4) * 2.5), attacker, -1, "Chute")
 
 func _check_prop_impact(cube: Prop) -> void:
 	var speed := maxf(cube.last_velocity.length(), cube.linear_velocity.length())

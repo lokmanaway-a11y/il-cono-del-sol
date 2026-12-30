@@ -64,7 +64,7 @@ func show_page(dest):
 		field("nick",game.cfg.nick,214,24)
 		if dest=="join":field("address",game.address,324,256)
 	if dest in ["loadout","gallery"]:
-		index=0 if dest=="gallery" else [0,3,4,10,1,6,7,8,2,5,9,11].find(game.kit[0])+1
+		index=0 if dest=="gallery" else [0,3,4,10,16,1,6,7,8,2,5,9,11].find(game.kit[0])+1
 		select_slot=0
 		preview=SubViewport.new()
 		preview.transparent_bg=true
@@ -267,7 +267,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.8",1377,755,14,W)
+	right("APERÇU    0.3.9",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -449,14 +449,15 @@ func icon(id,x,y,rad,c):
 
 func choose(i):
 	game.selection=i
-	if i>=12:game.kit[4]=i
+	if i>=12 and i<=15:game.kit[4]=i
 	elif i in game.kit:select_slot=game.kit.find(i)
 	else:
 		game.kit[select_slot]=i
 		select_slot=(select_slot+1)%4
 
 func change_skin(d):
-	game.cfg.skin=posmod(game.cfg.skin+d,4)
+	var skins=game.Session.SKINS
+	game.cfg.skin=skins[posmod(skins.find(game.cfg.skin)+d,skins.size())]
 	new_doll()
 func validate():
 	game.save()
@@ -468,17 +469,17 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SÉLECTION SECRÈTE",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les seize incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les dix-sept incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	var order=[0,3,4,10,1,6,7,8,2,5,9,11,12,13,14,15]
-	for n in 16:
+	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,12,13,14,15]
+	for n in order.size():
 		var i=order[n]
-		var ult=i>=12
-		var w=201
+		var ult=i>=12 and i<=15
+		var w=159 if n<5 else 201
 		var h=83 if ult else 97
-		var x=84+(i-12)*(w+11) if ult else 84+(n%4)*(w+11)
-		var y=575 if ult else 196+floori(n/4.)*119
+		var x=84+n*169 if n<5 else 84+((n-5)%4)*212
+		var y=575 if ult else 196+(0 if n<5 else 1+floori((n-5)/4.))*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
 		var slot=game.kit.find(i)
@@ -496,8 +497,8 @@ func loadout():
 			text(P.DAMAGE[i],x+51,y+66,13,c,B)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,18,W,I,w)
-			mid(P.DAMAGE[i],x+w*.5,y+91,13,c,B,w)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,16 if n<5 else 18,W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+91,12 if n<5 else 13,c,B,w)
 		if over:game.selection=i
 	for n in 3:text(["DÉPLACEMENT ET LEURRE","ENTRAVE","DÉGÂTS ET RENVOI"][n],85,191+n*119,14,GOLD,B)
 	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
@@ -508,11 +509,14 @@ func loadout():
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
 	text(P.MODE[id]+speed,970,239,17,col)
-	draw_multiline_string(R,Vector2(970,270),P.DESC[id],HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
+	var detail=P.DESC[id]
+	if id==16 and game.cfg.voice==0:
+		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
+	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
 	if preview:draw_texture_rect(preview.get_texture(),Rect2(1036,311,242,297),false)
 	btn("‹",995,471,53,Callable(self,"change_skin").bind(-1),false,49)
 	btn("›",1264,471,53,Callable(self,"change_skin").bind(1),false,49)
-	mid(["REI","SORA","KAI","MIKA"][game.cfg.skin],1155,647,25,W,I)
+	mid(["REI","SORA","KAI","MIKA","","POLLY"][game.cfg.skin],1155,647,25,W,I)
 	btn("ENTRER À KASUMI" if game.solo else "VALIDER EN SECRET",966,691,373,validate,true)
 	btn("RETOUR",84,691,182,game.back)
 	var p=game.cfg.pact
@@ -592,6 +596,9 @@ func pause():
 	text("COMMANDES",493,208,26,W,I)
 	text("B",493,722,17,GOLD)
 	text("Changer de caméra",634,722,17,W,R)
+	if 16 in game.kit or game.solo:
+		text("X",980,721,17,GOLD)
+		text("Lancer le kunai",1011,721,17,W,R)
 	var keys=["ZQSD" if game.cfg.azerty else "WASD","Maj","Espace","Ctrl ou C","E","Clic gauche","Clic droit",["1 à 4  /  F","Tenir V","Voix"][game.cfg.voice],"M","Tab","R" if game.solo else "Échap"]
 	var desc=["Se déplacer","Courir","Saut · tenir vers ou le long du mur","S’accroupir ou glisser","Esquiver","Poing 18 PV · maintenir pour 36 PV","Viser  ·  Alt pour Ancrage sur soi","Sorts et ultime" if game.cfg.voice==0 else "Prononcer le nom du sort","Couper / activer le chat sortant","Classement","Tout recharger" if game.solo else "Reprendre"]
 	for j in keys.size():
@@ -713,8 +720,9 @@ func hud():
 func seal(id:int,x:float,y:float,slot:int,now:int):
 	var col=Color(P.COLORS[id])
 	var cd=game.personal.cd[id]
-	var ultimate=id>=12
+	var ultimate=id>=12 and id<=15
 	var locked=cd>.02 or (ultimate and game.personal.ult<100)
+	if id==16:locked=not game.personal.get("marked",false) and game.personal.get("kunai",0)==0
 	var radius=42. if ultimate else 36.
 	var center=Vector2(x,y)
 	var flashing=now<game.word_end and game.word==P.NAMES[id]
@@ -746,6 +754,13 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 		mid("F" if slot==4 else str(slot+1),x-30,y-21,15,W,I,24)
 	var label=P.NAMES[id]
 	var lines=[label]
+	if id==16:
+		var blades=game.personal.get("kunai",0)
+		lines.append("X  ·  %d/3"%blades)
+		for j in 3:
+			draw_circle(Vector2(x-11+j*11,y-44),3.7,line if j<blades else Color(FADE,.4),true,-1.,true)
+		if game.personal.get("marked",false):
+			draw_arc(center,radius+4,0.,TAU,48,line,2.,true)
 	if ultimate:lines=["Sphère de","l’espace infini"] if id==13 else (["Paume des","mille mains"] if id==15 else Array(label.split(" ")))
 	for j in lines.size():
 		var origin=Vector2(x-68,y+64+j*17)

@@ -15,7 +15,7 @@ func run():
 			printerr(problem)
 			quit(1)
 			return
-	var end=Time.get_ticks_msec()+88000
+	var end=Time.get_ticks_msec()+1560000
 	var opened=false
 	while Time.get_ticks_msec()<end:
 		await process_frame
@@ -30,7 +30,7 @@ func run():
 				var handle=FileAccess.open(file,FileAccess.WRITE)
 				handle.store_string(session.tunnel.link)
 				handle.close()
-				print("DNS et tunnel prêts")
+				print("DNS et tunnel prêts ",session.tunnel.dns_method, " + WSS, joueurs avant invitation ",session.roster.size())
 				opened=true
 			elif not server and FileAccess.file_exists(file):
 				opened=session.join_room(FileAccess.get_file_as_string(file),"Invité",1)

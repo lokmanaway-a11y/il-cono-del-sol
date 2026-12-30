@@ -1,6 +1,6 @@
-# Il Cono del Sol · Aperçu 0.3.8 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.9 · Windows x64
 
-[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.8/Il-Cono-del-Sol-038.zip) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
+[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.9/Il-Cono-del-Sol-039.zip) · [Polly et Hiraishin](preuves/039/Hiraishin.mp4) · [Effacement](preuves/039/Effacement.mp4) · [Tests 0.3.9](preuves/039/README.md) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
 
 ## Jouer à plusieurs
 
@@ -12,15 +12,32 @@ Tout le monde utilise la même version native. Extrais le ZIP entier dans un nou
 4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Validez. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
 5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
-**Internet expérimental.** Deux fenêtres locales ont terminé une manche complète. La connexion à l’API de Cloudflare a été refusée depuis la machine de test. Aucune admission par lien public ou depuis deux accès Internet distincts n’est certifiée. Si la préparation échoue, utilise **Réessayer**. Les réseaux bloquant les sorties vers Cloudflare (HTTPS 443, tunnel 7844) ou les requêtes DNS directes (UDP 53) peuvent empêcher la création du lien. Aucune redirection de port sur le routeur n’est nécessaire. [Conditions de Cloudflare](https://www.cloudflare.com/website-terms/). Le service gratuit ne garantit pas la disponibilité et termine le chiffrement TLS, y compris pour le chat si activé.
+**Lien Internet.** Laisse le salon ouvert pendant « Lien bientôt prêt… ». La publication du nom par Cloudflare peut prendre plusieurs minutes. Fermer puis recréer le salon relance cette attente. Le jeu attend la confirmation DNS, puis se connecte au salon en WSS avant de proposer le lien. Si la préparation échoue, utilise **Réessayer**. Ne mélange pas les versions 0.3.8 et 0.3.9. [Résultats et limites des essais](preuves/039/README.md).
+
+Aucune redirection de port sur le routeur n’est nécessaire. Les sorties HTTPS 443 et le transport Cloudflare sur 7844 doivent être autorisés. Le jeu vérifie la publication par DNS direct, puis aussi via HTTPS si nécessaire. [Conditions de Cloudflare](https://www.cloudflare.com/website-terms/). Le service gratuit ne garantit pas la disponibilité et termine le chiffrement TLS, y compris pour le chat si activé.
 
 **Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les seize noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-sept noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
-## Changements
+## Hiraishin et Polly
 
-Les quatre personnages sans armes portent des masques distincts. Rei arbore un renard, Sora un corbeau, Kai un tigre et Mika un lièvre. Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures sont des objets physiques. Le clic droit resserre le champ de vision. Le viseur reste au centre, même au passage d’une cible. Alt force Ancrage sur soi.
+Choisis **Hiraishin** parmi les déplacements, puis **X** pour lancer le kunai dans le viseur. Dis **« Hiraishin »** (i-ra-ï-chine) dès le lancer pour échanger ta place avec lui. Tu peux aussi attendre qu’il se plante. En mode Clavier seul, la touche numérotée du sort déclenche la téléportation. La touche F reste celle de l’ultime.
+
+- Un kunai au départ. Tu en récupères un toutes les six secondes, trois au maximum. Le cercle du sort indique la recharge du prochain. Les points indiquent le stock. Une double bordure indique que tu peux rejoindre le dernier lancer, même avec zéro en réserve.
+- La lame file droit à 30 m/s sur 48 m. Elle se fixe au premier contact sans infliger de dégâts. La marque reste à cet endroit même si le véhicule ou l’adversaire bouge. Lancer à nouveau fait tomber l’ancienne lame.
+- Après l’échange, la lame chute à ton point de départ. Le métal tinte sur les rebonds. Une arrivée bloquée laisse la marque active. Un mur destructible qui disparaît, la mort ou la sortie du joueur l’effacent.
+
+**Polly** est la cinquième apparence, après Mika. Ce modèle de [noisychain](https://sketchfab.com/3d-models/polly-low-poly-anime-character-66872127cde644d687fd25bd9e7a70f9) et son adaptation sont sous [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr). Cette version incluant Polly est destinée à un usage non commercial. Voir [crédit et modifications](art/Polly.txt).
+
+## Déplacements et effets
+
+Le recul volontaire est réduit de 20 % au sol et en l’air. Les esquives, l’élan et le déplacement latéral conservent leur vitesse. Répulsion vers le sol permet de monter d’environ 7 m depuis l’arrêt. Cette propulsion et l’Effacement aérien protègent de la chute à la première réception. Gravité hostile, les impacts contre un mur et les sorties de carte restent dangereux.
+
+La déchirure d’Effacement part de la cible et se referme à son point d’arrivée. La statue dorée, les bras et les mains de Paume des mille mains s’effacent ensemble.
+
+
+Les quatre premiers personnages portent des masques distincts. Rei arbore un renard, Sora un corbeau, Kai un tigre et Mika un lièvre. Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures sont des objets physiques. Le clic droit resserre le champ de vision. Le viseur reste au centre, même au passage d’une cible. Alt force Ancrage sur soi.
 
 En l’air, appuie de nouveau sur Espace pour un deuxième saut. Pour prendre de la hauteur entre deux façades, dirige-toi vers le mur et appuie sur Espace chaque fois que tu changes de côté. Enchaîne les sauts dans les 110 ms suivant la réception pour conserver de l’élan, avec un bonus plafonné à 14 %. Vise le sol avec Répulsion pour décoller, puis utilise Effacement dans le vide pendant le saut. Permutation échange aussi ta place avec une caisse ou une voiture si le volume est dégagé.
 
@@ -60,6 +77,7 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | Ricochet | Renvoie un pouvoir pendant une fenêtre de 2,35 s | Selon le renvoi |
 | Duplication | Sur soi, double qui rejoue une trajectoire | 0 |
 | Compression | Zone visée à 24 m, rayon de 5 m | 8 |
+| Hiraishin | Kunai, 48 m à 30 m/s. Une charge toutes les 6 s | 0 |
 | Rupture spatiale | Ultime, 3 contractions | 11 + 14 + 24 |
 | Sphère de l’espace infini | Ultime, aspiration puis expulsion | 36 |
 | Boucle temporelle | Ultime, 3 rappels de zone | 3 × 10 |
@@ -80,6 +98,7 @@ Les ultimes exigent une jauge pleine. Prononce chaque nom composé d’une trait
 | Sorts et ultime en mode automatique | Prononcer le nom sans appuyer |
 | Incantation manuelle, émission du chat | Maintenir V, M |
 | Mode Clavier seul | Rangée 1 à 4 sans Maj, F pour l’ultime |
+| Lancer le kunai | X, puis la voix ou la touche du sort pour le rejoindre |
 | Forcer Ancrage sur soi en visant un adversaire | Maintenir Alt pendant Ancrage |
 | Classement, menu, plein écran | Tab, Échap, F11 |
 | Entraînement uniquement | G pour le parcours, T pour les bots, R pour recharger |
@@ -94,11 +113,11 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v038/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v039/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
-La ville, les personnages, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
+La ville, les quatre premiers personnages, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
 
 Les 41 mouvements proviennent des Universal Animation Library 1 et 2 de Quaternius (CC0 1.0). Les 27 premiers viennent de Course_Parkour.zip. Les 14 suivants incluent les courses murales, les rebonds et les doubles sauts. La suspension, les deux déplacements latéraux en suspension et le salto arrière sont des études dans F3 uniquement. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque, récupère [ual1.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual1.glb) et [ual2.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual2.glb) puis lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip /chemin/ual1.glb /chemin/ual2.glb`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
 

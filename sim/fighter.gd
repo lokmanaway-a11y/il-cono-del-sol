@@ -7,6 +7,7 @@ const CROUCH := 1.08
 const WALK_SPEED := 6.2
 const RUN_SPEED := 9.7
 const CROUCH_SPEED := 3.35
+const BACKWARD_STEERING := 0.8
 const JUMP_SPEED := 8.45
 const AIR_JUMP_SPEED := 7.55
 const HOP_WINDOW := 0.11
@@ -54,6 +55,7 @@ var punch_delay := 0.0
 var release_charge := -1.0
 var ult := 0.0
 var cd: Array[float] = []
+var kunai_stock := 0
 var history: Array[Dictionary] = []
 var history_interval := 0.0
 var last_attacker := 0
@@ -62,6 +64,8 @@ var impact_time := 0.0
 var impact_spell := -1
 var impact_owner := 0
 var impact_speed := 0.0
+var non_floor_impact_speed := 0.0
+var landing_protected := false
 var stagger := 0.0
 var slide := 0.0
 var dash_timer := 0.0
@@ -133,8 +137,16 @@ func move_direction(move: Vector2) -> Vector3:
 	return Vector3(move.x, 0.0, move.y).rotated(Vector3.UP, yaw).limit_length()
 
 func update_timers(dt: float) -> void:
-	for index in cd.size():
+	for index in Spells.HIRAISHIN:
 		cd[index] = maxf(0.0, cd[index] - dt)
+	if cd[Spells.HIRAISHIN] > 0.0:
+		cd[Spells.HIRAISHIN] -= dt
+		while cd[Spells.HIRAISHIN] <= 0.00001:
+			kunai_stock += 1
+			if kunai_stock >= Spells.KUNAI_MAX:
+				cd[Spells.HIRAISHIN] = 0.0
+				break
+			cd[Spells.HIRAISHIN] += Spells.CD[Spells.HIRAISHIN]
 	stun = maxf(0.0, stun - dt)
 	anchor = maxf(0.0, anchor - dt)
 	silence = maxf(0.0, silence - dt)
@@ -237,6 +249,8 @@ func reset_to(spawn: Vector3) -> void:
 	dash_timer = 0.0
 	impact_time = 0.0
 	impact_speed = 0.0
+	non_floor_impact_speed = 0.0
+	landing_protected = false
 	attacker_time = 0.0
 	last_attacker = 0
 	jump_buffer = 0.0
@@ -260,6 +274,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	yaw = input.get("yaw", yaw)
 	pitch = clampf(input.get("pitch", pitch), -1.54, 1.54)
 	impact_speed = 0.0
+	non_floor_impact_speed = 0.0
 	release_charge = -1.0
 	if gravity_pending or pin > 0.0:
 		_leave_wall(false)
@@ -295,6 +310,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if jumping and stun <= 0.0:
 		jump_buffer = 0.13
 	var movement: Vector2 = input.get("move", Vector2.ZERO)
+	movement = movement.limit_length()
 	var direction := move_direction(movement)
 	var vertical := velocity.dot(up)
 	var flat := velocity.slide(up)
@@ -330,6 +346,9 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	elif holding_wall and (not wall_used or last_wall_jump != Vector3.ZERO) and direction.length_squared() > 0.04:
 		if _try_enter_wall(dt, direction, grounded, movement.y < -0.15 and absf(movement.x) < 0.35):
 			return
+	var drive := direction
+	if movement.y > 0.0 and stun <= 0.0:
+		drive = move_direction(Vector2(movement.x, movement.y * BACKWARD_STEERING))
 	var speed := CROUCH_SPEED if crouch else RUN_SPEED if input.get("run", false) else WALK_SPEED
 	if pact == 3:
 		speed *= 0.85
@@ -354,9 +373,9 @@ func move_tick(dt: float, input: Dictionary) -> void:
 		var accel := 38.0 if direction.length_squared() > 0.0 else 31.0
 		if stagger > 0.0:
 			accel *= 0.24
-		flat = flat.move_toward(direction * speed, accel * dt)
+		flat = flat.move_toward(drive * speed, accel * dt)
 	elif direction.length_squared() > 0.0:
-		flat = _air_control(flat, direction, speed, dt)
+		flat = _air_control(flat, drive, speed, dt)
 	elif stagger <= 0.0:
 		flat = flat.move_toward(Vector3.ZERO, 0.35 * dt)
 	if grounded and vertical <= 0.0:
@@ -376,7 +395,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 		vertical = maxf(vertical, AIR_JUMP_SPEED)
 		jump_buffer = 0.0
 		air_jump_used = true
-		flat = flat.move_toward(direction * speed, 1.15) if direction.length_squared() > 0.04 else flat
+		flat = flat.move_toward(drive * speed, 1.15) if direction.length_squared() > 0.04 else flat
 	if wants_dash:
 		var dash_direction := direction.normalized() if direction.length_squared() > 0.01 else aim().slide(up).normalized()
 		flat = dash_direction * maxf(16.5, flat.length())
@@ -398,7 +417,11 @@ func move_tick(dt: float, input: Dictionary) -> void:
 			var push := -contact.get_normal().slide(up)
 			collider.apply_central_impulse(push * minf(1.0, incoming.slide(up).length() * 0.105))
 		if collider is StaticBody3D:
-			impact_speed = maxf(impact_speed, -incoming.dot(contact.get_normal()))
+			var normal := contact.get_normal()
+			var speed_into_contact := -incoming.dot(normal)
+			impact_speed = maxf(impact_speed, speed_into_contact)
+			if normal.dot(up) < cos(floor_max_angle):
+				non_floor_impact_speed = maxf(non_floor_impact_speed, speed_into_contact)
 
 func _try_enter_wall(dt: float, direction: Vector3, grounded: bool, forward: bool) -> bool:
 	var wish := direction.normalized()
@@ -598,6 +621,7 @@ func _move_mantle(dt: float) -> void:
 		mantle = 0.0
 		velocity = mantle_exit_velocity
 		suppress_floor = true
+		landing_protected = false
 
 func _move_rewind(dt: float) -> void:
 	var remaining := maxf(0.0, rewind - dt)

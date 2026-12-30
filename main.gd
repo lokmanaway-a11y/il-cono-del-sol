@@ -66,10 +66,10 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12) if i<4 else range(12,16)):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[16] if i<4 else range(12,16)):seen.append(spells[i])
 			if seen.size()==5:kit=seen
 	cfg.pact=clampi(cfg.pact,0,3)
-	cfg.skin=clampi(cfg.skin,0,3)
+	if cfg.skin not in Session.SKINS:cfg.skin=0
 	cfg.voice=clampi(cfg.voice,0,2)
 	add_child(net)
 	if OS.get_name()=="Windows" and not OS.has_feature("editor"):
@@ -138,8 +138,8 @@ func lobby_change():
 
 func mic():
 	var active=screen in ["game","settings"]
-	# Le banc d’essai comprend les seize mots et ne lance aucun sort.
-	var vocabulary=range(16) if screen=="settings" or solo else kit
+	# Le banc d’essai comprend les dix-sept mots et ne lance aucun sort.
+	var vocabulary=range(Powers.NAMES.size()) if screen=="settings" or solo else kit
 	voice.configure(vocabulary,cfg.device,cfg.sens,cfg.voice==2,playing and screen=="game" and !solo and cfg.chat,active and cfg.voice>0,cfg.volume,cfg.voice>0 and screen in ["loadout","lobby","pause"])
 	voice.set_transmit(cfg.talk and screen=="game")
 
@@ -289,6 +289,9 @@ func event(e):
 			if e.id==mine:combat_line(spell+"   /   En vol",color,800)
 		"cast","impact":
 			if e.id!=mine or e.spell<0:return
+			if e.spell==16 and e.kind=="impact":
+				if e.msg=="Planté":combat_line("Kunai planté",color,650)
+				return
 			if e.target!=0 and e.target!=mine:
 				focus_id=e.target
 				focus_end=now+1950
@@ -359,6 +362,8 @@ func _input(e):
 				notify("Caméra à l’épaule" if cfg.third else "Caméra subjective")
 				save()
 			KEY_E:dash=true
+			KEY_X:
+				if 16 in kit or solo:cast=17
 			KEY_F:
 				if cfg.voice==0:cast=kit[4]
 			KEY_M:
@@ -374,6 +379,7 @@ func _input(e):
 				if solo and sim!=null:
 					sim.players[1].ult=100.
 					sim.players[1].cd.fill(0.)
+					sim.players[1].kunai_stock=3
 					notify("Techniques rechargées")
 
 func practice_run():
@@ -387,6 +393,7 @@ func practice_run():
 	runner.spawn_guard=0.
 	runner.ult=100.
 	runner.cd.fill(0.)
+	runner.kunai_stock=3
 	aim=Vector2(0,.08)
 	arena.boom=4.2
 	damage_numbers.clear()

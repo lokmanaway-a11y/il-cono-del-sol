@@ -27,7 +27,8 @@ func go():
 		var top=0.
 		for i in run[3]:
 			await physics_frame
-			sim.step(1./60.,{1:{"move":Vector2(0,run[1])}})
+			# Mesurer la montée en regardant devant soi dans les deux sens.
+			sim.step(1./60.,{1:{"move":Vector2(0,-1),"yaw":PI if run[1]>0 else 0.}})
 			top=maxf(top,p.position.y)
 		print("Escalier ",run[0]," hauteur ",top," fin ",p.position)
 		if top<run[2]:failures+=1

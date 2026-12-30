@@ -124,7 +124,10 @@ func _process(dt):
 	elapsed+=dt
 	var t=clampf(elapsed/delay,0.,1.)
 	var fade=1.-smoothstep(delay+.26,delay+.78,elapsed)
-	statue.scale=Vector3.ONE*maxf(.001,(.36+.64*smoothstep(0.,.42,t))*fade)
+	# Même repère pour les sept maillages. Le fondu de laque ne change
+	# ni la longueur des segments, ni leurs points d’attache après le choc.
+	scale=Vector3.ONE*(.36+.64*smoothstep(0.,.42,t))
+	gold_material.set_shader_parameter("coverage",fade)
 	for i in 2:
 		var side=i*2-1
 		var origin=Vector3(side*1.84,4.39,0.)
@@ -134,16 +137,15 @@ func _process(dt):
 		var hand=palms[i]
 		hand.position=dest
 		hand.rotation=Vector3(-PI*.5,side*.37*(1.-t),0.)
-		hand.scale=Vector3.ONE*maxf(.001,fade)
 		var wrist=dest-hand.basis.y*.93
 		var elbow=origin.lerp(wrist,.49)+Vector3(side*2.65,-1.23,.1)
 		var axis=elbow-origin
 		var arm=arms[i]
 		arm.position=origin
-		arm.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis.from_scale(Vector3(fade,axis.length(),fade))
+		arm.basis=Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis.from_scale(Vector3(1.,axis.length(),1.))
 		axis=wrist-elbow
 		forearms[i].position=elbow
-		forearms[i].basis=Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis.from_scale(Vector3(fade,axis.length(),fade))
+		forearms[i].basis=Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis.from_scale(Vector3(1.,axis.length(),1.))
 	if not struck and t>=1.:
 		struck=true
 		var fx=get_parent()

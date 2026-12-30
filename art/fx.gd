@@ -157,14 +157,65 @@ func projectile(e,col,key):
 	ring(mesh.position+dir*.8,.33,col,dir,.16)
 	play_at(e.a,e.spell)
 
+const Rift=preload("res://art/rift.gd")
+func tear(e, col: Color):
+	var pull:bool=e.msg=="Attraction"
+	var start:Vector3=e.b if pull else e.a
+	var end:Vector3=e.a if pull else e.b
+	play_at(e.a,0)
+	var rift=Rift.new()
+	add_child(rift)
+	rift.open(start,end)
+	burst(start,col,14,.78,true)
+	var tw=rift.create_tween()
+	tw.tween_interval(rift.travel)
+	tw.tween_callback(burst.bind(end,col,16,.91,false))
+
 const Efx=preload("res://art/effekseer.gd")
+const Kunai=preload("res://art/kunai.gd")
+var anchors={}
+
+# Une prédiction refusée n'annule pas la balise déjà validée par l'hôte.
+func kunai_effect(e):
+	var key=Vector2i(e.id,16)
+	if e.kind=="shot":
+		Kunai.launch(self,e,key)
+		return
+	if e.kind=="deny":
+		stop_shot(key)
+		return
+	if e.kind=="impact" and e.msg=="Planté":
+		stop_shot(key)
+		if anchors.has(e.id):anchors[e.id].queue_free()
+		anchors[e.id]=Kunai.plant(self,e)
+		return
+	var warp=e.kind=="cast" and e.msg=="Hiraishin"
+	if not warp and e.kind!="miss" and not (e.kind=="impact" and e.msg=="Chute"):return
+	var rotation=Basis(Vector3.RIGHT,-1.2)
+	var point:Vector3=e.a if warp else e.b
+	if anchors.has(e.id) and e.kind!="miss":
+		var anchor=anchors[e.id]
+		rotation=anchor.basis
+		if not warp:point-=rotation.y*.30
+		anchor.queue_free()
+		anchors.erase(e.id)
+	else:
+		stop_shot(key)
+	if warp:Kunai.warp(self,e.a,e.b)
+	Kunai.drop(self,point,rotation)
 
 func effect(e):
 	var id=e.spell
+	if id==16:
+		kunai_effect(e)
+		return
 	var col=Color(P.COLORS[id]) if id>=0 else Color("ffdca1")
 	var p=e.b
 	var axis=e.b-e.a
 	var key=Vector2i(e.id,id)
+	if id==0 and e.kind=="cast" and e.msg in ["Attraction","Effacement aérien"]:
+		tear(e,col)
+		return
 	if e.kind in ["cast","miss"] and id==2:
 		Efx.shockwave(self,e.a.lerp(p,.56),axis,2.1,Color("ffb377"))
 	if e.kind in ["miss","impact"]:stop_shot(key)

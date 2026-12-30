@@ -60,6 +60,19 @@ func _test_journal() -> bool:
 
 func _test_dns() -> bool:
 	var host := "test-local.trycloudflare.com"
+	var record := {"Status":0,"Answer":[{"name":host+".","type":1,"data":"192.0.2.1"}]}
+	var payload := JSON.stringify(record).to_utf8_buffer()
+	if not Dns.has_https_answer(payload,host) or Dns.has_https_answer(payload,"autre.trycloudflare.com"):
+		printerr("Contrôle du nom DNS HTTPS incorrect.")
+		return false
+	for invalid_https in [
+		{"Status":3, "Answer":record.Answer}, {"Status":0, "Answer":{}},
+		{"Status":0,"Answer":[{"name":host,"type":28,"data":"::1"}]},
+		{"Status":0,"Answer":[{"name":host,"type":1,"data":"erreur"}]}, [],null,
+	]:
+		if Dns.has_https_answer(JSON.stringify(invalid_https).to_utf8_buffer(),host):
+			printerr("Réponse DNS HTTPS invalide acceptée.")
+			return false
 	var question := Dns.query(host, 0x1342)
 	if question.hex_encode() != "1342000000010000000000000a746573742d6c6f63616c0d747279636c6f7564666c61726503636f6d0000010001":
 		printerr("Requête DNS inattendue.")

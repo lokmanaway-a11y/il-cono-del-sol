@@ -5,6 +5,8 @@ const NAMESERVER := "kevin.ns.cloudflare.com"
 const POLL_INTERVAL := 500
 const DNS_INTERVAL := 2000
 const STARTUP_TIMEOUT := 60000
+# Cloudflare peut publier un nom longtemps après la connexion du tunnel.
+const PUBLISH_TIMEOUT := 25 * 60 * 1000
 const WATCH_TIMEOUT := 5000
 const PENDING := "Lien bientôt prêt…"
 static var _link_pattern := RegEx.create_from_string(
@@ -31,8 +33,22 @@ var _dns := PacketPeerUDP.new()
 var _question := PackedByteArray()
 var _next_dns := 0
 
-func start(port: int) -> void:
+var dns_method := ""
+var _standby := false
+var _https: HTTPRequest
+var _registered := 0
+var _next_https := 0
+var _probe: WebSocketMultiplayerPeer
+var _probe_end := 0
+var _next_probe := 0
+
+func activate() -> void:
+	_standby = false
+	_deadline = maxi(_deadline, Time.get_ticks_msec() + 25000)
+
+func start(port: int, standby := false) -> void:
 	stop()
+	_standby = standby
 	if OS.get_name() not in ["Windows", "Linux"]:
 		_fail("Le tunnel Cloudflare est indisponible sur ce système.")
 		return
@@ -116,18 +132,91 @@ func _process(_delta: float) -> void:
 		return
 	if not link.is_empty():
 		return
+	if _standby and not dns_method.is_empty():
+		return
 	if now >= _deadline:
-		if _host.is_empty():
+		if not dns_method.is_empty():
+			_fail("Connexion WSS au salon impossible. Vérifie ton réseau puis réessaie.")
+		elif _host.is_empty():
 			_fail("Cloudflare n’a pas ouvert le tunnel. Vérifie ta connexion puis réessaie.")
 		else:
 			_fail("Le lien Cloudflare ne répond pas encore au DNS. Réessaie.")
 		return
 	if _host.is_empty() and FileAccess.file_exists(_log):
 		_host = _find_host(FileAccess.get_file_as_string(_log))
-	if not _host.is_empty() and _check_dns(now):
-		_close_dns()
+		if not _host.is_empty():
+			_registered = now
+			_deadline = now + PUBLISH_TIMEOUT
+			_next_https = now + 20000
+	if _host.is_empty():
+		return
+	if dns_method.is_empty():
+		if now - _registered > 30000:
+			var seconds := floori((now-_registered)*.001)
+			status = "Lien bientôt prêt… Cloudflare publie le nom (%d min %02d s)." % [floori(seconds/60.),seconds%60]
+		if _check_dns(now):
+			_confirm_dns("UDP 53")
+		elif now >= _next_https and _https == null:
+			_start_https(now)
+	if not _standby and not dns_method.is_empty():
+		_check_wss(now)
+
+func _start_https(now: int) -> void:
+	_next_https = now + (30000 if now-_registered>90000 else 8000)
+	_https = HTTPRequest.new()
+	_https.timeout = 5.0
+	_https.body_size_limit = 16384
+	_https.max_redirects = 0
+	add_child(_https)
+	_https.request_completed.connect(_on_https)
+	var url := "https://cloudflare-dns.com/dns-query?name=" + _host + "&type=A"
+	if _https.request(url, ["Accept: application/dns-json"]) != OK:
+		_drop_https()
+
+func _on_https(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_drop_https()
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and Dns.has_https_answer(body, _host):
+		_confirm_dns("HTTPS")
+
+func _drop_https() -> void:
+	if _https != null:
+		_https.request_completed.disconnect(_on_https)
+		_https.cancel_request()
+		_https.queue_free()
+		_https = null
+
+func _confirm_dns(method: String) -> void:
+	dns_method = method
+	status = "Lien bientôt prêt… Vérification de la connexion."
+	_deadline = Time.get_ticks_msec()+40000
+	_close_dns()
+	_drop_https()
+
+# La sonde traverse le même tunnel qu’un invité. Elle n’envoie jamais de
+# présentation, donc elle ne réserve aucune place dans le salon.
+func _check_wss(now: int) -> void:
+	if _probe == null:
+		if now < _next_probe:
+			return
+		_probe = WebSocketMultiplayerPeer.new()
+		_probe_end = now + 8500
+		_next_probe = now + 2500
+		if _probe.create_client("wss://" + _host) != OK:
+			_close_probe()
+		return
+	_probe.poll()
+	var state := _probe.get_connection_status()
+	if state == MultiplayerPeer.CONNECTION_CONNECTED and _probe.get_unique_id() > 1:
+		_close_probe()
 		link = "https://" + _host
 		status = "Lien prêt"
+	elif now >= _probe_end or state == MultiplayerPeer.CONNECTION_DISCONNECTED:
+		_close_probe()
+
+func _close_probe() -> void:
+	if _probe != null:
+		_probe.close()
+		_probe = null
 
 static func _find_host(journal: String) -> String:
 	if not journal.contains("Registered tunnel connection"):
@@ -146,12 +235,12 @@ func _check_dns(now: int) -> bool:
 		if now >= _next_dns:
 			_question = Dns.query(_host, randi() & 0xffff)
 			_dns.put_packet(_question)
-			_next_dns = now + DNS_INTERVAL
+			_next_dns = now + (10000 if now-_registered>90000 else DNS_INTERVAL)
 	elif _resolve_id == IP.RESOLVER_INVALID_ID:
 		if now >= _next_dns:
 			# La résolution locale ne sert qu’à trouver le serveur autoritaire.
 			_resolve_id = IP.resolve_hostname_queue_item(NAMESERVER, IP.TYPE_IPV4)
-			_next_dns = now + DNS_INTERVAL
+			_next_dns = now + (10000 if now-_registered>90000 else DNS_INTERVAL)
 	else:
 		var result := IP.get_resolve_item_status(_resolve_id)
 		if result == IP.RESOLVER_STATUS_DONE:
@@ -177,7 +266,14 @@ func _fail(reason: String) -> void:
 
 func stop() -> void:
 	set_process(false)
+	_close_probe()
+	_drop_https()
 	_close_dns()
+	dns_method = ""
+	_standby = false
+	_registered = 0
+	_next_https = 0
+	_next_probe = 0
 	for pid in [_pid, _watch_pid]:
 		if pid > 0 and OS.is_process_running(pid):
 			OS.kill(pid)

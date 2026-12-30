@@ -1,0 +1,29 @@
+Kroko FR • banc hors ligne
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Synthèse · 34 / 34 commandes · 0 confusions · 0 / 94 témoins déclenchés
+Voix humaines · 11 / 11 commandes · 0 confusions · 0 faux positifs
+
+Voix de synthèse Tom, entrée virtuelle PulseAudio
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé
+
+Voix de synthèse SIWIS, entrée virtuelle PulseAudio
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé

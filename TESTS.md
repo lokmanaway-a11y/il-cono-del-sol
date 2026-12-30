@@ -1,3 +1,29 @@
+# Vérifications de l’aperçu 0.3.9
+
+Godot 4.7.2, physique Jolt. [Captures, vidéos et journaux](preuves/039/README.md).
+
+## Déplacements, sorts et carte
+
+- 116 vérifications historiques de simulation, 76 de murs, 14 de parkour aérien, 17 de pouvoirs aériens et 42 de destruction. Les trois escaliers et les vingt panneaux passent. Un ancien essai d’escalier parcourait la rampe en marche arrière. Après la baisse de vitesse il ne finissait plus dans le temps imparti. Le test oriente désormais le regard dans le sens de la montée sur les trois rampes. La marche arrière est mesurée séparément.
+- Les 20 vérifications de recul et de réception passent. En partant du sol, Répulsion a atteint 7,05 m au-dessus du point de départ. Le recul perd 20 % au sol et en l’air. Une propulsion personnelle ou un Effacement aérien protège la première réception, tout en laissant agir Gravité hostile, les impacts imposés par un adversaire et la limite basse de la carte.
+- Effacement, attraction sur 9,95 m. Le front de la déchirure rejoint le centre d’arrivée avec un écart final nul. Le test vérifie les coordonnées après sérialisation réseau et l’absence de filtre plein écran. Pour Paume, 6 684 contrôles passent sur trois directions de frappe avec une vérification des attaches et du fondu.
+- Hiraishin, 24 contrôles de simulation dont le vol, le saut avec une réserve vide, les obstacles, la voiture, le refus d’un point encombré, la recharge, le remplacement et le retrait de la marque. 42 contrôles de l’objet et de ses effets, avec trois contacts sonores mesurés dans la scène de test. La chute cosmétique est locale et peut varier légèrement selon les machines.
+- Polly a été contrôlée en sélection et en partie, avec une animation de prise, des tests de mouvements, poing et gestes. La séquence vidéo de téléportation en vol utilise les touches X et 1. Les captures viennent du moteur sous Mesa llvmpipe. Elles ne mesurent pas la fluidité sur GPU physique.
+
+## Voix
+
+Kroko FR a reconnu les 34 commandes de synthèse du lot, 17 noms avec deux voix. Aucun déclenchement sur les 94 témoins synthétiques. 11 commandes humaines historiques reconnues et un témoin écarté. Deux essais de mixeur virtuel PulseAudio en conditions de jeu ont envoyé chacun une prise synthétique de « Hiraishin » après X. Une seule téléportation et consommation de la marque par essai. Les transcriptions complètes observées sont intégrées au filtre.
+
+Une prise synthétique de Gravité a été transcrite « ravité » et refusée lors d’un essai supplémentaire par le mixeur. Le parcours de référence repasse avec ses enregistrements initiaux. Hiraishin n’a pas été validé par un locuteur humain ni sur un vrai micro Windows.
+
+## Multijoueur et distribution
+
+Le protocole v7 passe les contrôles d’admission, de messages et d’isolation des inventaires, avec refus des versions incompatibles et du neuvième participant. L’invité Polly a lancé son kunai, rejoint sa marque et terminé un duel en boucle locale. « Coller et rejoindre » a passé son test d’interface. Une sonde WSS sur certificat temporaire local a obtenu un identifiant sans ajouter de joueur au salon.
+
+Le service Quick Tunnel a bien enregistré plusieurs connexions sur des machines GitHub. Les essais courts ont échoué sur la publication DNS. Les réponses NXDOMAIN ont été observées en UDP et HTTPS et confirmées avec dig jusqu’à 200 secondes après le démarrage. Sous Windows, le processus a enregistré le tunnel en 5,3 secondes, mais le salon n’a pas reçu d’invité dans le délai de cet essai. Voir le [détail des étapes](preuves/039/README.md). La suite des tests publics dépend d’une admission WSS confirmée.
+
+---
+
 # Essais de la 0.3.8 · 30 décembre 2026
 
 ## Réseau

@@ -1,6 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+uniform float coverage : hint_range(0.,1.) = 1.;
 void fragment() {
+	// Un même pixel disparaît sur toutes les couches, y compris au niveau
+	// d'une articulation. La trame reste fixe entre les images.
+	float grain=fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+	if (grain>=coverage) { discard; }
 	vec3 n=normalize(NORMAL);
 	float f=abs(dot(n,VIEW));
 	float rim=1.-smoothstep(.0,.32,f);

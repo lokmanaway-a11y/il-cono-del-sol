@@ -1,0 +1,24 @@
+Polly - Low Poly Anime Character
+Création originale de noisychain
+https://sketchfab.com/noisychain
+https://sketchfab.com/3d-models/polly-low-poly-anime-character-66872127cde644d687fd25bd9e7a70f9
+
+Modèle d’origine fourni par le porteur du projet au format GLB. Sa licence est
+Creative Commons Attribution – Pas d’Utilisation Commerciale – Partage dans
+les Mêmes Conditions 4.0 International (CC BY-NC-SA 4.0).
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.fr
+
+Adaptation pour Il Cono del Sol 0.3.9 sous la même licence CC BY-NC-SA 4.0.
+Les dix surfaces sont assemblées dans art/polly.res. Les textures ont été
+redimensionnées, les UV adaptés, les poids d’animation réaffectés aux pivots
+de mouvement et aux doigts. Un matériau à deux tons adapte la surface
+à la lumière de la ville. Le jeu s’appuie sur les animations de Quaternius.
+
+Toute redistribution du modèle ou de son adaptation doit maintenir le crédit
+et la licence. Toute transformation partagée de cet asset doit être proposée
+sous la même licence ou une licence compatible. Aucune utilisation commerciale
+du modèle sans accord distinct. L’auteur ne cautionne pas cette adaptation.
+
+Le dépôt contient le modèle converti, son matériau et la commande de conversion
+dans art/polly_bake.gd. Aucun téléchargement de modèle n’est requis en jeu.

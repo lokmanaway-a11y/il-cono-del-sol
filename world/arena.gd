@@ -16,7 +16,6 @@ var wave=0.
 var kick=0.
 var hand_move=0.
 var warp=0.
-var erase=false
 var elapsed=0.
 var fold
 var foley={}
@@ -122,7 +121,7 @@ var local_casts={}
 # Retour visuel dès le pas d'entrée. Seul le serveur décide des impacts.
 func anticipate(input,p,personal):
 	var id=input.cast
-	if id<0 or not actors.has(game.mine) or not personal.has("cd"):return
+	if id<0 or id>=16 or not actors.has(game.mine) or not personal.has("cd"):return
 	if p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
 	if personal.cd[id]>0 or (id>=12 and personal.ult<100.):return
 	var now=Time.get_ticks_msec()
@@ -155,7 +154,9 @@ func effect(e):
 		if actors.has(e.target):actors[e.target].recoil=1.
 		if e.target==game.mine:kick=.74
 	var spoken=(e.spell>=0 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
-	if spoken and not anticipated and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
+	if e.kind=="shot" and e.spell==16 and actors.has(e.id):
+		actors[e.id].release_punch(1,.2)
+	elif spoken and not anticipated and actors.has(e.id) and e.msg not in ["Réapparition","Ricochet"]:
 		var caster=actors[e.id]
 		caster.incant()
 		fx.cue(caster.position+Vector3.UP*1.5,"cloth_1" if caster.sideways else "cloth_3",-12.)
@@ -173,8 +174,7 @@ func effect(e):
 			if not anticipated:
 				hand_move=1.
 				kick=.4
-			if e.spell in [0,3]:
-				erase=e.spell==0
+			if e.spell==3:
 				warp=1.
 
 func avatar(key,id,p,dt):
@@ -235,13 +235,11 @@ func render(state,dt):
 	wave+=dt*minf(17,speed*1.55)
 	kick=move_toward(kick,0.,dt*2.7)
 	hand_move=move_toward(hand_move,0.,dt*4.6)
-	warp=move_toward(warp,0.,dt*(1.9 if erase else 3.35))
+	warp=move_toward(warp,0.,dt*3.35)
 	var impact=game.cfg.shake
 	fold.visible=warp*impact>.01
 	if fold.visible:
-		fold.material.set_shader_parameter("erase",erase)
-		fold.material.set_shader_parameter("phase",1.-warp)
-		fold.material.set_shader_parameter("strength",minf(1.,warp*2.7)*impact if erase else warp*impact)
+		fold.material.set_shader_parameter("strength",warp*impact)
 	var shake=(kick+minf(1,p.stun*5))*impact
 	var aim=game.aim
 	var feet=p.pos
@@ -259,6 +257,10 @@ func render(state,dt):
 	else:actors[game.mine].visible=false
 	camera.fov=lerpf(camera.fov,(44. if third else 52.) if game.aiming() else (62. if third else 78.)+impact*(clampf((speed-6.)*1.3,0.,10.)+warp*16.),minf(1.,dt*12.))
 	pose_hands(p,run,third)
+	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
+	var blade=16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0
+	actors[game.mine].show_kunai(blade and third)
+	Actor.show_kunai_fps(hands[1],blade and not third)
 
 func pose_hands(p,run,third):
 	var me=actors[game.mine]

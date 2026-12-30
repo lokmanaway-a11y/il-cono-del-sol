@@ -1,0 +1,80 @@
+>>> sim/test_sim
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Il Cono del Sol · Simulation : 116 vérifications réussies.
+>>> sim/test_arena
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Il Cono del Sol · Combat, bots et parkour de la supérette vérifiés sur la carte.
+>>> tests/wall
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Il Cono del Sol · Murs : 76 vérifications, 0 échec(s).
+>>> tests/air_traversal
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Parkour aérien · 14 vérifications, 0 échec(s).
+>>> tests/air_spells
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Sorts aériens · 17 vérifications, 0 échec(s).
+>>> tests/props
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Objets dynamiques, erreurs 0
+>>> tests/city
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Escalier (-18.65, 0.05, 8.0) hauteur 7.23548078536987 fin (-18.65, 6.683005, 23.63998)
+Escalier (20.65, 0.05, -6.0) hauteur 4.23157596588135 fin (20.65, 4.193471, -15.98048)
+Escalier (23.15, 0.05, 8.0) hauteur 6.44732856750488 fin (23.15, 0.190696, 25.63649)
+Kasumi fini, échecs 0
+>>> tests/signs
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+20 panneaux contrôlés, erreurs 0
+>>> tests/shutters
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Il Cono del Sol · Maçonnerie : 42 vérifications, 0 échec(s).
+>>> tests/invite
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Invitations, journal du tunnel et réponses DNS hors connexion OK
+>>> tests/motion
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+41 mouvements, 1770 poses, 28 états de jeu ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Jump_Start", "Jump_Loop", "Jump_Land", "NinjaJump_Start", "NinjaJump_Idle_Loop", "NinjaJump_Land", "Slide_Start", "Slide_Loop", "Slide_Exit", "Crouch_Idle_Loop", "Crouch_Fwd_Loop", "ClimbUp_1m", "Roll", "Shield_Dash", "Hit_Knockback", "LayToIdle", "WallRun_R_Loop", "WallRun_Jump_R", "DoubleJump", "WallRun_L_Loop", "WallRun_Jump_L", "NinjaJump_Double", "SafetyVault", "ClimbUp_2m"] / 0 échec(s)
+>>> tests/gestures
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Gestes, ancrage du buste et sons, erreurs 0
+>>> tests/punch
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+6 tenues, charge en vue subjective et à distance / 0 échec(s)
+>>> tests/landing39
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Propulsion depuis le sol, gain vertical 7.05 m
+Déplacements et réceptions 0.3.9 · 20 vérifications, 0 échec(s).
+>>> tests/hiraishin
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Hiraishin · 24 vérifications, 0 échec(s).
+>>> tests/voice_transcripts
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Vérifications de la reconnaissance : 0 échec(s)
+>>> tests/palms_exit
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Paume · 3 trajectoires, 6684 vérifications, 0 échec(s)
+>>> tests/kunai_visual
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Kunai · 42 vérifications, 3 tintement(s), 0 échec(s)
+>>> tests/rift
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Effacement 9.95 m / écart final 0.0 / échecs 0

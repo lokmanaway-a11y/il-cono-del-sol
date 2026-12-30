@@ -7,6 +7,7 @@ var failed=false
 var seen=[]
 var packets=0
 var with_bots=OS.has_environment("ICS_BOTS")
+var blades=OS.has_environment("ICS_HIRAISHIN")
 var full=OS.has_environment("ICS_FULL_MATCH")
 var folder=OS.get_environment("ICS_CAPTURES")
 func shot(stage):
@@ -43,7 +44,7 @@ func go():
 	game.ui.fields.nick.text="Hôte" if host else "Invité"
 	game.cfg.third=false
 	game.cfg.shadow=false
-	game.cfg.skin=0 if host else 1
+	game.cfg.skin=0 if host else (5 if OS.has_environment("ICS_POLLY") else 1)
 	if host:
 		game.ui.cloud=false
 	else:game.ui.fields.address.text=OS.get_environment("ICS_WS") if OS.has_environment("ICS_WS") else "127.0.0.1"
@@ -57,6 +58,7 @@ func go():
 	game.cfg.pact=0 if host else 1
 	game.kit=[4,6,7,9,13] if host else [1,2,3,5,14]
 	if brawl and !host:game.kit=[0,5,2,7,14]
+	if blades and !host:game.kit=[1,2,3,16,14]
 	game.ui.validate()
 	game.net.effect.connect(func(e):seen.append(e.kind))
 	if host:
@@ -107,6 +109,18 @@ func go():
 		check(game.arena.get_world_3d().direct_space_state.intersect_ray(gap).is_empty(),"passage dégagé chez l’invité")
 		game.aim=Vector2(0,-.055)
 		await shot("duel")
+		if blades:
+			check(game.personal.kunai==1 and not game.personal.marked,"réserve privée initiale")
+			game.aim=Vector2(0,-.37)
+			_press(KEY_X)
+			await wait_for(func():return game.personal.marked and game.mine in game.arena.fx.anchors,"ancre réseau")
+			check(game.personal.kunai==0 and game.state.players[1].hp==7.,"aucun dégât à la pose")
+			await shot("ancre")
+			_press(KEY_4)
+			await wait_for(func():return not game.personal.marked and game.state.players[game.mine].pos.z<6.,"téléportation réseau")
+			check(game.mine not in game.arena.fx.anchors and game.personal.cd[16]>0.,"marque consommée")
+			print("HIRAISHIN CLIENT ",game.state.players[game.mine].pos," stock ",game.personal.kunai)
+			game.aim=Vector2(0,-.10)
 		if brawl:
 			# Tir dans le ciel, attraction puis clic court dans la même frame.
 			game.aim.y=.85
@@ -141,6 +155,9 @@ func go():
 			key.keycode=KEY_1
 			Input.parse_input_event(key)
 	await wait_for(func():return "kill" in seen,"élimination")
+	if blades:
+		check("shot" in seen and "impact" in seen and "cast" in seen, "lancer, ancrage et échange transmis")
+		if host:check(game.personal.kunai==0 and not game.personal.marked, "inventaire de l’hôte isolé")
 	await wait_for(func():return game.state.players[1].respawn>0,"mort")
 	if audio:
 		if host:
@@ -180,3 +197,11 @@ func go():
 	await create_timer(.2).timeout
 	print("MATCH ", "HÔTE" if host else "CLIENT", " ",seen," ", "ÉCHEC" if failed else "OK")
 	quit(1 if failed else 0)
+
+
+func _press(code):
+	var key=InputEventKey.new()
+	key.pressed=true
+	key.physical_keycode=code
+	key.keycode=code
+	game._input(key)

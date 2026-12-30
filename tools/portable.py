@@ -6,8 +6,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument("--base", type=Path, default=root / "builds/v038/windows")
-parser.add_argument("--output", type=Path, default=root / "Il-Cono-del-Sol-038.zip")
+parser.add_argument("--base", type=Path, default=root / "builds/v039/windows")
+parser.add_argument("--output", type=Path, default=root / "Il-Cono-del-Sol-039.zip")
 parser.add_argument("--light", action="store_true", help="Récupération du modèle vocal au premier usage")
 args = parser.parse_args()
 required = ["Il Cono del Sol.exe", "Il Cono del Sol.pck", "cloudflared.exe", "tunnel-watch.exe",

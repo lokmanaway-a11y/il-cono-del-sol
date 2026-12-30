@@ -8,16 +8,19 @@ const WALL_PUNCH_CHARGE := 0.75
 var sim: Node3D
 var zones: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
+var kunai_anchors: Dictionary = {}
 var previous_bodies: Dictionary = {}
 var previous_clones: Dictionary = {}
 
 func clear() -> void:
 	zones.clear()
 	projectiles.clear()
+	kunai_anchors.clear()
 	previous_bodies.clear()
 	previous_clones.clear()
 
 func remove_owner(id: int) -> void:
+	drop_kunai(id)
 	for index in range(zones.size() - 1, -1, -1):
 		if zones[index].source == id:
 			zones.remove_at(index)
@@ -26,6 +29,9 @@ func remove_owner(id: int) -> void:
 			projectiles.remove_at(index)
 
 func cast(player: Fighter, spell: int, alt: bool) -> void:
+	var throwing_kunai := spell == Spells.THROW_KUNAI
+	if throwing_kunai:
+		spell = Spells.HIRAISHIN
 	if spell < 0 or spell >= Spells.CD.size() or not sim.alive(player):
 		return
 	if not player.kit.has(spell) and not (sim.training and player.id == 1):
@@ -41,6 +47,12 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		return
 	if player.silence > 0.0:
 		_deny(player, spell, "Sous Silence")
+		return
+	if spell == Spells.HIRAISHIN:
+		if throwing_kunai:
+			_throw_kunai(player)
+		else:
+			_teleport_kunai(player)
 		return
 	if player.cd[spell] > 0.0:
 		_deny(player, spell, "Pouvoir en recharge")
@@ -132,11 +144,12 @@ func advance_projectiles(dt: float) -> void:
 			_emit_result("impact", player, shot.spell, shot.origin, result)
 		else:
 			shot.point = end
+	_advance_kunai(dt)
 
 func record_projectile_positions() -> void:
 	previous_bodies.clear()
 	previous_clones.clear()
-	if projectiles.is_empty():
+	if projectiles.is_empty() and not kunai_anchors.values().any(func(kunai): return kunai.remaining > 0.0):
 		return
 	for body: Fighter in sim.players.values():
 		if sim.alive(body):
@@ -146,12 +159,107 @@ func record_projectile_positions() -> void:
 	for clone: Dictionary in sim.clones:
 		previous_clones[clone.id] = clone.pos
 
+func _throw_kunai(player: Fighter) -> void:
+	const SPELL := Spells.HIRAISHIN
+	if player.kunai_stock <= 0:
+		_deny(player, SPELL, "Plus de kunaï")
+		return
+	drop_kunai(player.id)
+	player.kunai_stock -= 1
+	if player.cd[SPELL] <= 0.0:
+		player.cd[SPELL] = Spells.CD[SPELL]
+	player.spawn_guard = 0.0
+	var origin := player.eye()
+	var direction := player.aim().normalized()
+	var reach: float = Spells.RANGE[SPELL]
+	kunai_anchors[player.id] = {"point": origin, "direction": direction,
+		"remaining": reach, "normal": Vector3.ZERO}
+	sim.emit_effect("shot", player.id, 0, SPELL, origin, origin + direction * reach, Spells.SPEED[SPELL], "Kunai")
+
+func drop_kunai(owner: int) -> void:
+	if not kunai_anchors.has(owner):
+		return
+	var point: Vector3 = kunai_anchors[owner].point
+	kunai_anchors.erase(owner)
+	sim.emit_effect("impact", owner, 0, Spells.HIRAISHIN, point, point, 0.0, "Chute")
+
+func _advance_kunai(dt: float) -> void:
+	const SPELL := Spells.HIRAISHIN
+	for owner: int in kunai_anchors.keys():
+		var kunai: Dictionary = kunai_anchors[owner]
+		if kunai.remaining <= 0.0:
+			if not _kunai_supported(kunai):
+				drop_kunai(owner)
+			continue
+		var player: Fighter = sim.players.get(owner)
+		var travel := minf(kunai.remaining, Spells.SPEED[SPELL] * dt)
+		var end: Vector3 = kunai.point + kunai.direction * travel
+		var selected := _trace_projectile(player, kunai.point, end, false)
+		kunai.point = selected.at
+		kunai.remaining -= travel
+		if selected.has("blocked") or selected.has("body"):
+			kunai.remaining = 0.0
+			kunai.normal = selected.get("normal", -kunai.direction)
+			if selected.has("rid"):
+				kunai.support = selected.rid
+			sim.emit_effect("impact", owner, 0, SPELL, kunai.direction, kunai.point, 0.0, "Planté")
+		elif kunai.remaining <= 0.0 or end.y < sim.FALL_LIMIT:
+			drop_kunai(owner)
+
+func _kunai_supported(kunai: Dictionary) -> bool:
+	if not kunai.has("support"):
+		return true
+	var offset: Vector3 = kunai.normal * 0.055
+	var hit: Dictionary = sim.ray(kunai.point + offset, kunai.point - offset)
+	return not hit.is_empty() and hit.rid == kunai.support
+
+func _teleport_kunai(player: Fighter) -> void:
+	const SPELL := Spells.HIRAISHIN
+	if player.anchor > 0.0:
+		_deny(player, SPELL, "Hiraishin bloqué par Ancrage")
+		return
+	var kunai: Dictionary = kunai_anchors.get(player.id, {})
+	if not kunai.is_empty() and not _kunai_supported(kunai):
+		drop_kunai(player.id)
+		kunai = {}
+	if kunai.is_empty():
+		_deny(player, SPELL, "Aucun kunaï actif")
+		return
+	var feet := _kunai_destination(player, kunai)
+	if not feet.is_finite():
+		_deny(player, SPELL, "Destination trop étroite")
+		return
+	var start := player.center()
+	kunai_anchors.erase(player.id)
+	sim.place(player, feet, player.velocity)
+	player.spawn_guard = 0.0
+	sim.emit_effect("cast", player.id, 0, SPELL, start, player.center(), 0.0, "Hiraishin")
+
+func _kunai_destination(player: Fighter, kunai: Dictionary) -> Vector3:
+	var normal: Vector3 = kunai.normal
+	var up := player.up_direction
+	var half_height := player.height() * 0.5
+	var clearance := Fighter.RADIUS + (half_height - Fighter.RADIUS) * absf(normal.dot(up))
+	var center: Vector3 = kunai.point + normal * (clearance + 0.065)
+	var surface: Vector3 = kunai.point + normal * 0.055
+	var side := normal.cross(up).normalized()
+	if side == Vector3.ZERO:
+		side = kunai.direction.cross(up).normalized()
+	var offsets := [Vector3.ZERO, up * 0.26, up * 0.56, -up * 0.32, up * 0.92,
+		side * 0.54, -side * 0.54, normal * 0.42, side * 0.54 + up * 0.56, -side * 0.54 + up * 0.56]
+	for offset: Vector3 in offsets:
+		var candidate := center + offset
+		var feet := candidate - up * half_height
+		if feet.y > sim.FALL_LIMIT and sim.visible_to(surface, candidate) and sim.can_place(player, feet, [], true):
+			return feet
+	return Vector3.INF
+
 func _emit_result(kind: String, player: Fighter, spell: int, origin: Vector3, result: Dictionary) -> void:
 	var miss: String = result.get("miss", "")
 	if not miss.is_empty():
 		sim.emit_effect("miss", player.id, 0, spell, origin, result.b, 0.0, miss)
 		return
-	sim.emit_effect(kind, player.id, result.get("target", 0), spell, origin,
+	sim.emit_effect(kind, player.id, result.get("target", 0), spell, result.get("a", origin),
 		result.get("b", origin), result.get("value", 0.0), result.get("msg", ""))
 
 func tick(dt: float) -> void:
@@ -202,6 +310,7 @@ func _air_blink(player: Fighter, at: Vector3) -> Dictionary:
 		if destination.y <= sim.FALL_LIMIT + 1.0 or not sim.can_place(player, destination, [], true):
 			continue
 		sim.place(player, destination, player.velocity)
+		player.landing_protected = true
 		return {"b": player.eye(), "target": player.id, "msg": "Effacement aérien"}
 	return {"b": at, "miss": "Passage trop étroit"}
 
@@ -236,17 +345,20 @@ func _resolve_target(player: Fighter, spell: int, selected: Dictionary) -> Dicti
 			result = _silence(target)
 	if result.has("error"):
 		return {"b": selected.at, "miss": result.error}
-	result.b = selected.at
+	if spell != 0:
+		result.b = selected.at
 	return result
 
 func _pull(source: Fighter, target: Node3D) -> Dictionary:
 	if target.anchor > 0.0:
 		return {"error": "Cible ancrée"}
 	if target is Prop:
-		var toward := source.center() - target.position
+		var start: Vector3 = target.position
+		var toward := source.center() - start
 		var speed := clampf(toward.length() * 2.05, 7.0, 22.0)
 		target.apply_push(toward.normalized() * speed + Vector3.UP * 1.6, source.id, 0)
-		return {"value": speed, "msg": "Attraction"}
+		return {"a": source.center() - toward.limit_length(Spells.PULL_STOP), "b": start,
+			"value": speed, "msg": "Attraction"}
 	var victim := target as Fighter
 	if victim.gravity_pending or victim.pin > 0.0:
 		return {"error": "Cible plaquée au sol"}
@@ -257,6 +369,7 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 	if victim.up_direction != source.up_direction:
 		destination += source.up_direction * victim.height()
 	var start := victim.position
+	var start_center := victim.center()
 	var travel := destination - start
 	if travel.length_squared() > 0.0001:
 		victim.move_and_collide(travel, false, victim.safe_margin)
@@ -268,7 +381,8 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 	victim.attacker_time = 5.0
 	var duration := _stun(victim, Spells.PULL_STUN)
 	victim.velocity = Vector3.ZERO
-	return {"target": victim.id, "value": duration, "msg": "Attraction"}
+	return {"a": victim.center(), "b": start_center, "target": victim.id,
+		"value": duration, "msg": "Attraction"}
 
 func _paralyze(source: Fighter, target: Node3D) -> Dictionary:
 	if target is Prop:
@@ -329,13 +443,14 @@ func _repel(player: Fighter) -> Dictionary:
 	if not hit.is_empty() and hit.normal.dot(up) >= cos(player.floor_max_angle) \
 		and forward.dot(up) <= -0.26 and player.anchor <= 0.0:
 		var horizontal := player.velocity.slide(up) - forward.slide(up) * 7.5
-		var rise := clampf(player.velocity.dot(up) + 10.8, 10.0, 15.0)
+		var rise := clampf(player.velocity.dot(up) + 17.8, 16.8, 20.5)
 		player.cancel_traversal()
 		player.velocity = horizontal.limit_length(19.0) + up * rise
 		player.slide = 0.0
 		player.coyote = 0.0
 		player.jump_buffer = 0.0
 		player.suppress_floor = true
+		player.landing_protected = true
 		result = {"b": hit.position, "value": reach, "target": player.id, "msg": "Propulsion"}
 	return result
 
@@ -638,12 +753,12 @@ func _trace(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
 			selected = {"at": point, "clone": clone}
 	return selected
 
-func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3) -> Dictionary:
+func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3, include_clones: bool = true) -> Dictionary:
 	var hit: Dictionary = sim.ray(origin, end, 1, [], true)
 	var selected := {"at": end}
 	var nearest := 1.00001
 	if not hit.is_empty():
-		selected = {"at": hit.position, "blocked": true}
+		selected = {"at": hit.position, "blocked": true, "normal": hit.normal, "rid": hit.rid}
 		nearest = _segment_fraction(origin, end, hit.position)
 	# Le trajet relatif couvre les corps qui traversent la ligne de tir entre deux pas.
 	for body: Fighter in sim.players.values():
@@ -666,6 +781,8 @@ func _trace_projectile(player: Fighter, origin: Vector3, end: Vector3) -> Dictio
 		if fraction < nearest:
 			nearest = fraction
 			selected = {"at": origin.lerp(end, fraction), "body": cube}
+	if not include_clones:
+		return selected
 	for clone: Dictionary in sim.clones:
 		if clone.id == player.id:
 			continue

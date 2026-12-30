@@ -1,3 +1,14 @@
+# Il Cono del Sol · 0.3.9
+
+Distribution Windows x64 en un seul ZIP avec le jeu, ses bibliothèques, le modèle vocal et les deux exécutables du tunnel. Le PCK, l’interface, le protocole et les tests sont mis à jour. Pas de modification du moteur Windows.
+
+- Hiraishin en case classique, commande 17 pour le lancer physique et 16 pour l’échange. Le stock, la marque et les recharges sont privés. Seule la dernière lame peut être rejointe. Contrôler l’incantation sur de vrais micros français et le jeu à forte latence.
+- Polly est l’apparence 5. Conserver le crédit de noisychain sous CC BY-NC-SA 4.0, les avertissements d’utilisation non commerciale et le fichier art/Polly.txt dans chaque paquet contenant le modèle.
+- Nouvelle déchirure 3D d’Effacement, fondu commun du gardien, recul réduit, montée de Répulsion et réception sans chute après les deux déplacements personnels. Vérifier l’équilibrage avec des joueurs sur les toits.
+- La publication Quick Tunnel dépasse parfois plusieurs minutes. Attendre la confirmation DNS et la sonde WSS. Suivre les essais par étape dans [le dossier de preuves](preuves/039/README.md). Les tests de conversation en conditions réelles et sur GPU physique restent ouverts.
+
+## Historique
+
 # Il Cono del Sol · 0.3.8
 
 Distribution Windows x64 en un seul ZIP. L’hôte et les invités lancent le jeu natif et utilisent l’invitation dans le jeu. Le portail navigateur de la 0.3.7 est retiré du chemin de production. Voir le README actuel pour l’export, les dépendances et la reconstruction des mouvements. La carte est fixe, la graine mélange les apparitions.

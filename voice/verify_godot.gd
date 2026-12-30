@@ -205,7 +205,7 @@ func _check_chat() -> void:
 	_check(_voice._peers.is_empty(), "fin de session efface les lecteurs")
 
 func _kit_for(spell: int) -> Array:
-	if spell >= 12:
+	if spell >= 12 and spell < 16:
 		return [0, 1, 2, 3, spell]
 	if spell >= 4:
 		return [0, 1, 2, spell, 12]

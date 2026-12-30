@@ -19,12 +19,16 @@ const TRANSCRIPTS = {
 	"pommedesmillemains":15, "pommedesmillemain":15, "pommesdesmillemains":15,
 	"paumedes1000mains":15, "paumedes1000main":15, "paumesdes1000mains":15,
 	"pommedes1000mains":15, "pommedes1000main":15, "pommesdes1000mains":15,
+	# Kroko produit ces transcriptions pour le nom prononcé à la française.
+	"hiraishin":16, "iraishin":16, "hiraichine":16, "iraichine":16,
+	"irishin":16, "irachim":16, "iraetchine":16, "iraychine":16,
 }
 
 static func identify(raw:String) -> int:
 	var normalized := raw.to_lower().strip_edges()
 	for ch in ["é","è","ê","ë"]:
 		normalized = normalized.replace(ch,"e")
+	normalized = normalized.replace("ï", "i").replace("̈", "")
 	for ch in ["’", "'", "-", ".", "?", "!", ",", "«", "»", "…", "\t", "\n", "\r", " ", " ", "́"]:
 		normalized = normalized.replace(ch," ")
 	normalized = normalized.strip_edges()

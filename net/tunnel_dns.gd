@@ -72,3 +72,17 @@ static func _read_name(packet: PackedByteArray, offset: int) -> Dictionary:
 
 static func _u16(packet: PackedByteArray, offset: int) -> int:
 	return (packet[offset] << 8) | packet[offset + 1]
+
+# Secours lorsque le réseau filtre les demandes UDP vers un DNS externe.
+static func has_https_answer(body: PackedByteArray, host: String) -> bool:
+	var doc = JSON.parse_string(body.get_string_from_utf8())
+	if not doc is Dictionary or doc.get("Status") != 0 or not doc.get("Answer") is Array:
+		return false
+	for rr in doc.Answer:
+		if not rr is Dictionary or rr.get("type") != _A:
+			continue
+		var address = rr.get("data")
+		if rr.get("name") is String and rr.name.to_lower().trim_suffix(".") == host \
+			and address is String and not address.contains(":") and address.is_valid_ip_address():
+			return true
+	return false

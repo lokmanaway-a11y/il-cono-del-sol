@@ -4,6 +4,7 @@ const Incantations = preload("res://voice/incantations.gd")
 const Voice = preload("res://voice/voice.gd")
 const Codec = preload("res://voice/adpcm.gd")
 const PALM := 15
+const HIRAISHIN := 16
 
 var _failures := 0
 
@@ -17,11 +18,15 @@ func _initialize() -> void:
 			"Paume des 1 000 mains", "Paumes des mille mains", "Pomme des mille mains.",
 			"Paume des mille main", "Paume\tdes mille mains"]:
 		_check(Incantations.identify(raw) == PALM, raw)
+	for raw: String in ["Hiraishin", "« Hiraïshin ! »", "Iraï-chine", "Irishin.", "Irachim.", "Ira et Chine.", "Iray Chine."]:
+		_check(Incantations.identify(raw) == HIRAISHIN, raw)
 	for raw: String in ["paume", "mille mains", "paume des mille", "paume de la main",
 			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
 			"je prépare Paume des mille mains", "Paume des mille mains du temple",
 			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",
-			"il sert de l’espace infini", "La gravité"]:
+			"il sert de l’espace infini", "La gravité", "Hiroshima", "racine", "la Chine",
+			"il ira en Chine", "ira en Chine", "Irak et Chine", "Iran et Chine", "j’irai en Chine", "ira chiner", "irai", "irech",
+			"hiraishin maintenant", "attends je lance hiraishin"]:
 		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
 	_check_recognized_signal()
 	_check_short_pause()
@@ -41,6 +46,14 @@ func _check_recognized_signal() -> void:
 	_transcript(voice, 3, "Paume des 1000 mains", 1020)
 	_transcript(voice, 4, "Pomme des mille mains", 1030)
 	_check(events == [[PALM, "Paume des mille mains"]], "un signal pour deux variantes rapprochées")
+	events.clear()
+	_transcript(voice, 5, "Iraïchine", 2000)
+	_check(events.is_empty(), "aucun signal pour Hiraishin hors du vocabulaire")
+	voice._kit = [HIRAISHIN]
+	_transcript(voice, 6, "Il ira en Chine", 2010)
+	_transcript(voice, 7, "Irishin", 2020)
+	_transcript(voice, 8, "Iraichine", 2030)
+	_check(events == [[HIRAISHIN, "Hiraishin"]], "une reconnaissance de Hiraishin sur deux variantes rapprochées")
 	voice.free()
 
 func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:

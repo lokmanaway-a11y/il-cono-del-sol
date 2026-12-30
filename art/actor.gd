@@ -1,10 +1,12 @@
 extends Node3D
 const G=preload("res://art/geometry.gd")
 const Vestments=preload("res://art/vestments.gd")
-const JACKETS=["292c4b","183346","71332c","47305c","d09358"]
-const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929"]
-const HAIR=["191824","272038","ede0bf","723d52","d09358"]
-const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361"]
+const POLLY=5
+const JACKETS=["292c4b","183346","71332c","47305c","d09358","bf975f"]
+const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929","efd7a7"]
+const HAIR=["191824","272038","ede0bf","723d52","d09358","362928"]
+const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361","eabcae"]
+var polly:Skeleton3D
 const DARK="191725"
 const TAPE="fff0c8"
 const NAVY="25243a"
@@ -18,21 +20,46 @@ var scarf:MeshInstance3D
 var gesture:=0.
 var sideways:=false
 const IK=preload("res://art/pose_ik.gd")
+const Kunai=preload("res://art/kunai.gd")
+var held_kunai:MeshInstance3D
+
+func show_kunai(enabled:bool):
+	if not held_kunai:
+		if not enabled or elbows.size()<2 or skin==4:return
+		held_kunai=Kunai.model(elbows[1])
+		held_kunai.position=Vector3(0,-.294,-.026)
+		held_kunai.basis=Basis.from_euler(Vector3(-2.31,-.92,-.34))
+		if polly:
+			held_kunai.position=Vector3(-.031,-.276,-.004)
+			held_kunai.basis=Basis.from_euler(Vector3(-1.95,-.58,-.19))
+	held_kunai.visible=enabled
+
+static func show_kunai_fps(hand_mesh:MeshInstance3D,enabled:bool):
+	var blade=hand_mesh.get_node_or_null("Kunai")
+	if not blade:
+		if not enabled:return
+		blade=Kunai.model(hand_mesh)
+		blade.material_override=hand_mesh.material_override
+		blade.position=Vector3(0,.01,-.065)
+		blade.basis=Basis.from_euler(Vector3(-.69,.13,.61))
+	blade.visible=enabled
 
 func incant():
 	gesture=.57
 	sideways=not sideways
 
 func pull_mask(dt:float):
-	if not scarf or gesture<=0.:return
+	if (not scarf and not polly) or gesture<=0.:return
 	gesture=maxf(0.,gesture-dt)
 	var t=.57-gesture
 	var grab=smoothstep(.0,.13,t)*(1.-smoothstep(.38,.57,t))
 	var pull=smoothstep(.105,.255,t)*(1.-smoothstep(.335,.475,t))
-	var offset=(Vector3(.158,-.088,-.076) if sideways else Vector3(.018,-.133,-.064))*pull
-	scarf.material_override.set_shader_parameter("pull",offset)
-	var hand=0 if next_fist==1 and windup>.05 else 1
+	# Avec le kunai en main droite, on abaisse le masque de la main libre.
+	var hand=0 if (held_kunai and held_kunai.visible) or (next_fist==1 and windup>.05) else 1
 	var sign_x=hand*2.-1.
+	var offset=(Vector3(sign_x*.158,-.088,-.076) if sideways else Vector3(sign_x*.018,-.133,-.064))*pull
+	if scarf:scarf.material_override.set_shader_parameter("pull",offset)
+	elif polly:offset=Vector3(sign_x*.016,.013,.012)
 	var head=limbs[1]
 	head.basis=head.basis*Basis(Vector3.RIGHT,-.11*grab)
 	var target=head.transform*(Vector3(.046*sign_x,-.067,-.178)+offset)
@@ -148,6 +175,17 @@ func _piece(parent,mesh,at=Vector3.ZERO):
 	return node
 
 func _runner():
+	if skin==POLLY:
+		for i in 6:limbs.append(_piece(self,null))
+		body=limbs[0]
+		for i in 2:
+			var side=2*i-1
+			elbows.append(_piece(limbs[i+2],null,Vector3(.014*side,-.266,0)))
+			knees.append(_piece(limbs[i+4],null,Vector3(.009*side,-.393,0)))
+			shoes.append(_piece(knees[i],null,Vector3(0,-.393,.012)))
+		polly=preload("res://art/polly.gd").new()
+		add_child(polly)
+		return
 	var pattern=Vestments.new().patterns(skin)
 	for i in 6:
 		limbs.append(_piece(self,pattern[i]))
@@ -185,6 +223,7 @@ func build(index:int):
 
 func preview(id: String,ratio: float):
 	motion.sample(pieces,id,ratio,0.,0.)
+	if polly:polly.follow(pieces,0.,held_kunai!=null and held_kunai.visible)
 	for i in ribbons.size():
 		var streaming = id in ["Sprint_Loop","Jog_Fwd_Loop","Roll","Slide_Loop","Swim_Fwd_Loop"]
 		ribbons[i].rotation=Vector3((-.98 if streaming else -.34)+.11*sin(ratio*TAU+i),.11*i,(2*i-1)*(.23+.12*sin(ratio*TAU+i)))
@@ -366,6 +405,9 @@ func pose(s,dt):
 			var intensity=clampf(speed*.119,0.,1.)
 			ribbons[i].rotation=Vector3(-.38-.81*intensity+.1*sin(phase+i),.11*i,(2*i-1)*(.23+.12*sin(phase+i)))
 		if s.get("respawn",0.)<=0:remember(dt)
+	if polly:
+		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
+		polly.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
 	show_punch_glow()
 	strike=move_toward(strike,0.,dt*4.45)
 	recoil=move_toward(recoil,0.,dt*5)
@@ -379,9 +421,13 @@ func time_image(reverse,dt):
 	if reverse and spirit==null:
 		spirit=ShaderMaterial.new()
 		spirit.shader=preload("res://art/rewind.gdshader")
-		for mesh in pieces:mesh.material_overlay=spirit
+		if polly:polly.surface.material_overlay=spirit
+		else:
+			for mesh in pieces:mesh.material_overlay=spirit
 	elif !reverse and spirit!=null:
-		for mesh in pieces:mesh.material_overlay=null
+		if polly:polly.surface.material_overlay=null
+		else:
+			for mesh in pieces:mesh.material_overlay=null
 		spirit=null
 		ghost_delay=0.
 	if !reverse:return
@@ -393,13 +439,15 @@ func time_image(reverse,dt):
 	get_parent().add_child(echo)
 	echo.global_transform=global_transform
 	var mist=spirit.duplicate()
-	for original in pieces:
-		var piece=MeshInstance3D.new()
-		piece.mesh=original.mesh
-		piece.material_override=mist
-		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		echo.add_child(piece)
-		piece.global_transform=original.global_transform
+	if polly:polly.snapshot(echo,mist)
+	else:
+		for original in pieces:
+			var piece=MeshInstance3D.new()
+			piece.mesh=original.mesh
+			piece.material_override=mist
+			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			echo.add_child(piece)
+			piece.global_transform=original.global_transform
 	var t=echo.create_tween()
 	t.tween_method(func(alpha):mist.set_shader_parameter("opacity",alpha),.46,0.,.31)
 	t.tween_callback(echo.queue_free)
@@ -409,6 +457,7 @@ func collapse(parent,velocity):
 	var corpse=Node3D.new()
 	parent.add_child(corpse)
 	var center
+	var falls=[]
 	for i in 6:
 		var rb=RigidBody3D.new()
 		rb.collision_layer=0
@@ -418,6 +467,7 @@ func collapse(parent,velocity):
 		shape.shape.size=[Vector3(.39,.54,.27),Vector3(.26,.26,.26),Vector3(.17,.57,.17),Vector3(.17,.57,.17),Vector3(.2,.8,.2),Vector3(.2,.8,.2)][i]
 		rb.add_child(shape)
 		var m=MeshInstance3D.new()
+		if polly:falls.append(m)
 		m.mesh=limbs[i].mesh
 		m.material_override=limbs[i].material_override
 		rb.add_child(m)
@@ -436,6 +486,9 @@ func collapse(parent,velocity):
 			joint.global_position=limbs[i].global_position
 			joint.node_a=joint.get_path_to(center)
 			joint.node_b=joint.get_path_to(rb)
+	if polly:
+		for i in [2,3,4,5,8,9]:falls.append(falls[i].get_child(0))
+		polly.ragdoll(corpse,falls)
 	corpse.get_tree().create_timer(2.4).timeout.connect(corpse.queue_free)
 
 static func hand(parent,side,skin_id):

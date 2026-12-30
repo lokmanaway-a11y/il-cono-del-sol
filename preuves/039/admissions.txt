@@ -1,0 +1,15 @@
+a OK
+b OK
+host OK
+late OK
+malformed OK
+outdated OK
+capacity OK
+overflow OK
+seat1 OK
+seat2 OK
+seat3 OK
+seat4 OK
+seat5 OK
+seat6 OK
+seat7 OK

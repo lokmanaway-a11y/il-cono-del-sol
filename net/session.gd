@@ -28,6 +28,8 @@ const INPUT_BUDGET := Vector2(90.0, 15.0)
 const VOICE_BUDGET := Vector2(50.0, 5.0)
 const CONTROL_BUDGET := Vector2(8.0, 6.0)
 const ID_LIMIT := 2147483647
+# L’index 4 est réservé au mannequin d’entraînement.
+const SKINS := [0, 1, 2, 3, 5]
 const INPUT_FLAGS := ["jump", "run", "crouch", "punch", "alt", "dash"]
 const EMPTY_TICKS := {"serial": 0, "jump": 0, "dash": 0, "cast": 0, "punch": 0, "spell": -1}
 const IDLE_INPUT := {
@@ -100,7 +102,7 @@ func prepare_cloud() -> void:
 	if ws.create_server(PORT, "127.0.0.1") != OK:return
 	_standby = ws
 	_standby.refuse_new_connections = true
-	tunnel.start(PORT)
+	tunnel.start(PORT, true)
 
 func stop_preparation() -> void:
 	tunnel.stop()
@@ -133,6 +135,8 @@ func host(nick: String, skin: int, cloud := true, lan := false) -> bool:
 	_bind(ws)
 	if cloud and tunnel.link.is_empty() and tunnel.status.is_empty():
 		tunnel.start(PORT)
+	if cloud:
+		tunnel.activate()
 	phase = "lobby"
 	roster[mine] = {"nick": nick.strip_edges(), "skin": skin, "ready": false}
 	changed.emit()
@@ -164,7 +168,7 @@ func leave() -> void:
 func ready_up(kit: Array, skin: int, pact: int = 0) -> bool:
 	if phase != "lobby" or not roster.has(mine):
 		return _problem("Le salon n’est pas disponible.")
-	if pact < 0 or pact > 3 or not _valid_kit(kit) or skin < 0 or skin > 3:
+	if pact < 0 or pact > 3 or not _valid_kit(kit) or skin not in SKINS:
 		return _problem("Choisissez quatre sorts distincts et un ultime.")
 	if hosting:
 		_set_ready(mine, kit, skin, pact)
@@ -279,6 +283,7 @@ func take_inputs() -> Dictionary:
 			released.pitch = latest.pitch
 			result[id] = released
 			saved.punch_taken = saved.ticks.punch
+			saved.follow_teleport = false
 		else:
 			var consumed := latest.duplicate()
 			if saved.ticks.punch > saved.punch_taken:
@@ -290,7 +295,8 @@ func take_inputs() -> Dictionary:
 		saved.punch_held = result[id].punch
 		latest.jump = false
 		latest.dash = false
-		latest.cast = -1
+		latest.cast = 16 if saved.get("follow_teleport",false) else -1
+		saved.follow_teleport = false
 	return result
 
 # Les IA sont transmises ensemble, sans recopier les objets ni les états privés.
@@ -536,7 +542,7 @@ func _receive_client_control(source: int, values: Array) -> void:
 			if values.size() != 4 or not values[1] is Array:
 				return
 			var kit := _parse_kit(values[1])
-			var skin := _integer(values[2], 0, 3)
+			var skin := _skin(values[2])
 			var pact := _integer(values[3], 0, 3)
 			if not kit.is_empty() and skin >= 0 and pact >= 0:
 				_set_ready(source, kit, skin, pact)
@@ -559,7 +565,7 @@ func _register(source: int, values: Array) -> void:
 	if roster.size() >= PLAYER_LIMIT:
 		_reject(source, "Le salon est complet (8 joueurs).")
 		return
-	var skin := _integer(values[3], 0, 3)
+	var skin := _skin(values[3])
 	if not values[2] is String or not _valid_nick(values[2]) or skin == -1:
 		_reject(source, "Pseudo ou avatar invalide.")
 		return
@@ -670,7 +676,7 @@ func _validated_input(data: Dictionary) -> Dictionary:
 		return {}
 	if not (pitch is float or pitch is int) or not is_finite(pitch):
 		return {}
-	if not cast is int or cast < -1 or cast > 15:
+	if not cast is int or cast < -1 or cast > 17:
 		return {}
 	if not climb is bool:
 		return {}
@@ -702,9 +708,14 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 			accepted_ticks[key] = ticks[key]
 		if key == "cast":
 			var kit: Array = kits.get(source, [])
-			next.cast = ticks.spell if fresh and kit.has(ticks.spell) else previous.cast
+			next.cast = ticks.spell if fresh and kit.has(16 if ticks.spell == 17 else ticks.spell) else previous.cast
 		else:
 			next[key] = fresh or bool(previous[key])
+	# Si le lancer et la téléportation arrivent ensemble après une variation
+	# de latence, conserver le lancer sur ce pas et le saut sur le suivant.
+	if previous.cast == 17 and next.cast == 16:
+		next.cast = 17
+		saved.follow_teleport = true
 	# Deux messages peuvent arriver pendant le même pas physique. Le sort
 	# garde l’orientation exacte du front, même si la souris a bougé depuis.
 	if previous.cast >= 0 and next.cast == previous.cast:
@@ -771,7 +782,7 @@ func _read_roster(rows: Variant) -> Dictionary:
 		if not row is Array or row.size() != 4:
 			return {}
 		var id := _integer(row[0], SERVER, ID_LIMIT)
-		var skin := _integer(row[2], 0, 3)
+		var skin := _skin(row[2])
 		if id == -1 or result.has(id) or skin == -1 or not row[1] is String or not _valid_nick(row[1]) or not row[3] is bool:
 			return {}
 		result[id] = {"nick": row[1], "skin": skin, "ready": row[3]}
@@ -786,7 +797,7 @@ func _read_scores(rows: Variant) -> Dictionary:
 			return {}
 		var id := _integer(row[0], -3, ID_LIMIT)
 		if id not in roster and not (bots and id in [-2, -3]):return {}
-		var skin := _integer(row[2], 0, 3)
+		var skin := _skin(row[2])
 		var kills := _integer(row[3], 0, 65535)
 		var deaths := _integer(row[4], 0, 65535)
 		if id == -1 or result.has(id) or skin == -1 or kills == -1 or deaths == -1 or not row[1] is String or not _valid_nick(row[1]):
@@ -799,7 +810,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, 15))
+		kit.append(_integer(value, 0, 16))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -810,7 +821,7 @@ func _valid_kit(kit: Array) -> bool:
 		var spell: Variant = kit[index]
 		if not spell is int or seen.has(spell):
 			return false
-		if index < 4 and (spell < 0 or spell > 11):
+		if index < 4 and spell != 16 and (spell < 0 or spell > 11):
 			return false
 		if index == 4 and (spell < 12 or spell > 15):
 			return false
@@ -824,8 +835,12 @@ func _integer(value: Variant, lower: int, upper: int) -> int:
 		return -1
 	return int(value)
 
+func _skin(value: Variant) -> int:
+	var id := _integer(value, 0, 5)
+	return id if id in SKINS else -1
+
 func _check_profile(nick: String, skin: int) -> bool:
-	if not _valid_nick(nick) or skin < 0 or skin > 3:
+	if not _valid_nick(nick) or skin not in SKINS:
 		return _problem("Choisissez un pseudo de 1 à 24 caractères et un avatar valide.")
 	return true
 

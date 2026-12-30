@@ -6,7 +6,7 @@ Les positions des joueurs correspondent aux pieds. Les yeux se trouvent à 1,62 
 
 ## Déplacements et combat
 
-- La marche atteint 6,2 m/s, la course 9,7 m/s et l’accroupissement réduit la vitesse à 3,35 m/s. S’accroupir après avoir pris de l’élan déclenche une glissade qui conserve une partie de la vitesse.
+- Le recul volontaire est réduit de 20 % indépendamment de la composante latérale. La marche atteint 6,2 m/s, la course 9,7 m/s et l’accroupissement réduit la vitesse à 3,35 m/s. S’accroupir après avoir pris de l’élan déclenche une glissade qui conserve une partie de la vitesse.
 - Le saut conserve l’élan horizontal et permet de corriger la trajectoire dans les airs. À pleine course, un saut atteint environ 1,6 m de haut et couvre environ 7 m entre deux surfaces à la même hauteur. Le personnage franchit automatiquement les marches jusqu’à 0,36 m.
 - Une course latérale dure au maximum 0,96 s et permet de rebondir pendant 0,20 s après détachement. La montée verticale sur une façade est limitée à 3 m avant un éventuel franchissement.
 - Maintenir Espace et avancer vers une façade permet de grimper jusqu’à 2,5 m au-dessus des pieds si le rebord et l’espace pour se redresser sont dégagés. La commande `jump` signale l’impulsion et `climb` signale le maintien. Le dash suit le déplacement ou l’orientation du regard et se recharge en 1,2 s.
@@ -22,7 +22,7 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 |---:|---|---:|---:|---|
 | 0 | Effacement | 3,8 s | 16 m | Attire instantanément le joueur visé à 1,55 m, coupe son élan et l’étourdit 0,8 s. Un obstacle arrête l’attraction. Un cube reçoit une impulsion vers le lanceur. Dans le vide en vol, le lanceur se téléporte en conservant sa vitesse. |
 | 1 | Paralysie | 6,5 s | 20 m | Coupe l’élan, bloque les actions. Inflige 6 dégâts et immobilise 0,68 s avant résistance. |
-| 2 | Répulsion | 5,2 s | 9 m | Repousse les joueurs et les cubes dans un cône. Viser le sol à portée déclenche une impulsion vers le haut. |
+| 2 | Répulsion | 5,2 s | 9 m | Repousse les joueurs et les cubes dans un cône. Viser le sol à portée déclenche une impulsion de 16,8 à 20,5 m/s vers le haut. |
 | 3 | Permutation | 8,5 s | 23 m | Échange les positions avec un joueur, une caisse ou une voiture lorsque les destinations sont dégagées. Chaque corps conserve sa vitesse. |
 | 4 | Retour | 9 s | Personnel | Remonte la trajectoire des trois dernières secondes en 0,75 s et restitue l’élan enregistré à l’arrivée. Le combattant garde ses PV actuels et s’arrête si un obstacle bloque le trajet. Ancrage empêche le départ. |
 | 5 | Gravité | 7,5 s | 22 m | Projectile à 34 m/s. Coupe l’ascension et annule Inversion, puis plaque la cible au sol. Au contact avec le sol, inflige 24 dégâts plus 3,2 par mètre de chute, jusqu’à 50 au total. Bloque les actions pendant 1 s, ramenée à 0,34 s par la résistance. Ancrage bloque le projectile. Peut faire retomber un cube. |
@@ -36,16 +36,21 @@ Les deux ballons et les deux fûts ont des formes et des rebonds distincts. Un i
 | 13 | Sphère de l’espace infini | 28 s | 22 m | Aspire et expulse les cibles dans un rayon de 6,5 m. |
 | 14 | Boucle temporelle | 30 s | 22 m | Ramène périodiquement les cibles présentes dans 5,8 m à leur position et vitesse d’entrée dans la zone. |
 | 15 | Paume des mille mains | 29 s | 23 m | À 0,32 s, 46 dégâts à la cible visée si elle reste visible à 2,15 m du point. Étourdit 0,65 s avant résistance. |
+| 16 | Hiraishin | 6 s par kunai | 48 m | Technique classique. X lance le kunai à 30 m/s sans dégâts. La voix ou la touche du sort échange la place du joueur avec le dernier kunai, même en vol. De 1 à 3 en réserve avant utilisation. |
+
+La propulsion personnelle de Répulsion et le saut spatial d’Effacement arment une protection contre les dégâts de chute pour le premier contact avec un sol praticable. Les coups adverses, Gravité et la limite basse de l’arène conservent leurs effets.
 
 Les quatre ultimes se déclenchent immédiatement avec une jauge pleine. Recharge par les dégâts infligés ou subis et par les éliminations. Le double saut est réservé à un appui par envol. Le rebond mural nécessite une autre paroi pour être renouvelé. Le bonus de vitesse à la réception vaut 0,75 m/s par saut, plafonné à 114 % de l’allure normale.
 
 ## Tirs et événements
 
+Hiraishin est le sort 16. L’action 17 lance le kunai et produit un événement de sort 16. Le message « Planté » transporte la direction dans `a` et le point de contact dans `b`. La position est fixe au premier contact, y compris sur une cible mobile. Une nouvelle arme, un support statique détruit ou la disparition du joueur émettent « Chute ». Le transfert « Hiraishin » transmet les deux centres du joueur. Le débris est un corps physique local sans dégâts qui ne participe plus à la simulation du combat.
+
 Les sorts offensifs disponibles consomment leur recharge dès le tir, y compris dans le vide. Effacement, Paralysie et Permutation suivent le rayon de visée jusqu’au premier obstacle ou à la première cible. Répulsion couvre un cône. Ancrage s’applique au lanceur en l’absence de cible. Effacement peut être renvoyé par Ricochet ou bloqué par Ancrage. La résistance au contrôle ramène son étourdissement de 0,80 à 0,272 s.
 
 Gravité, Inversion et Silence avancent à chaque pas de simulation dans la direction du tir initial. Le serveur compare le segment parcouru au décor et aux trajectoires des joueurs, cubes et doubles. Une cible peut esquiver ou intercepter le projectile après le départ. `spells.gd` donne les recharges dans `CD`, les portées dans `RANGE` et les vitesses en m/s dans `SPEED`. Une vitesse nulle indique un pouvoir sans projectile.
 
-- `cast` indique la réussite d’un sort instantané, personnel ou de zone. Pour Effacement, `b` est le point touché avant l’attraction et `value` est la durée de l’étourdissement sur un combattant. Pour Retour, `a` est l’œil au départ, `b` l’œil à la destination prévue et `value` la durée du trajet en secondes.
+- `cast` indique la réussite d’un sort instantané, personnel ou de zone. Pour l’attraction d’Effacement, `b` est le centre initial et `a` le centre à l’arrivée après collision et `value` est la durée de l’étourdissement sur un combattant. Pour Retour, `a` est l’œil au départ, `b` l’œil à la destination prévue et `value` la durée du trajet en secondes.
 - `shot` indique le départ d’un projectile. `a` est l’origine, `b` est l’extrémité à portée maximale et `value` est la vitesse en m/s.
 - `impact` indique qu’un projectile a touché. `a` garde l’origine du tir, `b` indique le point touché et `target` identifie le combattant ou le double concerné quand il y en a un. Gravité émet un second `impact` avec le message `Plaqué au sol`, de la position des pieds au contact du projectile à celle à l’atterrissage. `value` donne les secondes de plaquage restantes.
 - `miss` annonce un tir manqué. `b` indique où le tir s’arrête et `msg` en donne la raison. `deny` signale un pouvoir indisponible.

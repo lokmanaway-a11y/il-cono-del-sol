@@ -1,4 +1,4 @@
-# Il Cono del Sol · Interfaces de l’aperçu 0.3.8
+# Il Cono del Sol · Interfaces de l’aperçu 0.3.9
 
 Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local, l’orientation du regard, les menus et le cycle de vie d’une partie. `ui/interface.gd` lit le contrôleur pour dessiner les menus et les retours du combat. Les réglages du profil résident dans `user://apercu_parkour.cfg`.
 
@@ -8,11 +8,15 @@ Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local
 
 L’hôte et le mode solo instancient `sim/sim.gd`. La méthode `start` prend le registre des joueurs, les sélections privées, les points de départ, les cubes, le mode entraînement et les pactes. La simulation avance à 60 Hz par `step(dt, commands)`. Les identifiants positifs désignent les joueurs, 1 l’hôte, −1 le mannequin, −2 et −3 les bots, 0 une absence de cible. Le décor, les personnages et les cubes occupent les couches de collision 1, 2 et 4. La visée suit l’axe −Z de la caméra à rotation nulle.
 
-`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et compris entre 0 et 11. Le dernier est compris entre 12 et 15. Voir [le catalogue](sim/README.md).
+`sim/spells.gd` définit la portée, la recharge et la vitesse des sorts. `art/powers.gd` garde les mêmes indices pour le nom, les couleurs et les cartes. Le kit initial contient [0, 2, 4, 5, 13]. Les quatre premiers éléments sont distincts et choisis entre 0 et 11 ou à l’indice 16. Le dernier est compris entre 12 et 15. Voir [le catalogue](sim/README.md).
+
+Les identifiants jouables des apparences sont 0, 1, 2, 3 et 5. L’indice 4 reste réservé au mannequin. Polly utilise le même contrôleur, douze pivots et six groupes de phalanges. Sa ressource dérivée est décrite dans [Polly.txt](art/Polly.txt).
+
+La commande 17 est une action physique de lancer, accessible avec Hiraishin en case classique. Seul l’indice 16 représente ce sort dans le catalogue et les effets. X lance, l’incantation ou la touche de la case en mode clavier commande le déplacement. Une activation et un lancer arrivant dans le même lot réseau sont répartis sur deux pas consécutifs.
 
 ## Réplication et rendu
 
-`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v6 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
+`net/session.gd` transporte les salons, commandes, résultats et flux de voix avec le protocole WebSocket RPC v7 de `net/wire.gd`. L’hôte appelle `take_inputs()` à chaque pas et `broadcast()` à 20 Hz. `snapshot()` contient les joueurs, les objets, les quatre masques de brèches et les doubles. Seule la section `private_state(id)` du destinataire accompagne son état public avec les recharges, le stock de kunais, la présence de la marque et la jauge. Les autres sélections et pactes n’y figurent pas. Voir [le protocole](net/RESEAU.md).
 
 `sim.fx` émet les événements de combat ordonnés. `kind` identifie la nature, `id` l’auteur, `target` la victime, `spell` la technique, `a` et `b` les points du monde, `value` la valeur selon le type et `msg` la cause ou le motif. Les refus `deny` sont privés. `cast` déclenche les effets instantanés ou de zone. `shot` démarre un projectile à une vitesse en m/s, `impact` et `miss` terminent son rendu. Le serveur teste les déplacements relatifs des corps et du projectile à chaque pas. `punch` anime les poings. Seul `hit` avec une valeur positive alimente les dégâts affichés. `kill` déclenche la chute du personnage et la notification.
 
@@ -30,7 +34,7 @@ Le fichier `art/parkour.res` contient 41 animations partagées. L’importateur 
 
 Le flux du micro est capturé sur un bus local muet. La reconnaissance utilise le moteur natif Kroko FR via la boucle locale. Le chat compresse et relaie des paquets distincts. `set_transmit` contrôle uniquement l’émission du chat, `hold` l’incantation manuelle. `locate` met à jour les positions d’écoute 3D. Voir [la voix](voice/README.md) et [l’auxiliaire natif](native/README.md).
 
-Les pages de réglages et le solo permettent les seize incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
+Les pages de réglages et le solo permettent les dix-sept incantations. En réseau le service vocal et le serveur vérifient indépendamment la sélection. Le micro ne s’ouvre pas pendant le préchargement. Les diagnostics sont réservés aux réglages.
 
 ## Décor
 

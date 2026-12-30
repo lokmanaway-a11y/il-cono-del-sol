@@ -2,7 +2,7 @@ extends SceneTree
 
 const Session := preload("res://net/session.gd")
 const Wire := preload("res://net/wire.gd")
-const KIT_HOST := [0, 1, 2, 3, 12]
+const KIT_HOST := [0, 1, 2, 16, 12]
 const KIT_A := [4, 5, 6, 7, 13]
 const KIT_B := [8, 9, 10, 11, 14]
 
@@ -68,6 +68,12 @@ func _host() -> void:
 	var local_held: Dictionary = session.take_inputs()[1]
 	_check(local_once.jump and local_once.climb and not local_held.jump and local_held.climb,
 		"saut ponctuel et escalade maintenue chez l’hôte")
+	local.jump = false
+	local.cast = 17
+	session.send_input(local)
+	local.cast = 16
+	session.send_input(local)
+	_check(session.take_inputs()[1].cast == 17 and session.take_inputs()[1].cast == 16 and session.take_inputs()[1].cast == -1, "kunai et téléportation rapprochés")
 	print("MATCH")
 	var cast_count := 0
 	var jump_count := 0
@@ -143,7 +149,7 @@ func _client() -> void:
 	var is_a := role == "a"
 	var nick := "Ariane" if is_a else "Basile"
 	var kit := KIT_A if is_a else KIT_B
-	var skin := 1 if is_a else 2
+	var skin := 5 if is_a else 2
 	_check(session.join_room("127.0.0.1", nick, skin), "connexion WebSocket")
 	if not await _until(func() -> bool: return session.phase == "lobby", "admission au salon"):
 		return
@@ -271,7 +277,7 @@ func _capacity() -> void:
 		props.append({"pos": Vector3(index, 0.4, 0)})
 	var state := {"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": players, "props": props, "clones": clones}
 	var packet: PackedByteArray = Wire.snapshot(1, 1, state)
-	_check(packet.size() + Wire.PRIVATE_SIZE == 930, "instantané compact à pleine capacité")
+	_check(packet.size() + Wire.PRIVATE_SIZE == 933, "instantané compact à pleine capacité")
 	for _index in range(6):
 		session.broadcast(state, personals)
 		await create_timer(0.05).timeout
@@ -338,9 +344,9 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 
 func _private(value: float) -> Dictionary:
 	var cooldowns := []
-	cooldowns.resize(16)
+	cooldowns.resize(17)
 	cooldowns.fill(value)
-	return {"cd": cooldowns, "ult": value}
+	return {"cd": cooldowns, "ult": value, "marked": value == 17.0, "kunai": int(value / 8.0)}
 
 func _event(kind: String, id: int, message: String) -> Dictionary:
 	return {"kind": kind, "id": id, "msg": message}
