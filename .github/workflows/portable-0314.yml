@@ -1,0 +1,101 @@
+name: Joindre le ZIP Windows complet à la préversion 0.3.14
+on:
+  push:
+    branches:
+      - windows-alpha-0.3.14
+    paths:
+      - .github/workflows/portable-0314.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Vérifier le ZIP Windows exporté avec le modèle tinyASR
+        run: |
+          set -eu
+          cat package/ics-0314-aa package/ics-0314-ab > Il-Cono-del-Sol-0314.zip
+          sha256sum -c ICS-0314-SHA256.txt
+          unzip -tq Il-Cono-del-Sol-0314.zip
+          unzip -Z1 Il-Cono-del-Sol-0314.zip | grep -Fx 'voice_runtime/tinyasr-fr/fr-de.tzf'
+          unzip -p Il-Cono-del-Sol-0314.zip voice_runtime/sol-voice/sol-voice.exe | sha256sum | grep '^8b2fc6b21850ef23d54f89b93642930cf64b4ae534c31a2eae6268b11b3fdf19 '
+      - name: Ajouter les pièces jointes au brouillon GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.14 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.14 Il-Cono-del-Sol-0314.zip ICS-0314-SHA256.txt
+  windows:
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - name: Télécharger et extraire le ZIP du brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.14 -R "$env:GITHUB_REPOSITORY" -p 'Il-Cono-del-Sol-0314.zip' -p 'ICS-0314-SHA256.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'Brouillon inaccessible' }
+          $hash = (Get-Content 'ICS-0314-SHA256.txt').Split(' ')[0]
+          if ((Get-FileHash 'Il-Cono-del-Sol-0314.zip' -Algorithm SHA256).Hash -ne $hash) { throw 'Empreinte invalide' }
+          Expand-Archive 'Il-Cono-del-Sol-0314.zip' -DestinationPath Jeu
+      - name: Démarrer le véritable EXE et vérifier la fermeture de ses compagnons
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = (Resolve-Path Jeu).Path
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--headless --max-fps 30 --quit-after 300 --verbose --log-file user://smoke.log' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru
+          $watch = $false
+          $cf = $false
+          for ($n=0; $n -lt 50; $n++) {
+            if ($game.HasExited) {break}
+            if ((Get-Process -Name 'tunnel-watch' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\tunnel-watch.exe" })) { $watch=$true }
+            if ((Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\cloudflared.exe" })) { $cf=$true }
+            Start-Sleep -Milliseconds 250
+          }
+          if (-not $game.WaitForExit(30000)) { throw "Le jeu ne se ferme pas." }
+          $game.WaitForExit()
+          $all = (Get-Content 'out.txt','err.txt' -Raw) -join "`n"
+          $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\smoke.log'
+          if (Test-Path $log) { $all += Get-Content $log -Raw }
+          $loaded = $all -match 'main\.tscn|main\.gdc|main\.scn'
+          $errors = $all -match 'SCRIPT ERROR:|^ERROR:|\nERROR:|Parse Error:'
+          Write-Host "Sortie $($game.ExitCode) / scène principale $loaded / erreurs $errors / surveillant $watch / processus cloudflared $cf"
+          Start-Sleep 2
+          $remaining = Get-Process -Name 'tunnel-watch','cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dir\*" }
+          if ($remaining) { throw 'Processus annexe restant' }
+          if ($game.ExitCode -ne 0 -or $errors -or (-not $watch -and -not $loaded)) { throw 'Démarrage non confirmé' }
+          Write-Host "Test Windows sans rendu terminé. Aucun tunnel du jeu en mémoire."
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controles
+          sparse-checkout: |
+            net/test_direct.gd
+            tests/show_rika.gd
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Tester deux pairs WebRTC et une invocation dans le paquet Windows
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = (Resolve-Path Jeu).Path
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          foreach ($check in @('net/test_direct.gd','tests/show_rika.gd')) {
+            $script = (Resolve-Path "controles/$check").Path.Replace('\','/')
+            $argsGame = '--headless --max-fps 75'
+            if ($check -like '*show_rika*') { $argsGame = '--headless --fixed-fps 60' }
+            $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList "$argsGame --script `"$script`" --log-file user://verification.log" -RedirectStandardOutput 'test-out.txt' -RedirectStandardError 'test-err.txt' -PassThru
+            if (-not $game.WaitForExit(45000)) { throw "Timeout $check" }
+            $game.WaitForExit()
+            $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\verification.log'
+            $all = (Get-Content 'test-out.txt','test-err.txt' -Raw) -join "`n"
+            if (Test-Path $log) { $all += Get-Content $log -Raw }
+            $all -split "`n" | Select-String 'WebRTC direct|impacts,|ERROR:|Rayon minimal|Script Error|SCRIPT ERROR'
+            $want = if ($check -like '*show_rika*') {'18 impacts, 18 contacts visuels, 0'} else {'OK .deux pairs locaux'}
+            if (($game.ExitCode -ne 0) -or ($all -notmatch $want)) { throw "Échec de $check" }
+          }
