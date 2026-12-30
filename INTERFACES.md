@@ -1,4 +1,4 @@
-# Il Cono del Sol · Interfaces de l’aperçu 0.3.9
+# Il Cono del Sol · Interfaces de l’aperçu 0.3.10
 
 Le projet Godot 4.7.2 démarre dans `main.tscn`. `main.gd` gère le profil local, l’orientation du regard, les menus et le cycle de vie d’une partie. `ui/interface.gd` lit le contrôleur pour dessiner les menus et les retours du combat. Les réglages du profil résident dans `user://apercu_parkour.cfg`.
 

@@ -113,6 +113,17 @@ func run():
 	cam.look_at(origin)
 	event(1,"cast","Hiraishin",origin,target)
 	var drop=fx.get_child(-1)
+	var sounds={}
+	for child in fx.get_children():
+		if child is AudioStreamPlayer3D and child.stream.resource_path.contains("hiraishin_"):
+			sounds[child.stream.resource_path.get_file()]=child
+	check(sounds.size()==2,"deux sons de téléportation")
+	for clip in ["hiraishin_depart.ogg","hiraishin_arrivee.ogg"]:
+		var audio=sounds.get(clip)
+		check(audio!=null and audio.position.is_equal_approx(origin if "depart" in clip else target),
+			"source sonore au point de l’échange "+clip)
+		check(audio!=null and audio.pitch_scale==1. and audio.stream.get_length()<1.15 and not audio.stream.loop,
+			"prise à vitesse normale sans boucle "+clip)
 	check(drop is RigidBody3D and drop.position.is_equal_approx(origin),"chute au point de départ du saut")
 	check(drop.collision_mask==1 and drop.collision_layer==0,"décor seul")
 	check(fx.anchors.has(2) and not fx.anchors.has(1),"propriétaire distinct")
@@ -131,7 +142,7 @@ func run():
 	for i in 94:await physics_frame
 	check(drop.position.y<.35 and drop.position.y>0.,"collision avec le sol")
 	check(drop.strikes>0 and drop.strikes<=4,"tintement sur rebond")
-	for id in ["metal_click","metal_latch","draw_knife_2","knife_slice","phaser_down_1","phase_jump_1"]:
+	for id in ["metal_click","metal_latch","draw_knife_2","knife_slice"]:
 		check(fx.clips.has(id) and fx.clips[id].get_length()>0.,id+" chargé")
 	print("Kunai · ",checks," vérifications, ",drop.strikes," tintement(s), ",failures," échec(s)")
 	quit(int(failures>0))

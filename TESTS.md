@@ -1,3 +1,12 @@
+# Vérifications de l’aperçu 0.3.10
+
+- Les trois nouveaux échantillons proviennent des deux MP3 fournis. Le test Hiraishin vérifie que les deux sources sont aux bonnes positions et jouent une fois à vitesse normale. 45 contrôles, dont trois contacts audibles de la lame. [Journal](preuves/0310/kunai.txt) et [capture avec son du moteur](preuves/0310/Hiraishin.mp4).
+- Le test de Sphère lance l’ultime sur le mannequin, contrôle que la source sonore unique se trouve au centre, que sa durée est de 1,728 s et qu’elle disparaît à la fin de la lecture. Il observe les 36 dégâts directs d’expulsion. [Journal](preuves/0310/sphere.txt) et [capture avec son](preuves/0310/Sphere.mp4).
+- La manche locale de six minutes avec Polly, l’ancrage, la téléportation, le score, la réapparition et le retour au salon a abouti sur la 0.3.9. Le protocole est identique. Un nouveau duel court vérifie l’intégration des bruitages en 0.3.10. Ces tests automatisés ne mesurent pas la latence des enceintes ni celle d’un casque.
+- [Connexion au salon par le lien public réussie](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430) avec deux processus Godot sur un même serveur. Enregistrement de cloudflared à 3,8 s. Le jeu a attendu la publication DNS puis ouvert sa sonde WSS sans entrer dans le salon. Invitation disponible à 698,4 s, admission confirmée côté invité et côté hôte. Voir [les étapes réseau et les limites](preuves/039/README.md).
+
+---
+
 # Vérifications de l’aperçu 0.3.9
 
 Godot 4.7.2, physique Jolt. [Captures, vidéos et journaux](preuves/039/README.md).

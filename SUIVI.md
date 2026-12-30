@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.10
+
+Les bruitages fournis pour Hiraishin et Sphère de l’espace infini sont convertis dans art/audio. L’activation de l’ultime déclenche une seule piste 3D au centre du champ. La téléportation en déclenche une à chaque extrémité. Les sons du lancer, de la fixation et des rebonds du kunai restent distincts. Aucune licence indépendante indiquée pour les deux MP3. Vérifier les droits avant toute exploitation commerciale, y compris ceux du personnage Polly.
+
+Le [test WSS public](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430) confirme l’admission après une attente de 698,4 s. Ne pas mettre fin au tunnel après une minute. Suivre les essais séparés des deux connexions et des coupures dans [le rapport](preuves/039/README.md).
+
 # Il Cono del Sol · 0.3.9
 
 Distribution Windows x64 en un seul ZIP avec le jeu, ses bibliothèques, le modèle vocal et les deux exécutables du tunnel. Le PCK, l’interface, le protocole et les tests sont mis à jour. Pas de modification du moteur Windows.

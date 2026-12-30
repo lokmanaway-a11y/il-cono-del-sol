@@ -267,7 +267,7 @@ func title():
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.9",1377,755,14,W)
+	right("APERÇU    0.3.10",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3

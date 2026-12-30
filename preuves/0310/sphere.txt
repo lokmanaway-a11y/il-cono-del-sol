@@ -1,0 +1,4 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Sphère · origine (0.000172, 0.919113, -1.660006) / son 1.72773241996765 s
+Sphère · vie 0.0 / erreurs 0

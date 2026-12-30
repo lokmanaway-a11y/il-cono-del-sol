@@ -140,8 +140,10 @@ static func plant(fx,e)->Node3D:
 	return root
 
 static func warp(fx,origin:Vector3,destination:Vector3):
-	fx.cue(origin,"phaser_down_1",-5.,1.42)
-	fx.cue(destination,"phase_jump_1",-1.,1.16)
+	# Les deux prises sont déclenchées par le même échange confirmé. La seconde
+	# garde une amorce un peu plus longue, sans retard de simulation.
+	fx.emit_at(origin,preload("res://art/audio/hiraishin_depart.ogg"),-5.,1.,0.)
+	fx.emit_at(destination,preload("res://art/audio/hiraishin_arrivee.ogg"),-4.,1.,0.)
 	for point in [origin,destination]:
 		fx.burst(point,GOLD,21,1.,point==origin)
 		for i in 3:

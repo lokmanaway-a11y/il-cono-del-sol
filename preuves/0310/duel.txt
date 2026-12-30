@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 829333831: { "nick": "Invité", "skin": 5, "ready": false } } WS 127.0.0.1:7777
+START seed=337589551 spawn=(0.0, 0.1, 10.0)
+KILL 1 t=6.06666666666667
+RESPAWN 100.0 t=3.60000000000001
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 829333831: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 829333831: { "nick": "Invité", "skin": 5, "ready": false } }
+MATCH HÔTE ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 829333831: { "nick": "Invité", "skin": 5, "ready": false } } WS 127.0.0.1:7777
+START seed=337589551 spawn=(0.0, 0.1, 10.0)
+HIRAISHIN CLIENT (0.0, 0.001016, 4.801637) stock 0
+KILL 1 t=6.01666688919067
+RESPAWN 100.0 t=3.56666660308838
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 829333831: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 829333831: { "nick": "Invité", "skin": 5, "ready": false } }
+MATCH CLIENT ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK

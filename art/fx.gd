@@ -54,15 +54,15 @@ func play_at(p,id,vol=0.):
 	cue(p,LAYERS[id],vol-7.,.74 if id in [2,5,11,12,13,16,17] else 1.)
 	emit_at(p,sound(id),vol-4.,1.)
 
-func emit_at(p,stream,vol,pitch):
+func emit_at(p,stream,vol,pitch,variation:=.06,unit_size:=8.):
 	var player=AudioStreamPlayer3D.new()
 	add_child(player)
 	player.position=p
 	player.stream=stream
 	player.volume_db=vol
 	player.max_distance=42
-	player.unit_size=8
-	player.pitch_scale=pitch*randf_range(.94,1.06)
+	player.unit_size=unit_size
+	player.pitch_scale=pitch*randf_range(1.-variation,1.+variation)
 	player.finished.connect(player.queue_free)
 	player.play()
 
@@ -264,7 +264,11 @@ func effect(e):
 				burst(e.a,col,16,.91)
 				for k in 4:ring(p-Vector3.UP*.85,1.18,col,Vector3.UP,.38,1,.28+k*.09)
 				return
-			if e.kind=="cast":play_at(e.a,id)
+			if id==13:
+				# Le son accompagne le centre du champ. La fin de l’aspiration
+				# coïncide avec l’expulsion à 1,22 s, sans variation de hauteur.
+				emit_at(p,preload("res://art/audio/sphere_infini.ogg"),0.,1.,0.,14.)
+			elif e.kind=="cast":play_at(e.a,id)
 			else:play_at(p,id,-8)
 			burst(p,col,22 if id<12 else 50,1.15 if id<12 else 4.2,id in [0,4,11,13])
 			match id:

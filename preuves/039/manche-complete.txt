@@ -1,0 +1,37 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 149453904: { "nick": "Invité", "skin": 5, "ready": false } } WS 127.0.0.1:7777
+START seed=2094854447 spawn=(-10.0, 10.9, -22.0)
+KILL 1 t=357.983333333338
+RESPAWN 100.0 t=355.550000000007
+TIME 299.900000000057
+TIME 239.950000000085
+TIME 179.966666666703
+TIME 119.966666666663
+TIME 59.9833333333327
+TIME 9.93333333333486
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 149453904: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 149453904: { "nick": "Invité", "skin": 5, "ready": false } }
+MATCH HÔTE ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 149453904: { "nick": "Invité", "skin": 5, "ready": false } } WS 127.0.0.1:7777
+START seed=2094854447 spawn=(-10.0, 10.9, -22.0)
+HIRAISHIN CLIENT (0.0, 0.001016, 4.801637) stock 0
+KILL 1 t=358.0
+RESPAWN 100.0 t=355.5
+TIME 299.899993896484
+TIME 239.949996948242
+TIME 179.899993896484
+TIME 119.900001525879
+TIME 59.9000015258789
+TIME 9.89999961853027
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 149453904: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 149453904: { "nick": "Invité", "skin": 5, "ready": false } }
+MATCH CLIENT ["punch", "shot", "impact", "cast", "hit", "kill", "cast", "cast"] OK
