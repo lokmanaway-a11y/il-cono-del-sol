@@ -7,7 +7,8 @@ const DNS_INTERVAL := 2000
 const STARTUP_TIMEOUT := 60000
 # Cloudflare peut publier un nom longtemps après la connexion du tunnel.
 const PUBLISH_TIMEOUT := 25 * 60 * 1000
-const WATCH_TIMEOUT := 5000
+const WATCH_TIMEOUT := 12000
+const WSS_TIMEOUT := 120000
 const PENDING := "Lien bientôt prêt…"
 static var _link_pattern := RegEx.create_from_string(
 	"https://([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.]trycloudflare[.]com)/?(?=[\\s|\"']|$)"
@@ -44,7 +45,7 @@ var _next_probe := 0
 
 func activate() -> void:
 	_standby = false
-	_deadline = maxi(_deadline, Time.get_ticks_msec() + 25000)
+	_deadline = maxi(_deadline, Time.get_ticks_msec() + (WSS_TIMEOUT if not dns_method.is_empty() else 25000))
 
 func start(port: int, standby := false) -> void:
 	stop()
@@ -101,6 +102,7 @@ func start(port: int, standby := false) -> void:
 func _launch() -> void:
 	var args := [
 		"tunnel", "--config", _config, "--logfile", _log, "--no-autoupdate",
+		"--protocol", "http2",
 		"--url", "http://127.0.0.1:%d/" % _port,
 	]
 	_pid = OS.create_process(_executable, args, false)
@@ -128,7 +130,8 @@ func _process(_delta: float) -> void:
 		return
 	if not OS.is_process_running(_pid):
 		_pid = -1
-		_fail("Cloudflared s’est arrêté. Vérifie ta connexion puis réessaie.")
+		var journal := FileAccess.get_file_as_string(_log) if FileAccess.file_exists(_log) else ""
+		_fail(_error_message(journal))
 		return
 	if not link.is_empty():
 		return
@@ -138,7 +141,7 @@ func _process(_delta: float) -> void:
 		if not dns_method.is_empty():
 			_fail("Connexion WSS au salon impossible. Vérifie ton réseau puis réessaie.")
 		elif _host.is_empty():
-			_fail("Cloudflare n’a pas ouvert le tunnel. Vérifie ta connexion puis réessaie.")
+			_fail("Tunnel non enregistré. Vérifie les sorties TCP 443 et 7844.")
 		else:
 			_fail("Le lien Cloudflare ne répond pas encore au DNS. Réessaie.")
 		return
@@ -151,9 +154,9 @@ func _process(_delta: float) -> void:
 	if _host.is_empty():
 		return
 	if dns_method.is_empty():
-		if now - _registered > 30000:
+		if now - _registered > 15000:
 			var seconds := floori((now-_registered)*.001)
-			status = "Lien bientôt prêt… Cloudflare publie le nom (%d min %02d s)." % [floori(seconds/60.),seconds%60]
+			status = "Tunnel ouvert. Cloudflare publie le lien (%d min %02d s). Garde ce salon ouvert." % [floori(seconds/60.),seconds%60]
 		if _check_dns(now):
 			_confirm_dns("UDP 53")
 		elif now >= _next_https and _https == null:
@@ -188,7 +191,7 @@ func _drop_https() -> void:
 func _confirm_dns(method: String) -> void:
 	dns_method = method
 	status = "Lien bientôt prêt… Vérification de la connexion."
-	_deadline = Time.get_ticks_msec()+40000
+	_deadline = Time.get_ticks_msec()+WSS_TIMEOUT
 	_close_dns()
 	_drop_https()
 
@@ -199,6 +202,7 @@ func _check_wss(now: int) -> void:
 		if now < _next_probe:
 			return
 		_probe = WebSocketMultiplayerPeer.new()
+		IP.clear_cache(_host)
 		_probe_end = now + 8500
 		_next_probe = now + 2500
 		if _probe.create_client("wss://" + _host) != OK:
@@ -226,6 +230,16 @@ static func _find_host(journal: String) -> String:
 		if host != "api.trycloudflare.com":
 			return host
 	return ""
+
+static func _error_message(journal: String) -> String:
+	var reason := journal.to_lower()
+	if "429" in reason or "rate limit" in reason:
+		return "Cloudflare limite les créations de liens. Attends quelques minutes avant de réessayer."
+	if "no such host" in reason or "getaddrinfow" in reason:
+		return "Adresse de Cloudflare introuvable. Vérifie le DNS de ta connexion."
+	if "7844" in reason:
+		return "Connexion au tunnel interrompue. Vérifie la sortie TCP 7844."
+	return "Cloudflared s’est arrêté. Vérifie ta connexion puis réessaie."
 
 func _check_dns(now: int) -> bool:
 	if _dns.is_socket_connected():

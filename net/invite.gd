@@ -6,7 +6,10 @@ static var _hostname := RegEx.create_from_string("^[a-z0-9](?:[a-z0-9-]{0,61}[a-
 static var _slug := RegEx.create_from_string("^[a-z0-9]+(?:-[a-z0-9]+)+$")
 
 static func parse(value: String) -> Dictionary:
-	var input := value.strip_edges().to_lower().trim_suffix("/")
+	var input := value.replace("\u200b","").replace("\ufeff","").replace("\u00a0"," ").strip_edges().to_lower()
+	if input.begins_with("<") and input.ends_with(">"):
+		input=input.substr(1,input.length()-2).strip_edges()
+	input=input.trim_suffix("/")
 	var host := input.trim_prefix("https://") if input.begins_with("https://") else input.trim_prefix("wss://")
 	if host == input and not host.ends_with(SUFFIX) and _slug.search(host):
 		host += SUFFIX

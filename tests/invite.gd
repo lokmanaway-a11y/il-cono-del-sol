@@ -14,6 +14,8 @@ func _initialize() -> void:
 func _test_invites() -> bool:
 	var cloud := "wss://test-local-salon.trycloudflare.com"
 	var examples := {
+		"<https://test-local-salon.trycloudflare.com/>":cloud,
+		"\ufeffhttps://test-local-\u200bsalon.trycloudflare.com\u00a0":cloud,
 		" \nHTTPS://Test-Local-Salon.TryCloudflare.Com/\t": cloud,
 		"test-local-salon.trycloudflare.com": cloud,
 		" Test-Local-Salon ": cloud,
@@ -66,6 +68,9 @@ func _test_dns() -> bool:
 		printerr("Contrôle du nom DNS HTTPS incorrect.")
 		return false
 	for invalid_https in [
+		{"Status":0,"Answer":[{"name":host,"type":1,"data":"127.0.0.1"}]},
+		{"Status":0,"Answer":[{"name":host,"type":1,"data":"192.168.10.90"}]},
+		{"Status":0,"Answer":[{"name":host,"type":1,"data":"169.254.169.254"}]},
 		{"Status":3, "Answer":record.Answer}, {"Status":0, "Answer":{}},
 		{"Status":0,"Answer":[{"name":host,"type":28,"data":"::1"}]},
 		{"Status":0,"Answer":[{"name":host,"type":1,"data":"erreur"}]}, [],null,

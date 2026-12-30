@@ -67,9 +67,15 @@ func go():
 			var invite_file=FileAccess.open(test_link,FileAccess.WRITE)
 			invite_file.store_string(tunnel.link)
 			invite_file.close()
-	else:game.ui.connect_room()
+	else:
+		# Tester le second chemin avec le vrai lien et la vérification TLS.
+		if test_link:game.net._attempt=1
+		game.ui.connect_room()
 	await wait_for(func():return game.screen=="lobby" and game.net.roster.size()==2,"salon")
 	print("LOBBY ",game.net.roster, " INVITATION WSS OK" if test_link else " WS 127.0.0.1:7777")
+	if not host and test_link:
+		print("TEST CF essai ",game.net._attempt," / DNS de secours ",game.net._route!=null)
+		check(game.net._route!=null,"connexion avec le DNS de secours")
 	await shot("lobby")
 	game.ui.edit_kit()
 	game.cfg.pact=0 if host else 1
