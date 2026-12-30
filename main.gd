@@ -125,7 +125,7 @@ func _ready():
 	if cfg.ptt==0 or cfg.ptt==KEY_ESCAPE:cfg.ptt=int(KEY_V)
 	mix_levels()
 	add_child(net)
-	if OS.get_name()=="Windows" and not OS.has_feature("editor"):
+	if not OS.has_feature("editor") and (OS.get_name()=="Windows" or (OS.get_name()=="Linux" and DisplayServer.get_name()!="headless")):
 		net.prepare_cloud()
 	add_child(voice)
 	var canvas=CanvasLayer.new()

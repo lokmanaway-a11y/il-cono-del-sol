@@ -61,7 +61,9 @@ func synthesize(id):
 # Une couche enregistrée par sort, en complément de sa signature synthétique.
 const LAYERS=["phase_jump_4","zap_1","space_trash_1","phase_jump_1","phaser_down_3","low_down","phaser_up_2","metal_latch","phaser_down_1","draw_knife_2","power_up_5","power_up_9","space_trash_4","zap_2","bong_001","knife_slice","chop","book_close","metal_click"]
 const STEPS=["footstep_0","footstep_1","footstep_3","footstep_5","footstep_8"]
-var clips={}
+# Banque préparée hors partie par tools/bake_impacts.gd.
+static var _pcm:Dictionary=preload("res://art/sons_brefs.res").get_meta("clips")
+var clips=_pcm.duplicate()
 func cue(p: Vector3, name_id: String, vol: float, pitch := 1.0):
 	if CUE_INTERVAL_MS.has(name_id):
 		var now := Time.get_ticks_msec()
@@ -115,6 +117,8 @@ func emit_at(p: Vector3, stream: AudioStream, vol: float, pitch: float, variatio
 	player.bus = COMBAT_BUS
 	add_child(player)
 	player.position=p
+	if stream is AudioStreamOggVorbis:
+		stream = _pcm.get(stream.resource_path.get_file().get_basename(),stream)
 	player.stream=stream
 	player.volume_db=vol
 	player.max_db = -3.0
@@ -370,7 +374,7 @@ func effect(e):
 					ring(contact,.88,Color("ff6336"),axis,.16,0,.026)
 					var heavy:bool=e.value>=26.
 					var sample=preload("res://art/audio/contact_2.ogg") if heavy else preload("res://art/audio/contact_1.ogg")
-					emit_at(contact,sample,-6. if heavy else -8.,.92 if heavy else 1.,.04,9.,3)
+					emit_at(contact,sample,-11. if heavy else -13.,.92 if heavy else 1.,.04,9.,3)
 				elif e.spell not in [13, 15, S.TUSK, S.ASTRE]:
 					cue(p, "sort_impact", -9.0 if e.spell >= 0 else -12.0)
 			else:burst(p,Color("92bfff"),7,.45)
@@ -463,6 +467,37 @@ func infinite_space(center:Vector3, radius:float):
 
 # Plusieurs ongles du même lanceur peuvent être en vol. Le numéro fourni
 # par l’hôte rattache l’impact au projectile qui l’a réellement déclenché.
+# La torsade est rigide. Même maillage et même matériau pour les cinq
+# projectiles, y compris ceux des autres joueurs.
+static var _nail_mesh: ArrayMesh
+static var _nail_material: StandardMaterial3D
+
+static func tusk_projectile(parent:Node3D) -> MeshInstance3D:
+	if _nail_mesh:
+		var instance=MeshInstance3D.new()
+		instance.mesh=_nail_mesh
+		instance.material_override=_nail_material
+		parent.add_child(instance)
+		return instance
+	const CORE=Color("f4ffff")
+	const ICE=Color("69dfff")
+	const dir=Vector3.FORWARD
+	const side=Vector3.RIGHT
+	const up=Vector3.UP
+	var g=G.new()
+	g.taper(-dir*.33,dir*.15,.059,.009,CORE,.66)
+	for j in 2:
+		var previous=Vector3.ZERO
+		for i in 12:
+			var a=PI*j+i*.45
+			var point=(side*cos(a)+up*sin(a))*(.084+i*.003)-dir*(i*.072)
+			if i>0:g.bar(previous,point,.023,ICE if i<8 else Color("498ecf"))
+			previous=point
+	var mesh=g.finish(parent,false)
+	_nail_mesh=mesh.mesh
+	_nail_material=mesh.material_override
+	return mesh
+
 func tusk_event(e,muzzle:Vector3):
 	const ICE=Color("69dfff")
 	const CORE=Color("f4ffff")
@@ -480,17 +515,11 @@ func tusk_event(e,muzzle:Vector3):
 	var dir:Vector3=e.a.direction_to(e.b)
 	var start:Vector3=muzzle if muzzle.is_finite() and muzzle.distance_to(e.a)<1.9 else hand_origin(e.a,e.b)
 	var side=dir.cross(Vector3.UP).normalized()
+	if side.is_zero_approx():side=Vector3.RIGHT
 	var up=side.cross(dir)
-	var g=G.new()
-	g.taper(-dir*.33,dir*.15,.059,.009,CORE,.66)
-	for j in 2:
-		var previous=Vector3.ZERO
-		for i in 12:
-			var a=PI*j+i*.45
-			var point=(side*cos(a)+up*sin(a))*(.084+i*.003)-dir*(i*.072)
-			if i>0:g.bar(previous,point,.023,ICE if i<8 else Color("498ecf"))
-			previous=point
-	var mesh=g.finish(self,false)
+	var orientation=Basis(side,up,-dir)
+	var mesh=tusk_projectile(self)
+	mesh.basis=orientation
 	shots[key]=mesh
 	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position=start
@@ -500,7 +529,7 @@ func tusk_event(e,muzzle:Vector3):
 	tw.tween_property(mesh,"position",e.a+dir*2.,2./e.value)
 	tw.tween_property(mesh,"position",e.b,maxf(.01,dur-2./e.value))
 	tw.tween_callback(stop_shot.bind(key))
-	mesh.create_tween().tween_method(func(t:float):mesh.basis=Basis(dir,t),0.,TAU*13.*dur,dur)
+	mesh.create_tween().tween_method(func(t:float):mesh.basis=Basis(dir,t)*orientation,0.,TAU*13.*dur,dur)
 	ring(start+dir*.23,.21,ICE,dir,.12)
 	emit_at(start,preload("res://art/audio/tusk_tir.ogg"),-8.,1.,.06,9.,2)
 

@@ -1,3 +1,10 @@
+# Il Cono del Sol · 0.3.20 · préversion
+
+- Préparation du lien pendant le chargement, vérification WSS à chaque image, secours Cloudflare et collage des liens.
+- Rasengan à 48 PV au contact, bruit d’impact du poing réduit de 5 dB.
+- Préparation de Tusk et de 42 sons courts, reconnaissance de « Teusk » et « Shinra Tensei ».
+- [Comparatif](preuves/0320/README.md) et [essais vocaux](preuves/0320/Voix.md).
+
 # Il Cono del Sol · 0.3.19 · préversion
 
 - Protocole 14. Tusk et Rasengan sont les sorts normaux 21 et 22. Le lancer du kunai passe à 23. Le serveur valide les coups et réplique les armements, avec une recharge privée.

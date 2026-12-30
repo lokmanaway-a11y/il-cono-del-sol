@@ -417,6 +417,7 @@ func title_click(j):
 		1,2:
 			game.join_error=""
 			if j==2:game.address=""
+			elif not OS.has_feature("editor"):game.net.prepare_cloud()
 			game.go("create" if j==1 else "join")
 		3:options()
 		4:

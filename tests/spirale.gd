@@ -90,11 +90,11 @@ func run():
 		await wait(2)
 		await capture("Rasengan-direct" if third else "Rasengan-contact")
 		await wait(4)
-		check(hits==1 and player.rasengan==0. and victim.hp==28.,"72 PV dès le clic, touche maintenue")
+		check(hits==1 and player.rasengan==0. and victim.hp==52.,"48 PV dès le clic, touche maintenue")
 		check(not game.arena.fx.spirals.has(1),"souffle interrompu")
 		mouse(MOUSE_BUTTON_LEFT,false)
 		await wait(28)
-		check(victim.hp==28. and hits==1 and not actor.rasengan_active(),"aucun dégât à la relâche, état libéré")
+		check(victim.hp==52. and hits==1 and not actor.rasengan_active(),"aucun dégât à la relâche, état libéré")
 	game.leave()
 	game.cfg=old
 	game.mix_levels()

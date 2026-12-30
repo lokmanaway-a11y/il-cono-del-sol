@@ -10,8 +10,8 @@ parser.add_argument("--linux", action="store_true")
 parser.add_argument("--base", type=Path)
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
-args.base = args.base or root / ("builds/v0319/linux" if args.linux else "builds/v0319/windows")
-args.output = args.output or root / ("Il-Cono-del-Sol-0319-Linux.zip" if args.linux else "Il-Cono-del-Sol-0319.zip")
+args.base = args.base or root / ("builds/v0320/linux" if args.linux else "builds/v0320/windows")
+args.output = args.output or root / ("Il-Cono-del-Sol-0320-Linux.zip" if args.linux else "Il-Cono-del-Sol-0320.zip")
 required = ["Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
             "LIRE-MOI.txt", "POUVOIRS.txt", "TESTS.txt", "VOIX.txt",
             "voice_runtime/sol-voice/licences/tinyASR-Apache-2.0.txt",

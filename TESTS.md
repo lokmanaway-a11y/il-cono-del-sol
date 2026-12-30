@@ -1,3 +1,12 @@
+# Vérifications de la préversion 0.3.20
+
+[Comparatif](preuves/0320/README.md) · [Reconnaissance](preuves/0320/Voix.md) · [Relevés](preuves/0320/verification.txt)
+
+- Avec Godot 4.7.2, lancer trois fois chaque version dans un processus neuf avec `godot --headless --max-fps 60 --main-pack chemin/jeu.pck --script "$PWD/tests/tusk_chrono.gd"`. Les deux mesures en microsecondes sont l’armement et le premier tir, hors rendu.
+- Pour la charge graphique, employer `tests/premiers_sorts.gd` avec OpenGL, un cache neuf par lancement, `--fixed-fps 30 --resolution 480x270` et le pilote audio Dummy. Deux passages des 23 sorts par lancement.
+- Exécuter `tests/invite.gd` sur les packs exportés. Contrôler aussi `tests/cloud_route.gd`, `tests/cloud_recovery.gd`, `tests/wss_probe.gd` et, sous Linux, `tests/lien_chrono.gd`. Le dernier teste la sonde locale avec TLS, sans inclure la publication Cloudflare.
+- `tests/cloudflare_direct.gd` nécessite un vrai accès réseau et les binaires du tunnel. L’hôte puis l’invité partagent un fichier temporaire privé au moyen de la variable `ICS_TEST_INVITATION`.
+
 # Vérifications de la préversion 0.3.19
 
 [Rapport, vidéo et relevés](preuves/0319/README.md) · [Détail vocal](preuves/0319/Voix.md) · [Résultats bruts](preuves/0319/verification.txt)

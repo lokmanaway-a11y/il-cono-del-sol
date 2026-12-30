@@ -50,7 +50,7 @@ func _initialize() -> void:
 		_check(Incantations.identify(raw) == BARRAGE, raw)
 	for raw: String in ["Répulsion céleste", "La répulsion céleste", "« RÉPULSION CÉLESTE ! »",
 			"Shinra Tensei", "Shinra Tenseï", "Chinra Tensé", "Shinra tensait", "Chara Tensei",
-			"Char a tensé", "Chartensé", "Chara tensait", "Charatansé"]:
+			"Char a tensé", "Chartensé", "Chara tensait", "Charatansé", "Charatansey", "Charatensey", "Chinra Ten Saï", "Shinra Tensai", "Shara Tensi"]:
 		_check(Incantations.identify(raw) == CELESTIAL_REPULSION, raw)
 	for raw: String in ["Tusk", "« TEUSK ! »", "Teusque.", "Kiusk", "Dusk.", "Thiosque", "Tiosk.", "Tesque", "Tosc."]:
 		_check(Incantations.identify(raw) == TUSK, raw)
@@ -309,7 +309,7 @@ func _check_schedule() -> void:
 	_check(events.size()==2 and voice._pending.is_empty(),"aucun lancement après changement de scène")
 	for raw in ["Chara t’enseigne","Par mutation","Prita aide-moi","Ricard aide-moi"]:
 		_check(Incantations.identify(raw)==-1 and Incantations.context_weight(raw)>0,"confirmation préalable pour "+raw)
-	for raw in ["Taume des mille mains","Ritochet","Vépulsion","Chara dansait","Shinra dansait"]:
+	for raw in ["Taume des mille mains","Ritochet","Vépulsion","Chara dansait","Shinra dansait","Sherra dansait","Chien dans","Chinra","Tenseï","On joue Shinra Tensei","Shinra Tensei demain"]:
 		_check(Incantations.identify(raw)==-1, "aucun déclenchement direct pour "+raw)
 	_check(Incantations.retry_spell("Ritochet")==9 and Incantations.retry_spell("Ritochet maintenant")==-1, "relecture limitée au mot entier")
 	_check(Incantations.confirms_variant("Shinra dansait",19) and not Incantations.confirms_variant("Shinra dansait",2), "confirmation du même sort uniquement")

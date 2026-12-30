@@ -113,7 +113,7 @@ func _play(direct: bool) -> void:
 	var hits := _effects("hit", guest.mine)
 	_check(punches.size() == 1 and punches[0].target == 1 and punches[0].value == 1.0,
 		"un clic bref porte immédiatement la frappe dans la direction du clic")
-	_check(hits.size() == 1 and hits[0].target == 1 and hits[0].value == 72.0 and snapshot.players[1].hp == 28.0,
+	_check(hits.size() == 1 and hits[0].target == 1 and hits[0].value == 48.0 and snapshot.players[1].hp == 52.0,
 		"dégâts appliqués sur l’hôte puis répliqués")
 	_check(snapshot.players[guest.mine].rasengan == 0.0 and snapshot.players[guest.mine].charge == 0.0,
 		"la frappe a consommé Rasengan sans charge de poing")

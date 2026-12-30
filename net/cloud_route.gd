@@ -19,10 +19,17 @@ var _up := PackedByteArray()
 var _down := PackedByteArray()
 var _limit := 0
 
-func open(host:String) -> String:
+func open(host:String, address: String = "") -> String:
 	if host.is_empty() or Invite.parse(host).get("address","") != "wss://"+host:
 		return ""
 	_host=host
+	if not address.is_empty():
+		if not Dns.public_ipv4(address):return ""
+		var local := _listen()
+		if local.is_empty() or not _connect_remote(address,443):
+			stop()
+			return ""
+		return local
 	_request=HTTPRequest.new()
 	add_child(_request)
 	_request.timeout=3.

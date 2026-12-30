@@ -12,6 +12,11 @@ func build(arena):
 	orb.position=CENTER
 	var fx=FX.new()
 	add_child(fx)
+	var nail=FX.tusk_projectile(self)
+	nail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nail.position=CENTER+Vector3(.52,.3,1.3)
+	fx.ring(nail.position,.21,Color("69dfff"),Vector3.FORWARD,.8)
+	fx.burst(nail.position,Color("69dfff"),11,.57)
 	var marks=preload("res://art/traces.gd").new()
 	add_child(marks)
 	marks._stroke(CENTER-Vector3.UP,CENTER,Color.WHITE,.2,1.)
