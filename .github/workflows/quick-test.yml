@@ -21,7 +21,7 @@ jobs:
           cd bin
           curl -fsSL --retry 2 -o godot.zip 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip'
           echo '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953  godot.zip' | sha256sum -c -
-          unzip -q godot.zip
+          python -m zipfile -e godot.zip .
           curl -fsSL --retry 2 -o cloudflared.exe 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-windows-amd64.exe'
           echo '6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264  cloudflared.exe' | sha256sum -c -
       - name: Hôte et invité Godot via WSS
