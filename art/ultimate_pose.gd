@@ -73,6 +73,7 @@ static func fingers(a,t:float):
 	var w=weight(a.ultimate_spell,t)
 	var rig=a.rig
 	if w<=0. or not rig:return
+	rig.invalidate_grip()
 	var s=rig.skeleton
 	for i in 2:
 		var bone=11 if i==1 else 32

@@ -1,12 +1,20 @@
-# Il Cono del Sol · Aperçu 0.3.15 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.16 · Windows x64
 
-[Télécharger le ZIP Windows 0.3.15](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.15/Il-Cono-del-Sol-0315.zip) · [Vidéo de la mise à jour](preuves/0315/Changements.mp4) · [Rapport par incantation](preuves/0315/Voix.md) · [Performances et tests](preuves/0315/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+[Télécharger le ZIP Windows 0.3.16](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.16/Il-Cono-del-Sol-0316.zip) · [Vidéo de la mise à jour](preuves/0316/Repulsion.mp4) · [Rapport par incantation](preuves/0316/Voix.md) · [Performances et tests](preuves/0316/README.md) · [Rika en vidéo](preuves/0314/Rika.mp4) · [Mesures et captures](preuves/0314/README.md) · [Entrées et salon](preuves/0313/Entrees.mp4) · [Portail et poings](preuves/0313/Combat.mp4) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0312/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Aperçu 0.3.16
+
+**Répulsion céleste** se trouve dans la rangée **Dégâts et renvoi**, à côté de Répulsion. Équipe-la dans l’un des quatre emplacements classiques. Dis « Répulsion céleste » ou « Shinra Tensei ». Les deux noms utilisent la même recharge de 13 s. Tu peux aussi garder **Répulsion** qui a sa propre recharge de 5,2 s.
+
+Le geste des deux paumes déclenche une onde qui parcourt 15 m en une demi-seconde, y compris derrière toi. Elle frappe une fois, depuis le point où tu as lancé le sort. Une façade te protège, tout comme Ancrage contre la projection. Avec les deux Répulsions, projeter un ennemi contre un mur le plaque 1 s, ou 0,34 s s’il résiste déjà aux immobilisations. Les dégâts de collision s’ajoutent une seule fois.
+
+L’affichage de l’invité suit désormais les déplacements entre deux pas de simulation. Les corrections de position et le mouvement des adversaires sont plus progressifs. Le moteur vocal relit certaines prises ambiguës, notamment pour Rika, Ricochet et Paume. [Consulter les essais, y compris les ratés](preuves/0316/Voix.md).
 
 ## Aperçu 0.3.15
 
 **Paume des mille mains** fait résonner un gong à la fermeture des mains. [Écouter le résultat dans la vidéo](https://raw.githubusercontent.com/lokmanaway-a11y/il-cono-del-sol/main/preuves/0315/Changements.mp4#t=15).
 
-L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** pour basculer en **Vie unique**. Tous les joueurs doivent utiliser la 0.3.15. Le changement de règles ou de camp annule l’état prêt.
+L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** pour basculer en **Vie unique**. Tous les joueurs doivent être sur la même version. Le changement de règles ou de camp annule l’état prêt.
 
 | Salon | Réapparition | Vie unique |
 |---|---|---|
@@ -52,7 +60,7 @@ L’hôte choisit le mode en haut du salon, puis clique sur **Réapparition** po
 
 ## Jouer à plusieurs
 
-Tout le monde utilise la même version native. La version 11 du protocole exige la 0.3.15 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
+Tout le monde utilise la même version native. La version 12 du protocole exige la 0.3.16 chez l’hôte et tous les invités. Extrais le ZIP entier dans un nouveau dossier et ouvre **Il Cono del Sol.exe**. Laisse les fichiers voisins en place. Le programme utilise le moteur Godot déjà compilé et charge les données du jeu depuis le PCK.
 
 1. L’hôte choisit **Créer un salon → Cloudflare → Ouvrir le salon**. Le jeu Windows commence à préparer le lien dès le lancement. Si le port local 7777 est déjà occupé, ferme l’autre salon.
 2. Attends **Copier le lien** et envoie-le en privé. Toute personne en possession du lien peut demander à entrer tant que le salon est ouvert.
@@ -68,7 +76,7 @@ Aucune redirection de port sur le routeur n’est nécessaire. L’hôte utilise
 
 **Même Wi-Fi.** Choisis **Réseau local** à la création. Autorise le jeu sur le réseau privé si Windows le demande. L’invité colle l’IP locale de l’hôte. Sur la même machine, utilise `127.0.0.1`. Le Wi-Fi utilise WebSocket non chiffré. Réserve-le à un réseau de confiance.
 
-**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les dix-neuf noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
+**Solo.** Ouvre **Entraînement**. Le tunnel s’arrête. Le terrain fonctionne sans accès réseau. En entraînement, les vingt noms sont disponibles à la voix et R remplit la jauge. En ligne, seuls les cinq pouvoirs sélectionnés peuvent être invoqués.
 
 ## Bruitages de la 0.3.10
 
@@ -119,7 +127,8 @@ Les nombres à droite du viseur correspondent aux PV effectivement retirés, apr
 | --- | --- | --- |
 | Effacement | Rayon instantané, 16 m. Attire à 1,55 m, étourdit 0,8 s | 0 |
 | Paralysie | Rayon instantané, 20 m. Étourdit 0,68 s | 6 |
-| Répulsion | Cône, 9 m | 8 à 16 |
+| Répulsion | Cône, 9 m. Vise au sol pour décoller | 8 à 16 + impact |
+| Répulsion céleste ou Shinra Tensei | Onde à 360°, 15 m en 0,5 s | 15 + impact |
 | Permutation | Rayon instantané, 23 m. Échange les places | 0 |
 | Retour | Sur soi, 3 s de trajectoire rejouées en 0,75 s | 0 |
 | Gravité | Projectile de rayon 24 cm à 34 m/s, 22 m | 24 à 50 à l’atterrissage |

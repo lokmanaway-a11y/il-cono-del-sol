@@ -1,9 +1,9 @@
 extends RefCounted
 
-const CD := [3.8, 6.5, 5.2, 8.5, 9.0, 7.5, 8.0, 6.0, 8.5, 7.2, 8.0, 8.8, 26.0, 28.0, 30.0, 29.0, 6.0, 9.0, 29.0]
+const CD := [3.8, 6.5, 5.2, 8.5, 9.0, 7.5, 8.0, 6.0, 8.5, 7.2, 8.0, 8.8, 26.0, 28.0, 30.0, 29.0, 6.0, 9.0, 29.0, 13.0]
 const PULL_RANGE := 16.0
-const RANGE := [PULL_RANGE, 20.0, 9.0, 23.0, 0.0, 22.0, 20.0, 18.0, 18.0, 0.0, 0.0, 24.0, 23.0, 22.0, 22.0, 23.0, 48.0, 3.8, 5.0]
-const SPEED := [0.0, 0.0, 0.0, 0.0, 0.0, 34.0, 24.0, 0.0, 43.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 0.0, 0.0]
+const RANGE := [PULL_RANGE, 20.0, 9.0, 23.0, 0.0, 22.0, 20.0, 18.0, 18.0, 0.0, 0.0, 24.0, 23.0, 22.0, 22.0, 23.0, 48.0, 3.8, 5.0, 15.0]
+const SPEED := [0.0, 0.0, 0.0, 0.0, 0.0, 34.0, 24.0, 0.0, 43.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 0.0, 0.0, 0.0]
 const PROJECTILE_RADIUS := {5: 0.24, 6: 0.18, 8: 0.16}
 const PULL_STOP := 1.55
 const PULL_STUN := 0.80
@@ -36,5 +36,7 @@ const RIKA_STRIKES := RIKA_BURSTS * RIKA_STRIKES_PER_BURST
 const RIKA_FIRST_STRIKE := 0.28
 const RIKA_STRIKE_INTERVAL := 0.20
 const RIKA_DAMAGE := 5.0
-const THROW_KUNAI := 19
+const CELESTIAL := 19
+const CELESTIAL_TIME := 0.50
+const THROW_KUNAI := 20
 const KUNAI_MAX := 3

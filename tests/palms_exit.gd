@@ -66,6 +66,11 @@ func run():
 		check(summon.is_queued_for_deletion(),"retrait de la statue entière")
 		await process_frame
 		check(not is_instance_valid(summon),"fin du rendu")
-	await create_timer(.61).timeout
+	# Sous --fixed-fps, la simulation avance plus vite que le mélangeur audio.
+	# Détacher les lecteurs du gong puis laisser le serveur vider sa file.
+	arena.queue_free()
+	for tick in 9:
+		await process_frame
+		OS.delay_msec(15)
 	print("Paume · 3 trajectoires, ",checks," vérifications, ",failures," échec(s)")
 	quit(int(failures>0))

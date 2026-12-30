@@ -15,7 +15,7 @@ const RIKA_CALLS := ["aidemoi","daidemoi","edemoi","dedemoi","etdemoi","edmoi"]
 static func _rika(compact: String) -> bool:
 	if compact == "retaaidemoi":return true
 	# La transcription peut coller les trois syllabes finales au prénom.
-	if compact in ["ricademois", "rikademois"]:return true
+	if compact in ["ricademois", "rikademois", "ricadeaidemoi", "rikadeaidemoi"]:return true
 	for name: String in RIKA_NAMES:
 		if compact.begins_with(name):
 			return compact.trim_prefix(name).trim_suffix("s") in RIKA_CALLS
@@ -26,16 +26,20 @@ static func _rika(compact: String) -> bool:
 const RETRY_TRANSCRIPTS := {
 	"ritaaidemoi": 18, "ricaedma": 18, "pricaetdebois": 18, "prikaetdebois": 18,
 	"recattemoi": 18, "pommedesmillemasques": 15, "ilrachine": 16,
-	"paralysique": 1, "commedesmillements": 15, "requeteaidemoi": 18,
-	"parrepulsion": 2, "paralysez": 1,
+	"paralysique": 1, "requeteaidemoi": 18,
+	"parrepulsion": 2, "paralysez": 1, "encrash": 7,
 	"britaaidemoi": 18, "regardeaidemoi": 18,
+}
+const RETRY_RATES := {
+	"paralysique": 1.17, "parrepulsion": 1.11, "encrash": 1.11,
+	"pommedesmillemasques": 1.11, "regardeaidemoi": 1.11,
 }
 
 # Le décodeur produit du français libre. Un seul nom entier est accepté,
 # même si le modèle a séparé ses syllabes ou ajouté un article.
 const TRANSCRIPTS = {
 	"effacement":0, "paralysie":1, "paralysies":1, "paralyici":1,
-	"repulsion":2, "repulsions":2, "repulssion":2, "repution":2,
+	"repulsion":2, "repulsions":2, "repulssion":2, "repution":2, "prepulsion":2,
 	"permutation":3, "retour":4, "gravite":5, "inversion":6,
 	"ancrage":7, "antrage":7, "entrage":7, "encrage":7, "accrage":7, "accrache":7, "silence":8,
 	"ricochet":9, "ricochets":9, "ricocher":9, "recocher":9, "recochet":9, "retoche":9,
@@ -51,13 +55,17 @@ const TRANSCRIPTS = {
 	"pommedes1000mains":15, "pommedes1000main":15, "pommesdes1000mains":15,
 	"paumedesmillesmains":15, "pommedesmillesmains":15,
 	"pommedesmillements":15, "pommedesmillementents":15, "pauldesmillemains":15,
-	"pauldesmillements":15, "commedesmillemains":15,
+	"pauldesmillements":15, "commedesmillemains":15, "commedesmillements":15,
 	# Transcriptions observées pour le nom prononcé à la française.
 	"hiraishin":16, "iraishin":16, "hiraichine":16, "iraichine":16,
 	"irishin":16, "irishine":16, "irachim":16, "iraetchine":16, "iraetchin":16, "iraetshin":16,
 	"iraychine":16, "iraichin":16, "iraichi":16,
 	"irayechine":16, "ireishin":16, "ireshin":16, "irachin":16, "etraichin":16,
 	"barrage":17,
+	"repulsionceleste":19,
+	# Variantes de Shinra Tensei sur la formule entière.
+	"shinratensei":19, "shinratense":19, "shinratensait":19, "chinratensei":19, "chinratense":19,
+	"charatensei":19, "charatense":19, "charatensait":19, "charatanse":19, "chartense":19,
 }
 
 static func _normalize(raw: String) -> String:
@@ -71,6 +79,9 @@ static func _normalize(raw: String) -> String:
 
 static func retry_spell(raw: String) -> int:
 	return RETRY_TRANSCRIPTS.get(_normalize(raw).replace(" ", ""), -1)
+
+static func retry_rate(raw: String) -> float:
+	return RETRY_RATES.get(_normalize(raw).replace(" ", ""), 1.14)
 
 static func identify(raw: String) -> int:
 	var normalized := _normalize(raw)

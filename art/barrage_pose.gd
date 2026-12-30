@@ -49,6 +49,7 @@ static func _body(actor,hips:Vector3,chest:Basis,look:Basis,weight:float):
 
 static func _point(actor,amount:float):
 	if not actor.rig:return
+	actor.rig.invalidate_grip()
 	var skeleton=actor.rig.skeleton
 	for i in 3:
 		var joint=12+i # RightHandIndex1 à RightHandIndex3.

@@ -6,8 +6,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument("--base", type=Path, default=root / "builds/v0315/windows")
-parser.add_argument("--output", type=Path, default=root / "Il-Cono-del-Sol-0315.zip")
+parser.add_argument("--base", type=Path, default=root / "builds/v0316/windows")
+parser.add_argument("--output", type=Path, default=root / "Il-Cono-del-Sol-0316.zip")
 args = parser.parse_args()
 required = ["libwebrtc_native.windows.template_release.x86_64.dll", "Licences/webrtc_native/LICENSE.webrtc-native",
             "Il Cono del Sol.exe", "Il Cono del Sol.pck", "cloudflared.exe", "tunnel-watch.exe",

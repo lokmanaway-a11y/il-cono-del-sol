@@ -31,6 +31,7 @@ var dash_time := 1.
 var dashing := false
 var dash_air := false
 var pinned := false
+var on_wall_pin := false
 var recovery := 1.
 var knock_time := 0.
 var last_wall_mode := 0
@@ -44,9 +45,10 @@ var gaze := 0.0
 var rebound_window := 0.
 var rebound_normal := Vector3.ZERO
 
-func sample(parts, id: String, phase: float, dt: float, fade: float = .09):
+func sample(parts, id: String, phase: float, dt: float, fade: float = .09, wall_pin := false):
 	var clip := LIB.get_animation(id)
-	if current != id:
+	if current != id or wall_pin != on_wall_pin:
+		on_wall_pin = wall_pin
 		prev.clear()
 		if not current.is_empty() and fade > 0.:
 			prev.assign(last)
@@ -70,6 +72,18 @@ func sample(parts, id: String, phase: float, dt: float, fade: float = .09):
 		var b := Basis(clip.rotation_track_interpolate(i,t))
 		var pos: Vector3 = clip.position_track_interpolate(12+i,t) if i<6 else parts[i].position
 		var pose := Transform3D(b,pos+shift if i<6 else pos)
+		if wall_pin and i < 6:
+			# Les six segments principaux sont dans le repère du corps.
+			# Coudes et genoux héritent déjà de la rotation de leur parent.
+			var up_wall := Basis(Vector3.RIGHT, -PI * .5)
+			pose = Transform3D(up_wall, Vector3(0., .71, .33)) * pose
+			# Les épaules s'ouvrent au choc. Les genoux se replient puis retombent.
+			var shock := 1. - smoothstep(.5, 1., phase)
+			if i in [2,3]:
+				var side := -1. if i == 2 else 1.
+				pose.basis = Basis.from_euler(Vector3(.19,0.,side*(.91+.35*shock))) * pose.basis
+			elif i in [4,5]:
+				pose.basis = Basis.from_euler(Vector3((.34 if i==4 else .16)+.36*shock,0.,-.19 if i==4 else .20)) * pose.basis
 		last[i] = prev[i].interpolate_with(pose,blend) if blend < 1. else pose
 		parts[i].transform = last[i]
 
@@ -122,8 +136,9 @@ func move(parts, s, dt: float, speed: float):
 		dash_time = 0.
 		dash_air = airborne and absf(s.vel.y) > 1.
 	dashing = dash
-	if pin and not pinned:knock_time = 0.
-	if not pin and pinned:recovery = 0.
+	var wall_pin: bool = pin and s.get("pin_normal", Vector3.ZERO) != Vector3.ZERO
+	if pin and (not pinned or wall_pin != on_wall_pin):knock_time = 0.
+	if not pin and pinned:recovery = 1. if on_wall_pin else 0.
 	pinned = pin
 	if slide and not on_slide:slide_time = 0.
 	if not slide and on_slide:exit_time = 0.
@@ -148,7 +163,11 @@ func move(parts, s, dt: float, speed: float):
 	recovery += dt
 	if pin:
 		dash_time = 1.
-		sample(parts,"Hit_Knockback",lerpf(.47,1.,minf(knock_time/.18,1.)),dt,.072)
+		if wall_pin:
+			turn = 0.
+			sample(parts,"Hit_Knockback",lerpf(.47,1.,minf(knock_time/.26,1.)),dt,.064,true)
+		else:
+			sample(parts,"Hit_Knockback",lerpf(.47,1.,minf(knock_time/.18,1.)),dt,.072)
 	elif mantle > 0.:
 		sample(parts,ledge_clip,mantle,dt,.081)
 	elif wall == WALL_RUN:

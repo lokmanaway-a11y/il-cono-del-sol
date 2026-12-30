@@ -6,6 +6,8 @@ const Codec = preload("res://voice/adpcm.gd")
 const PALM := 15
 const HIRAISHIN := 16
 const BARRAGE := 17
+const REPULSION := 2
+const CELESTIAL_REPULSION := 19
 
 var _failures := 0
 
@@ -15,6 +17,7 @@ func _initialize() -> void:
 		_check(Incantations.identify(name) == spell, name)
 	_check(Incantations.identify("Sert de l’espace infini") == 13, "variante de Sphère de l’espace infini")
 	_check(Incantations.identify("La répulsion") == 2, "article retranscrit avant Répulsion")
+	_check(Incantations.identify("Prépulsion.") == REPULSION, "variante de transcription tinyASR pour Répulsion")
 	_check(Incantations.identify("Accrage.") == 7, "variante de transcription tinyASR pour Ancrage")
 	_check(Incantations.identify("Accrache.") == 7, "variante de transcription faible pour Ancrage")
 	_check(Incantations.identify("Récochet.") == 9, "variante de transcription tinyASR pour Ricochet")
@@ -22,7 +25,8 @@ func _initialize() -> void:
 	for raw: String in ["Paume des 1000 mains", "« La PAUME des 1 000 mains ! »",
 			"Paume des 1 000 mains", "Paumes des mille mains", "Pomme des mille mains.",
 			"Paume des mille main", "Paume\tdes mille mains", "Paume des milles mains",
-			"Pomme des millements", "La pomme des mille mentents", "Paul des mille mains", "« Frappe\tdivine ! »"]:
+			"Pomme des millements", "La pomme des mille mentents", "Paul des mille mains",
+			"Comme des millements", "« Frappe\tdivine ! »"]:
 		_check(Incantations.identify(raw) == PALM, raw)
 	for raw: String in ["Hiraishin", "« Hiraïshin ! »", "Iraï-chine", "Irishin.", "Irachim.", "Ira et Chine.",
 			"Iray Chine.", "Iraïchin.", "Iraye chine", "Ireishin", "Ireshin", "Irachin",
@@ -30,15 +34,23 @@ func _initialize() -> void:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
 	for raw: String in ["Barrage", "« BARRAGE ! »", "Le barrage."]:
 		_check(Incantations.identify(raw) == BARRAGE, raw)
+	for raw: String in ["Répulsion céleste", "La répulsion céleste", "« RÉPULSION CÉLESTE ! »",
+			"Shinra Tensei", "Shinra Tenseï", "Chinra Tensé", "Shinra tensait", "Chara Tensei",
+			"Char a tensé", "Chartensé", "Chara tensait", "Charatansé"]:
+		_check(Incantations.identify(raw) == CELESTIAL_REPULSION, raw)
 	for raw: String in ["Rika, aide-moi !", "Rica aide moi", "Rika aide‑moi", "Reta, aide-moi",
-			"Préqua, aide-moi", "Ricademois", "Rica d’aide-moi", "Récadaide-moi", "Rekad, aide-moi", "Prika aide-moi"]:
+			"Préqua, aide-moi", "Ricademois", "Rica d’aide-moi", "Récadaide-moi", "Rekad, aide-moi",
+			"Ricade, aide-moi", "Prika aide-moi"]:
 		_check(Incantations.identify(raw) == 18, raw)
 	_check(Incantations.retry_spell("Rita, aide-moi.") == 18, "seconde lecture possible pour un nom incertain")
 	_check(Incantations.retry_spell("Rita, aide-moi maintenant.") < 0, "phrase entière exigée avant la seconde lecture")
+	_check(Incantations.retry_spell("En crash.") == 7, "Ancrage exige une relecture si le texte dit « En crash »")
 	for raw: String in ["Rika", "à moi", "Rika à moi", "Rica à moi", "Rika et moi", "Rika aide", "aide-moi",
 			"Rika aide-moi maintenant", "est-ce que Rika aide-moi", "Rika aide-moi Rika aide-moi", "Erika aide-moi",
+			"Préqua de, aide-moi",
 			"Rita aide-moi", "Brita, aide-moi", "Regarde, aide-moi", "Requête aide-moi", "Rika et moi", "Rika a des amis", "Rica Edma", "Prica et debois", "Récatte-moi",
-			"Retouché", "retouche cette photo", "Arrache", "paume", "mille mains", "paume des mille", "paume de la main",
+			"Retouché", "retouche cette photo", "Arrache", "En crash", "Par répulsion", "Paralysique",
+			"paume", "mille mains", "paume des mille", "paume de la main", "comme des mille moments",
 			"paume des deux mains", "paume des mille mètres", "pomme des mille pains",
 			"je prépare Paume des mille mains", "Paume des mille mains du temple",
 			"Paume des mille mains, paume des mille mains", "paume des 100 mains", "pomme des mille vingt",
@@ -49,9 +61,13 @@ func _initialize() -> void:
 			"téléportations", "la téléportation fonctionne", "la téléportation", "téléportation, téléportation",
 			"hiraishin maintenant", "attends je lance hiraishin", "coups", "parage", "par âge",
 			"barrage de coup", "barrage de coups", "barrage de cou", "barrage de coupe", "barrage en cours",
-			"barrage de coups de pied", "je lance un barrage de coups"]:
+			"barrage de coups de pied", "je lance un barrage de coups",
+			"Céleste", "Shinra", "Tensei", "Répulsion céleste maintenant", "Shinra Tensei maintenant",
+			"je lance Répulsion céleste", "Répulsion et Céleste", "Répulsion de Céleste", "Répression céleste",
+			"Chine intense", "Char a dansé", "Chara t’enseigne", "Chara tensait maintenant"]:
 		_check(Incantations.identify(raw) == -1, "rejet de « %s »" % raw)
 	_check_recognized_signal()
+	_check_repulsion_signals()
 	_check_short_pause()
 	print("Vérifications de la reconnaissance : %d échec(s)" % _failures)
 	quit(int(_failures > 0))
@@ -106,6 +122,27 @@ func _check_recognized_signal() -> void:
 func _transcript(voice: Node, serial: int, raw: String, now: int) -> void:
 	voice._pending[serial] = {"expires": now + Voice.RECOGNITION_TIMEOUT_MS}
 	voice._handle_recognition({"kind": "transcript", "utterance": serial, "text": raw}, now)
+
+func _check_repulsion_signals() -> void:
+	var voice := Voice.new()
+	var events: Array = []
+	voice.recognized.connect(func(spell: int, word: String): events.append([spell, word]))
+	voice._kit = [REPULSION]
+	_transcript(voice, 1, "Répulsion céleste", 1000)
+	_transcript(voice, 2, "Shinra Tensei", 1050)
+	_check(events.is_empty(), "les deux formules du sort céleste sont écartées s’il est hors du kit")
+	voice._kit = [CELESTIAL_REPULSION]
+	_transcript(voice, 3, "Répulsion", 1100)
+	_check(events.is_empty(), "Répulsion reste écartée si seule Répulsion céleste est équipée")
+	voice._kit = [REPULSION, CELESTIAL_REPULSION]
+	_transcript(voice, 4, "Répulsion céleste", 1200)
+	_transcript(voice, 5, "Répulsion", 1300)
+	_transcript(voice, 6, "Shinra Tensei", 1400)
+	_transcript(voice, 7, "Shinra Tensei", 1900)
+	_check(events == [[CELESTIAL_REPULSION, "Répulsion céleste"], [REPULSION, "Répulsion"],
+		[CELESTIAL_REPULSION, "Répulsion céleste"]],
+		"les deux Répulsions restent distinctes et l’autre formule partage le même délai de répétition")
+	voice.free()
 
 func _check_short_pause() -> void:
 	var voice := Voice.new()

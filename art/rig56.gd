@@ -18,6 +18,12 @@ var _rest:Array[Transform3D]=[]
 var _bone:Array[Transform3D]=[]
 var _parts:Array[Transform3D]=[]
 var _parent=PackedInt32Array()
+var _grip := [-1.,-1.]
+
+# Les gestes d'incantation modifient les doigts après la pose de base.
+func invalidate_grip() -> void:
+	_grip[0] = -1.
+	_grip[1] = -1.
 
 func setup(parent:Node3D,skin:int):
 	_source=skin
@@ -129,12 +135,31 @@ func _arm(i:int,grip:float,holding:bool):
 	_put(start+4,forearm*Basis(Vector3.UP,-.14*twist),elbow.lerp(wrist,.453))
 	_put(start+5,forearm*_rest[start+5].basis,wrist)
 	var amount=.82 if holding else lerpf(.085,1.,grip)
+	# Tant que la prise reste la même, les 15 phalanges suivent le poignet
+	# automatiquement, sans réécrire leurs transformations locales.
+	if _grip[i]==amount:return
+	_grip[i]=amount
 	for j in 15:
 		var finger=start+6+j
 		var phalanx=_rest[finger]
 		var bend=(THUMB if j>=12 else FLEX)[j%3]
 		phalanx.basis*=Basis(Vector3.RIGHT,bend*amount)
 		skeleton.set_bone_pose(finger,phalanx)
+
+func open_hand(side:int,palm:Basis,weight:float):
+	var wrist=32 if side==0 else 11
+	var hand=_bone[wrist]
+	_put(wrist,hand.basis.slerp(palm,weight),hand.origin)
+	_grip[side]=-1.
+	for j in 15:
+		var finger=wrist+1+j
+		var phalanx=_rest[finger]
+		if j%3==0:
+			# Écarter chaque doigt depuis le centre de la paume.
+			phalanx.basis=Basis(Vector3.BACK,-3.6*phalanx.origin.x)*phalanx.basis
+		var bend=(THUMB if j>=12 else FLEX)[j%3]
+		phalanx.basis*=Basis(Vector3.RIGHT,bend*.06)
+		skeleton.set_bone_pose(finger,skeleton.get_bone_pose(finger).interpolate_with(phalanx,weight))
 
 func snapshot(parent:Node3D,mat:Material):
 	var echo=get_script().new()

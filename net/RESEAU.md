@@ -1,4 +1,4 @@
-# Transport natif v11
+# Transport natif v12
 
 Le PC hôte réserve 127.0.0.1:7777 avant d’exécuter cloudflared. L’option Wi-Fi, choisie explicitement, bascule vers une écoute sur toutes les interfaces et coupe le tunnel. En mode Internet le tunnel public transfère directement les requêtes WebSocket vers Godot. Le client transforme l’invitation en WSS sans port ni chemin particulier. Le portail HTTP et ENet ne participent plus aux parties.
 
@@ -16,15 +16,15 @@ Aux essais pairs, `cloud_route.gd` demande une adresse A du nom exact à cloudfl
 
 ## Salon
 
-L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 11, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
+L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter la version 12, son nom et l’un des quatre avatars d’indice 0 à 3. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés contiennent uniquement la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Une sonde aller-retour sur la route sélectionnée renseigne `ping_ms` en millisecondes après admission. L’hôte affiche zéro pour son trajet local. Le délai global d’admission est de 20 s.
 
 ## Simulation
 
 L’hôte simule les joueurs, objets, bots et scores à 60 Hz. Il distribue les règles choisies et la graine du mélange des points de départ. Le tracé de Kasumi est fixe. Le client prédit son déplacement et transmet les changements de commande dès le pas courant. Les commandes stables sont répétées à 30 Hz. Un paquet d’entrée occupe 33 octets et porte les commandes et leurs numéros de pas. Godot lit le réseau avant le pas physique en plus du scrutage par image. L’accusé sert à comparer la position prédite du pas reçu à la simulation. Le rendu local conserve sa position prédite entre deux pas, et le corps corrige les écarts au fil des pas suivants. La téléportation, la réapparition et les immobilisations suivent l’hôte, qui décide des collisions, impacts et dégâts.
 
-Les joueurs sont groupés à 60 Hz. Les objets immobiles sont omis entre les états complets envoyés au plus tard tous les 12 pas. Le flux répète les changements récents et compresse le paquet par FastLZ si son volume diminue. Le décodeur borne les tailles. Les deux IA optionnelles partagent une trame binaire à 15 Hz. Le rendu adapte son délai de 12 à 80 ms. L’extrapolation est limitée à 60 ms et à 42 cm avec contrôle des obstacles. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Il n’y a pas de migration automatique d’hôte.
+Les joueurs sont groupés à 60 Hz. Les objets immobiles sont omis entre les états complets envoyés au plus tard tous les 12 pas. Le flux répète les changements récents et compresse le paquet par FastLZ si son volume diminue. Le décodeur borne les tailles. Les deux IA optionnelles partagent une trame binaire à 15 Hz. Le rendu adapte son délai de 12 à 80 ms. L’extrapolation est limitée à 80 ms et à 58 cm avec contrôle des obstacles. La file sortante suspend les nouvelles trames de voix à 4 Kio et les états à 8 Kio. Une perte TCP peut encore retarder les commandes et les instantanés. Il n’y a pas de migration automatique d’hôte.
 
-La partie privée compte 45 octets avec 19 recharges et le stock de kunais. La commande 19 lance un kunai et exige Hiraishin (16) dans le kit. Barrage (17) est un pouvoir classique. Rika (18) est une ultime. Ses changements de cible transitent par l’événement public `focus` uniquement après son apparition.
+La partie privée compte 47 octets avec 20 recharges et le stock de kunais. Répulsion céleste (19) est un pouvoir classique. La commande 20 lance un kunai et exige Hiraishin (16) dans le kit. Barrage (17) est un pouvoir classique. Rika (18) est une ultime. Ses changements de cible transitent par l’événement public `focus` uniquement après son apparition.
 
 ## Liaison directe facultative
 
@@ -55,3 +55,20 @@ En Vie unique, le centre dépend de la graine et du numéro de manche. Le rayon 
 
 - `bash tests/equipes.sh` lance quatre processus sur la boucle locale et alterne trois règles de jeu.
 - `godot --headless --max-fps 120 --script tests/teams_network.gd` vérifie les échanges de contrôle, le secret et les départs sur le port local 17777.
+
+## Fluidité des invités depuis la 0.3.16
+
+L’horloge de rendu des adversaires avance sans reculer. Elle absorbe les écarts de phase progressivement, avec une variation de cadence plafonnée à 10 %. Le délai reste adaptatif. En cas de manque d’états, l’extrapolation peut atteindre 80 ms et 58 cm si deux positions confirment le mouvement et si le balayage de la capsule ne rencontre aucun obstacle. Téléportations, réapparitions, changements de gravité et transitions d’immobilisation effacent la trajectoire précédente du joueur concerné.
+
+Le corps local applique les corrections avec une accélération et un freinage bornés. Le déplacement prédit répond au pas courant. Les pas en attente utilisent un cumul de correction plutôt qu’une réécriture de chaque position. Les corps de collision des objets se mettent à jour lorsque leur position ou leur rotation change.
+
+`godot --headless --script net/test_latency.gd` joue une trace déterministe à 72 ms de trajet simulé, avec gigue et pertes. Trois passages avant et trois après ont donné les mêmes mesures dans chaque version. Les paires indiquent l’âge médian et P95 de la pose affichée. Les 1 680 images mesurées à chaque cadence représentent un rendu simulé à 240 Hz.
+
+| Instantanés | Conditions | Âge avant → après | Erreur de vitesse P95 | Images figées |
+|---|---|---:|---:|---:|
+| 60 Hz | Gigue et pertes | 93,4/102,2 → 88,9/89,5 ms | 1,04 → 0,09 m/s | 0 → 0 |
+| 60 Hz | Gigue | 88,6/96,9 → 86,8/86,9 ms | 0,97 → 0,04 m/s | 0 → 0 |
+| 30 Hz | Gigue et pertes | 107,6/144,2 → 105,4/130,5 ms | 1,54 → 0,70 m/s | 13 → 0 |
+| 30 Hz | Gigue | 101,5/107,7 → 97,9/98,1 ms | 0,73 → 0,04 m/s | 0 → 0 |
+
+Sur un écart local d’un mètre, le premier pas applique 1,0 cm contre 16,7 cm et la variation maximale de vitesse par pas passe de 10,0 à 0,60 m/s. La correction de 90 % de l’écart prend 267 ms contre 200 ms. Les limites de collision, l’arrêt, le plaquage au mur et la téléportation sont testés. Les mesures d’âge et de vitesse utilisent une trajectoire rectiligne et ne mesurent pas la latence de deux connexions Internet. Une interruption qui dépasse l’horizon de prévision peut encore figer un adversaire jusqu’au prochain état.

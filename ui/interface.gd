@@ -567,18 +567,17 @@ func loadout():
 	text("ENTRAÎNEMENT" if game.solo else "SALON PRIVÉ",569,89,17,GOLD)
 	btn(["CLAVIER SEUL","VOIX   /   TENIR V","VOIX   /   AUTO"][game.cfg.voice],1086,54,252,Callable(self,"adjust").bind("voice",1),false,48)
 	var advice=["Lance tes sorts avec 1 à 4 et F.","En jeu, maintiens V et prononce le nom du sort.","En jeu, prononce le nom du sort. Écoute locale automatique."]
-	text("En solo, les dix-neuf incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
+	text("En solo, les vingt incantations sont disponibles à la voix." if game.solo and game.cfg.voice>0 else advice[game.cfg.voice],85,117,16,GOLD,R)
 	text("POUVOIRS    /    CASE %d"%(select_slot+1),85,164,18,W,I)
 	right("Choisis un sort numéroté puis sa nouvelle technique.",919,164,16,FADE,R,630)
-	var order=[0,3,4,10,16,1,6,7,8,2,5,9,11,17,12,13,14,15,18]
+	var order=[0,3,4,10,16,1,6,7,8,11,2,S.CELESTIAL,5,9,17,12,13,14,15,18]
 	for n in order.size():
 		var i=order[n]
 		var ult=i in [12,13,14,15,S.RIKA]
-		var dense=n<5 or n>=9
-		var w=159 if dense else 201
+		var w=159
 		var h=83 if ult else 97
-		var x=84+(n-(14 if ult else (9 if n>=9 else 0)))*169 if dense else 84+(n-5)*212
-		var y=575 if ult else 196+(0 if n<5 else (1 if n<9 else 2))*119
+		var x=84+(n%5)*169
+		var y=575 if ult else 196+floori(n/5.)*119
 		var over=active(Rect2(x,y,w,h),Callable(self,"choose").bind(i))
 		var c=Color(P.COLORS[i])
 		var slot=game.kit.find(i)
@@ -591,19 +590,19 @@ func loadout():
 		for j in 5:slash(x+10+15*j,y+8,5,h-19,Color(c,.065),27)
 		if ult:
 			icon(i,x+23,y+37,18,c)
-			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains",P.NAMES[S.RIKA].replace("Rika ","Rika\n")][n-14]
+			var title=["Rupture\nspatiale","Sphère de\nl’espace infini","Boucle\ntemporelle","Paume des\nmille mains",P.NAMES[S.RIKA].replace("Rika ","Rika\n")][n-15]
 			draw_multiline_string(I,Vector2(x+45,y+(21 if "\n" in title else 36)),title,HORIZONTAL_ALIGNMENT_LEFT,111,14,2,W)
 			mid(P.DAMAGE[i],x+w*.5,y+70,13,c,B,w-5)
 		else:
 			icon(i,x+w*.5,y+30,20,c)
-			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,16 if dense else 18,W,I,w)
-			mid(P.DAMAGE[i],x+w*.5,y+91,12 if dense else 13,c,B,w)
+			mid(P.NAMES[i].to_upper(),x+w*.5,y+68,13 if i==S.CELESTIAL else 16,W,I,w)
+			mid(P.DAMAGE[i],x+w*.5,y+91,12,c,B,w)
 		if over:game.selection=i
 	for n in 3:text(["DÉPLACEMENT ET LEURRE","ENTRAVE","DÉGÂTS ET RENVOI"][n],85,191+n*119,14,GOLD,B)
 	text("TECHNIQUE ULTIME",85,558,16,GOLD,B)
 	var id=game.selection
 	var col=Color(P.COLORS[id])
-	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15] else 30,col,I)
+	text(P.NAMES[id].to_upper(),970,183,21 if id in [13,15,S.CELESTIAL] else 30,col,I)
 	var distance=("   /   %s m"%str(S.RANGE[id]).trim_suffix(".0").replace(".",",")) if S.RANGE[id]>0 else ""
 	text(("Recharge %.1f s"%S.CD[id]).replace(".",",")+distance,970,213,17,FADE)
 	var speed=("   /   %d m/s"%S.SPEED[id]) if S.SPEED[id]>0 else ""
@@ -824,7 +823,7 @@ func hud():
 	for key in ["stun","inv","anchor","silence","reflect","shield"]:
 		if player[key]>.01:effects.append({"stun":"ÉTOURDI","inv":"INVERSION","anchor":"ANCRAGE","silence":"SILENCE","reflect":"RICOCHET","shield":"RÉSISTANCE"}[key])
 	if player.get("barrage_locked",false):effects.append("PRIS DANS LE BARRAGE")
-	if player.get("pin",0.)>0:effects.append("PLAQUÉ AU SOL")
+	if player.get("pin",0.)>0:effects.append("PLAQUÉ AU MUR" if player.get("pin_normal",Vector3.ZERO)!=Vector3.ZERO else "PLAQUÉ AU SOL")
 	if player.get("rewind",0.)>0:effects.append("RETOUR")
 	if !effects.is_empty():
 		slash(35,108,328,34,SHADE)
@@ -896,7 +895,7 @@ func seal(id:int,x:float,y:float,slot:int,now:int):
 		draw_circle(Vector2(x-30,y-27),12,INK,true,-1.,true)
 		mid("F" if slot==4 else str(slot+1),x-30,y-21,15,W,I,24)
 	var label=P.NAMES[id]
-	var lines=[label]
+	var lines=["Répulsion","céleste"] if id==S.CELESTIAL else [label]
 	if id==16:
 		var blades=game.personal.get("kunai",0)
 		lines.append("X  ·  %d/3"%blades)
@@ -921,7 +920,8 @@ func combat_feedback(now,players):
 		rect(578,111,2.76*minf(100.,victim.hp),5,HOT)
 		if victim.get("pin",0.)>0:
 			slash(604,184,220,30,SHADE)
-			mid(("PLAQUÉ   %.1f s"%victim.pin).replace(".",","),720,205,15,GOLD,I)
+			var label="PLAQUÉ AU MUR" if victim.get("pin_normal",Vector3.ZERO)!=Vector3.ZERO else "PLAQUÉ AU SOL"
+			mid(("%s   %.1f s"%[label,victim.pin]).replace(".",","),720,205,15,GOLD,I)
 		elif victim.stun>0:
 			slash(616,184,199,30,SHADE)
 			mid(("ÉTOURDI   %.1f s"%victim.stun).replace(".",","),720,205,15,GOLD,I)

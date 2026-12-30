@@ -116,7 +116,7 @@ func _ready():
 		if spells is Array and spells.size()==5:
 			var seen=[]
 			for i in 5:
-				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE] if i<4 else range(12,16)+[S.RIKA]):seen.append(spells[i])
+				if spells[i] is int and spells[i] not in seen and spells[i] in (range(12)+[S.HIRAISHIN,S.BARRAGE,S.CELESTIAL] if i<4 else range(12,16)+[S.RIKA]):seen.append(spells[i])
 			if seen.size()==5:kit=seen
 	cfg.pact=clampi(cfg.pact,0,3)
 	if cfg.skin not in Session.SKINS:cfg.skin=0
@@ -380,6 +380,8 @@ func event(e):
 				combat_line("Attiré   /   Frappe !",color,roundi(e.value*1000))
 			elif e.spell==1 and e.target!=0 and e.value>0:
 				combat_line("Paralysie   /   Étourdi",color,roundi(e.value*1000))
+			elif e.spell in [2,S.CELESTIAL] and e.msg=="Plaqué au mur":
+				combat_line(spell+"   /   Plaqué au mur",color,roundi(e.value*1000))
 			elif e.spell==5 and e.msg=="Plaqué au sol":
 				combat_line("Gravité   /   Plaqué au sol",color,1000)
 			elif e.spell==5 and e.target!=0:
@@ -387,7 +389,7 @@ func event(e):
 			elif e.msg=="Double dissipé":
 				combat_line("Double dissipé",Interface.W)
 				focus_end=0
-			elif e.spell!=2:
+			elif e.spell!=2 and (e.spell!=S.CELESTIAL or e.kind=="cast"):
 				combat_line(spell+"   /   "+Powers.STATUS[e.spell],color)
 		"hit":
 			if e.value<=0:
@@ -526,6 +528,7 @@ func _physics_process(dt):
 	if !solo and !net.hosting:
 		if remaining<=duration() and state.has("players") and state.players.has(mine):
 			prediction.predict(dt,data,state.players[mine],net.serial+1)
+			arena.prepare_camera_step(prediction.body,state.players[mine],dt)
 			if prediction.body.release_charge>=0.:
 				arena.anticipate_punch(prediction.body.release_charge)
 				prediction.body.release_charge=-1.

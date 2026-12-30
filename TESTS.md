@@ -1,3 +1,11 @@
+# Vérifications de la préversion 0.3.16
+
+[Rapport, vidéo et mesures](preuves/0316/README.md) · [Détail par mot](preuves/0316/Voix.md) · [Traces](preuves/0316/verification.txt)
+
+Le contrôle à quatre processus locaux valide les scores et les transitions. Les essais de gigue et de pertes utilisent une trace simulée. La mesure de cadence à huit personnages porte sur les scripts du rendu invité sous Linux sans GPU. La latence Internet, les micros physiques et les pics sur GPU Windows restent à mesurer.
+
+Pour reproduire depuis le projet importé sous Godot 4.7.2, lancer `godot --headless --fixed-fps 60 --script tests/celeste.gd`, puis répéter avec `tests/repulsion_mur.gd`, `tests/celestial_pose.gd` et `tests/cadence.gd`. Pour les sockets, lancer `bash net/test_session.sh`, `bash tests/match.sh` et `bash tests/equipes.sh`. Le moteur vocal local est requis pour rejouer l’audio.
+
 # Vérifications de la préversion 0.3.15
 
 [Vidéo, conditions et mesures](preuves/0315/README.md) · [Essais par mot](preuves/0315/Voix.md) · [61 contrôles et reprises](preuves/0315/verification.txt) · [Trois séquences réseau](preuves/0315/Quatre.txt)

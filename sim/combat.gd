@@ -56,7 +56,7 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		_deny(player, spell, "Paralysé")
 		return
 	if player.gravity_pending or player.pin > 0.0:
-		_deny(player, spell, "Plaqué au sol")
+		_deny(player, spell, "Plaqué au mur" if player.pin_normal != Vector3.ZERO else "Plaqué au sol")
 		return
 	if player.rewind > 0.0:
 		_deny(player, spell, "Retour en cours")
@@ -86,6 +86,13 @@ func cast(player: Fighter, spell: int, alt: bool) -> void:
 		barrages[player.id] = {"start": sim.clock, "next": 1, "origin": origin, "target": 0, "last_aim": sim.clock}
 		var end := origin + player.aim() * float(Spells.RANGE[spell])
 		sim.emit_effect("cast", player.id, 0, spell, origin, end)
+		return
+	if spell == Spells.CELESTIAL:
+		player.cd[spell] = cooldown
+		var center := player.center()
+		zones.append({"spell": spell, "source": player.id, "point": center,
+			"age": 0.0, "start": sim.clock, "contacts": {}})
+		sim.emit_effect("cast", player.id, 0, spell, center, center, Spells.CELESTIAL_TIME)
 		return
 	if Spells.SPEED[spell] > 0.0:
 		player.cd[spell] = cooldown
@@ -302,6 +309,8 @@ func tick(dt: float) -> void:
 				done = _loop_tick(zone)
 			Spells.PALM:
 				done = _palm_tick(zone)
+			Spells.CELESTIAL:
+				done = _celestial_tick(zone)
 		if done:
 			zones.remove_at(index)
 
@@ -567,7 +576,7 @@ func _pull(source: Fighter, target: Node3D) -> Dictionary:
 			"value": speed, "msg": "Attraction"}
 	var victim := target as Fighter
 	if victim.gravity_pending or victim.pin > 0.0:
-		return {"error": "Cible plaquée au sol"}
+		return {"error": "Cible plaquée au mur" if victim.pin_normal != Vector3.ZERO else "Cible plaquée au sol"}
 	victim.cancel_traversal()
 	var flat := (victim.position - source.position).slide(source.up_direction)
 	var offset := flat.limit_length(Spells.PULL_STOP)
@@ -638,7 +647,7 @@ func _repel(player: Fighter) -> Dictionary:
 			var victim: Fighter = pair[1]
 			var away := (victim.center() - source.center()).normalized()
 			sim.damage(victim, lerpf(16.0, 8.0, distance / reach), source.id, 2, "Répulsion")
-			sim.push(victim, (away.slide(victim.up_direction).normalized() + victim.up_direction * 0.36).normalized() * strength, source.id, 2)
+			sim.repel(victim, (away.slide(victim.up_direction).normalized() + victim.up_direction * 0.36).normalized() * strength, source.id)
 		if distance < closest:
 			closest = distance
 			result = {"b": entry.point, "value": reach, "target": target.id if target is Fighter else 0}
@@ -665,11 +674,51 @@ func _break_wall_hit(selected: Dictionary, direction: Vector3) -> bool:
 		return false
 	return sim.shutters.break_at(selected.obstacle, selected.at, direction)
 
+func _celestial_tick(zone: Dictionary) -> bool:
+	const SPELL := Spells.CELESTIAL
+	var age: float = sim.clock - zone.start
+	var reach: float = Spells.RANGE[SPELL]
+	var complete := age + 0.000001 >= Spells.CELESTIAL_TIME
+	var radius := reach if complete else reach * age / Spells.CELESTIAL_TIME
+	var point: Vector3 = zone.point
+	var source: int = zone.source
+	for target: Fighter in sim.players.values():
+		if target.id == source or not sim.alive(target) or sim.allies(source, target.id):
+			continue
+		var contact := target.center()
+		if not _celestial_contact(zone.contacts, target, point, contact, radius) or target.spawn_guard > 0.0:
+			continue
+		var outward := contact - point
+		var strength := lerpf(35.0, 24.0, outward.length() / reach)
+		var up := target.up_direction
+		var direction := (outward.slide(up).normalized() + up * 0.36).normalized()
+		sim.emit_effect("impact", source, target.id, SPELL, point, contact, strength, "Répulsion céleste")
+		if sim.damage(target, 15.0, source, SPELL, "Répulsion céleste"):
+			sim.repel(target, direction * strength, source, SPELL)
+	for prop: Prop in sim.props:
+		if not _celestial_contact(zone.contacts, prop, point, prop.position, radius) or prop.anchor > 0.0:
+			continue
+		var outward := prop.position - point
+		var strength := lerpf(35.0, 24.0, outward.length() / reach)
+		var direction := (outward.slide(Vector3.UP).normalized() + Vector3.UP * 0.26).normalized()
+		prop.apply_push(direction * strength, source, SPELL)
+		sim.emit_effect("impact", source, 0, SPELL, point, prop.position, strength, "Objet")
+	return complete
+
+func _celestial_contact(contacts: Dictionary, body: CollisionObject3D, from: Vector3, to: Vector3, radius: float) -> bool:
+	var id := body.get_instance_id()
+	var distance := from.distance_squared_to(to)
+	if distance > radius * radius or contacts.has(id):
+		return false
+	# Le front de l’onde passe une fois, même si une paroi bloque le contact.
+	contacts[id] = true
+	return distance < 0.0001 or sim.ray(from, to, 1, [], true).is_empty()
+
 func _swap(source: Fighter, target: Node3D) -> Dictionary:
 	if source.anchor > 0.0 or target.anchor > 0.0:
 		return {"error": "Permutation bloquée par Ancrage"}
 	if target is Fighter and (target.gravity_pending or target.pin > 0.0):
-		return {"error": "Cible plaquée au sol"}
+		return {"error": "Cible plaquée au mur" if target.pin_normal != Vector3.ZERO else "Cible plaquée au sol"}
 	var source_center := source.center()
 	if target is Fighter:
 		var target_center: Vector3 = target.center()
@@ -753,7 +802,7 @@ func _invert(source: Fighter, target: Node3D) -> Dictionary:
 		target.apply_push(Vector3.UP * 4.2, source.id, 6)
 		return {"b": target.position, "value": target.inv}
 	if target.gravity_pending or target.pin > 0.0:
-		return {"error": "Cible plaquée au sol"}
+		return {"error": "Cible plaquée au mur" if target.pin_normal != Vector3.ZERO else "Cible plaquée au sol"}
 	target.cancel_traversal()
 	var duration: float = sim.control(target, 2.15)
 	target.inv = maxf(target.inv, duration)
@@ -769,6 +818,7 @@ func _anchor(source: Fighter, target: Node3D) -> Dictionary:
 	target.cancel_traversal()
 	target.gravity_pending = false
 	target.pin = 0.0
+	target.pin_normal = Vector3.ZERO
 	target.anchor = maxf(target.anchor, duration)
 	target.velocity *= 0.22
 	target.stagger = 0.0

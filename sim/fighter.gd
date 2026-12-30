@@ -64,6 +64,12 @@ var impact_time := 0.0
 var impact_spell := -1
 var impact_owner := 0
 var impact_speed := 0.0
+# Seule la projection directe de Répulsion peut accrocher une paroi.
+var repel_impulse := Vector3.ZERO
+var repel_resisted := false
+var wall_impact_normal := Vector3.ZERO
+var wall_contact := Vector3.ZERO
+var pin_normal := Vector3.ZERO
 var non_floor_impact_speed := 0.0
 var landing_protected := false
 var barrage_locked := false
@@ -167,6 +173,10 @@ func update_timers(dt: float) -> void:
 	hop_window = maxf(0.0, hop_window - dt)
 	wall_jump_time = maxf(0.0, wall_jump_time - dt)
 	pin = maxf(0.0, pin - dt)
+	if pin <= 0.0:
+		pin_normal = Vector3.ZERO
+	if impact_time <= 0.0:
+		repel_impulse = Vector3.ZERO
 	if inverted and inv <= 0.0:
 		set_inverted(false)
 
@@ -204,7 +214,23 @@ func hold_barrage() -> void:
 	charge = 0.0
 	release_charge = -1.0
 
+func pin_to_wall(duration: float) -> void:
+	cancel_traversal()
+	pin = duration
+	pin_normal = wall_impact_normal.slide(Vector3.UP).normalized()
+	velocity = Vector3.ZERO
+	slide = 0.0
+	jump_buffer = 0.0
+	coyote = 0.0
+	hop_window = 0.0
+	charging = false
+	charge = 0.0
+	release_charge = -1.0
+
 func start_gravity(source: int) -> void:
+	if pin_normal != Vector3.ZERO:
+		pin_normal = Vector3.ZERO
+		pin = 0.0
 	cancel_traversal()
 	inv = 0.0
 	set_inverted(false)
@@ -244,6 +270,9 @@ func reset_to(spawn: Vector3) -> void:
 	hop_window = 0.0
 	gravity_pending = false
 	pin = 0.0
+	pin_normal = Vector3.ZERO
+	repel_impulse = Vector3.ZERO
+	wall_impact_normal = Vector3.ZERO
 	set_inverted(false)
 	_set_crouch(false)
 	position = spawn
@@ -291,12 +320,16 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	pitch = clampf(input.get("pitch", pitch), -1.54, 1.54)
 	impact_speed = 0.0
 	non_floor_impact_speed = 0.0
+	wall_impact_normal = Vector3.ZERO
 	release_charge = -1.0
 	if gravity_pending or pin > 0.0:
 		_leave_wall(false)
 		charging = false
 		charge = 0.0
 		suppress_floor = false
+		if pin_normal != Vector3.ZERO:
+			velocity = Vector3.ZERO
+			return
 		if gravity_pending:
 			velocity = Vector3.DOWN * minf(36.0, maxf(GRAVITY_SPEED, -velocity.y) + GRAVITY * dt)
 		else:
@@ -416,6 +449,7 @@ func move_tick(dt: float, input: Dictionary) -> void:
 		air_jump_used = true
 		flat = flat.move_toward(drive * speed, 1.15) if direction.length_squared() > 0.04 else flat
 	if wants_dash:
+		repel_impulse = Vector3.ZERO
 		var dash_direction := direction.normalized() if direction.length_squared() > 0.01 else aim().slide(up).normalized()
 		flat = dash_direction * maxf(16.5, flat.length())
 		vertical = maxf(vertical, 0.55)
@@ -429,6 +463,8 @@ func move_tick(dt: float, input: Dictionary) -> void:
 	if is_on_floor() and not grounded:
 		hop_window = HOP_WINDOW
 		air_jump_used = false
+	# Un effleurement, une pente ou un plafond ne plaquent pas le joueur.
+	var best_wall_speed := 3.5
 	for index in range(get_slide_collision_count()):
 		var contact := get_slide_collision(index)
 		var collider := contact.get_collider()
@@ -439,6 +475,11 @@ func move_tick(dt: float, input: Dictionary) -> void:
 			var normal := contact.get_normal()
 			var speed_into_contact := -incoming.dot(normal)
 			impact_speed = maxf(impact_speed, speed_into_contact)
+			if speed_into_contact > best_wall_speed and absf(normal.y) < 0.25 \
+				and -repel_impulse.dot(normal) > 3.5 and impact_time > 0.0 and not collider.is_in_group("limites"):
+				best_wall_speed = speed_into_contact
+				wall_impact_normal = normal
+				wall_contact = contact.get_position()
 			if normal.dot(up) < cos(floor_max_angle):
 				non_floor_impact_speed = maxf(non_floor_impact_speed, speed_into_contact)
 
@@ -508,6 +549,7 @@ func _probe_wall(direction: Vector3) -> Dictionary:
 	return {"normal": normal.slide(Vector3.UP).normalized(), "distance": from.distance_to(wall.position)}
 
 func _enter_wall(mode: WallMode, normal: Vector3) -> void:
+	repel_impulse = Vector3.ZERO
 	wall_mode = mode
 	wall_normal = normal
 	wall_used = true
@@ -566,6 +608,7 @@ func _move_wall(dt: float, direction: Vector3) -> bool:
 	return true
 
 func _jump_from_wall(flat: Vector3, normal: Vector3) -> void:
+	repel_impulse = Vector3.ZERO
 	_leave_wall(false)
 	wall_used = true
 	last_wall_jump = normal

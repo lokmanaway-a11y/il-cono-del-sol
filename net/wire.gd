@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Spells := preload("res://sim/spells.gd")
-const VERSION := 11
+const VERSION := 12
+const PIN_SECTORS := 60
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -154,6 +155,11 @@ static func snapshot(epoch: int, serial: int, state: Dictionary) -> PackedByteAr
 		var normal: Vector3 = player.get("wall_normal",Vector3.ZERO)
 		if player.get("wall_mode",0)==0:
 			var ground_data := int(player.get("high_ledge",false)) | (int(player.get("barrage_locked",false)) << 1)
+			# Six bits libres en dehors du parkour. Zéro reste réservé au sol.
+			var pin_normal: Vector3 = player.get("pin_normal", Vector3.ZERO)
+			if player.get("pin", 0.0) > 0.0 and pin_normal != Vector3.ZERO:
+				var sector := posmod(roundi(atan2(pin_normal.z, pin_normal.x) * PIN_SECTORS / TAU), PIN_SECTORS)
+				ground_data |= (sector + 1) << 2
 			buffer.put_u8(ground_data)
 		else:
 			buffer.put_u8(roundi(atan2(normal.z,normal.x)*256./TAU) & 255)
@@ -229,6 +235,13 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		var wall_data := buffer.get_u8()
 		player.high_ledge = not player.wall_mode and bool(wall_data & 1)
 		player.barrage_locked = not player.wall_mode and bool(wall_data & 2)
+		player.pin_normal = Vector3.ZERO
+		if player.wall_mode == 0 and player.pin > 0.0 and wall_data >= 4:
+			var sector := (wall_data >> 2) - 1
+			if sector >= PIN_SECTORS:
+				return {}
+			var angle := sector * TAU / PIN_SECTORS
+			player.pin_normal = Vector3(cos(angle), 0.0, sin(angle))
 		var wall_yaw := wall_data * TAU / 256.
 		player.wall_normal = Vector3(cos(wall_yaw),0,sin(wall_yaw)) if player.wall_mode else Vector3.ZERO
 		player.charge = buffer.get_u8() / 255.0
@@ -259,7 +272,7 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
 	var kind := FX_KINDS.find(event.get("kind", ""))
 	var spell: int = event.get("spell", -1)
-	if kind == -1 or spell < -1 or spell > Spells.RIKA:
+	if kind == -1 or spell < -1 or spell > Spells.CELESTIAL:
 		return PackedByteArray()
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u8(EFFECT)
@@ -294,7 +307,7 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
 
-	if event.spell < -1 or event.spell > Spells.RIKA or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+	if event.spell < -1 or event.spell > Spells.CELESTIAL or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
 		return {}
 	return event
 

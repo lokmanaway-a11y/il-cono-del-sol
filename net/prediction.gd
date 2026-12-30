@@ -1,15 +1,20 @@
 extends Node3D
 # Réplique locale de déplacement. Elle n'exécute ni dégâts ni pouvoirs.
 const Fighter = preload("res://sim/fighter.gd")
-const EXTRAPOLATION_MS := 60.0
-const EXTRAPOLATION_DISTANCE := 0.42
+const EXTRAPOLATION_MS := 80.0
+const EXTRAPOLATION_DISTANCE := 0.58
 const COLLISIONS := 1 | 4
 const POSITION_EPSILON := 0.06
+const CORRECTION_ACCELERATION := 36.0
 var body := Fighter.new()
 var history := {}
 var proxies: Array[StaticBody3D] = []
+var _prop_positions := PackedVector3Array()
+var _prop_rotations := PackedVector3Array()
 var frames: Array[Dictionary] = []
 var correction := Vector3.ZERO
+var _correction_speed := 0.0
+var _history_offset := Vector3.ZERO
 var initialized := false
 var last_ack := -1
 var _locked := false
@@ -26,6 +31,7 @@ var _drive_flags := 0
 var _interval_ms := 33.333
 var _jitter_ms := 0.0
 var _clock_offset := 0.0
+var _render_delay := 14.0
 var _render_at := -INF
 var _last_render_ms := 0.0
 var _standing_capsule := CapsuleShape3D.new()
@@ -57,9 +63,16 @@ func _update_props(props: Array) -> void:
 			prop.free()
 			add_child(proxy)
 			proxies.append(proxy)
-		proxies[i].transform=Transform3D(Basis.from_euler(props[i].rot),props[i].pos)
+			_prop_positions.append(Vector3.INF)
+			_prop_rotations.append(Vector3.INF)
+		var pos: Vector3 = props[i].pos
+		var rot: Vector3 = props[i].rot
+		if _prop_positions[i] != pos or _prop_rotations[i] != rot:
+			proxies[i].transform = Transform3D(Basis.from_euler(rot), pos)
+			_prop_positions[i] = pos
+			_prop_rotations[i] = rot
 
-func receive(state: Dictionary, mine: int, ack: int, now := float(Time.get_ticks_msec())) -> void:
+func receive(state: Dictionary, mine: int, ack: int, now := Time.get_ticks_usec() * 0.001) -> void:
 	_update_props(state.props)
 	var at := -float(state.time) * 1000.0
 	_record_frame(state.players, mine, at, now)
@@ -79,8 +92,10 @@ func receive(state: Dictionary, mine: int, ack: int, now := float(Time.get_ticks
 		_reconcile(p, ack, at, elapsed)
 	if p.stun > 0.0 and body.stun <= 0.0:
 		body.velocity = p.vel
-	for key in history.keys():
-		if key <= ack:
+	if ack > last_ack:
+		for key in history.keys():
+			if key > ack:
+				break
 			history.erase(key)
 	last_ack = maxi(last_ack, ack)
 	_locked = locked
@@ -90,6 +105,7 @@ func receive(state: Dictionary, mine: int, ack: int, now := float(Time.get_ticks
 	_server_grounded = p.grounded
 	for key in ["inv", "stun", "anchor", "pin", "respawn", "hp"]:
 		body.set(key, p[key])
+	body.pin_normal = p.get("pin_normal", Vector3.ZERO)
 	body.barrage_locked = p.barrage_locked
 	# Un instantané rafraîchit les dégâts et les états, mais ne remet pas la
 	# caméra à une ancienne position avant le prochain pas de prédiction.
@@ -104,7 +120,7 @@ func _reconcile(p: Dictionary, ack: int, at: float, elapsed: float) -> void:
 		_unexplained_motion = Vector3.ZERO
 		if history.has(ack):
 			var sample: Dictionary = history[ack]
-			_set_correction(p.pos - sample.pos)
+			_set_correction(p.pos - _history_position(sample))
 			var delta_vel: Vector3 = p.vel - sample.vel
 			# Une nouvelle direction prédite peut encore être en transit.
 			if _drive_since <= ack and delta_vel.length_squared() > 16.0 and body.velocity.distance_squared_to(sample.vel) < 9.0:
@@ -120,7 +136,7 @@ func _reconcile(p: Dictionary, ack: int, at: float, elapsed: float) -> void:
 	var extra_steps := roundi((at - _ack_at) * 0.001 * Engine.physics_ticks_per_second)
 	var continued: Dictionary = history.get(ack + extra_steps, {})
 	if not continued.is_empty() and continued.drive_since <= ack:
-		_set_correction(p.pos - continued.pos)
+		_set_correction(p.pos - _history_position(continued))
 		_unexplained_motion = Vector3.ZERO
 		return
 	# Les ordres différents restent prédits. Le déplacement supplémentaire
@@ -134,7 +150,13 @@ func _reconcile(p: Dictionary, ack: int, at: float, elapsed: float) -> void:
 		_unexplained_motion = Vector3.ZERO
 
 func _set_correction(delta: Vector3) -> void:
+	if delta.dot(correction) <= 0.0:
+		_correction_speed = 0.0
 	correction = delta if delta.length() > POSITION_EPSILON else Vector3.ZERO
+
+func _history_position(sample: Dictionary) -> Vector3:
+	var offset: Vector3 = sample.get("offset", _history_offset)
+	return sample.pos + (_history_offset - offset)
 
 func _snap(p: Dictionary) -> void:
 	body.reset_to(p.pos)
@@ -148,6 +170,8 @@ func _snap(p: Dictionary) -> void:
 	body.pitch = p.pitch
 	body.force_update_transform()
 	correction = Vector3.ZERO
+	_correction_speed = 0.0
+	_history_offset = Vector3.ZERO
 	_unexplained_motion = Vector3.ZERO
 	_drive_since = _latest_serial + 1
 	history.clear()
@@ -161,11 +185,17 @@ func predict(dt: float, input: Dictionary, p: Dictionary, serial: int) -> void:
 	_latest_serial = serial
 	var direction := body.move_direction(input.get("move", Vector2.ZERO))
 	var flags := int(input.get("run", false)) | (int(input.get("crouch", false)) << 1) | (int(input.get("climb", false)) << 2)
-	if flags != _drive_flags or not direction.is_equal_approx(_drive_direction) or input.get("jump", false) or input.get("dash", false):
+	if flags != _drive_flags or direction.distance_squared_to(_drive_direction) > 0.000225 or input.get("jump", false) or input.get("dash", false):
 		_drive_since = serial
 		_drive_direction = direction
 		_drive_flags = flags
-	var shift := (correction * (1.0 - exp(-12.0 * dt))).limit_length(10.0 * dt)
+	var distance := correction.length()
+	var acceleration_step := CORRECTION_ACCELERATION * dt
+	# Garder assez de distance pour ralentir sans saut sur le dernier pas.
+	var braking_speed := sqrt(2.0 * CORRECTION_ACCELERATION * distance + acceleration_step ** 2 * 0.25) - acceleration_step * 0.5
+	var speed := minf(braking_speed, minf(10.0, distance * 14.0))
+	_correction_speed = minf(braking_speed, move_toward(_correction_speed, speed, acceleration_step))
+	var shift := correction.limit_length(_correction_speed * dt)
 	if shift.length_squared() > 0.000001:
 		var before := body.position
 		var hit := body.move_and_collide(shift)
@@ -173,11 +203,9 @@ func predict(dt: float, input: Dictionary, p: Dictionary, serial: int) -> void:
 		correction -= applied
 		if hit and correction.dot(hit.get_normal()) < 0.0:
 			correction = correction.slide(hit.get_normal())
-		# Les positions encore sans accusé sont déjà corrigées dans le corps.
-		# Reporter ce décalage évite de commander la même correction deux fois.
-		for sample: Dictionary in history.values():
-			sample.pos += applied
-	history[serial] = {"pos": body.position, "vel": body.velocity, "drive_since": _drive_since}
+		# Le cumul décale les pas encore sans accusé sans réécrire leur historique.
+		_history_offset += applied
+	history[serial] = {"pos": body.position, "vel": body.velocity, "drive_since": _drive_since, "offset": _history_offset}
 	if history.size() > 180:
 		history.erase(history.keys()[0])
 	_show_prediction(p)
@@ -208,16 +236,17 @@ func _record_frame(players: Dictionary, mine: int, at: float, now: float) -> voi
 		var span: float = at - previous.at
 		if span <= 0.0:
 			return
-		_interval_ms = lerpf(_interval_ms, clampf(span, 1000.0 / 60.0, 1000.0 / 30.0), 0.20)
+		var cadence := clampf(span, 1000.0 / 60.0, 1000.0 / 30.0)
+		_interval_ms = lerpf(_interval_ms, cadence, 0.28 if cadence < _interval_ms else 0.035)
 		# L’heure de réception ne suit les rafales que par la marge de gigue.
 		_clock_offset += clampf((transit - _clock_offset) * (0.35 if transit < _clock_offset else 0.015), -6.0, 3.0)
-		_jitter_ms = lerpf(_jitter_ms, clampf(transit - _clock_offset, 0.0, 100.0), 0.14)
+		_jitter_ms = lerpf(_jitter_ms, clampf(transit - _clock_offset, 0.0, 100.0), 0.08)
 		for id in previous.players:
 			if not players.has(id):
 				continue
 			var start: Dictionary = previous.players[id]
 			var end: Dictionary = players[id]
-			if start.pos.distance_to(end.pos) > 1.2 + 0.036 * span or (start.respawn > 0.0) != (end.respawn > 0.0):
+			if start.pos.distance_to(end.pos) > 1.2 + 0.036 * span or _motion_mode(start) != _motion_mode(end):
 				for sample in frames:
 					sample.players.erase(id)
 	var remote := players.duplicate()
@@ -226,22 +255,28 @@ func _record_frame(players: Dictionary, mine: int, at: float, now: float) -> voi
 	if frames.size() > 10:
 		frames.pop_front()
 
-func interpolate(state: Dictionary, mine: int, now := float(Time.get_ticks_msec())) -> Dictionary:
+func _motion_mode(player: Dictionary) -> int:
+	return int(player.respawn > 0.0) | (int(player.pin > 0.0) << 1) | (int(player.rewind > 0.0) << 2) \
+		| (int(player.barrage_locked) << 3) | (int(player.inv > 0.0) << 4)
+
+func interpolate(state: Dictionary, mine: int, now := Time.get_ticks_usec() * 0.001) -> Dictionary:
 	if frames.size() < 2:
 		return state
-	var delay := clampf(_interval_ms * 0.60 + _jitter_ms * 1.20, 12.0, 80.0)
+	var delay := clampf(_interval_ms * 0.55 + _jitter_ms * 0.82, 12.0, 80.0)
 	var latest: Dictionary = frames.back()
 	var limit: float = latest.at + EXTRAPOLATION_MS
-	var target := minf(now - _clock_offset - delay, limit)
 	if _render_at == -INF or now - _last_render_ms > 250.0:
-		_render_at = target
+		_render_delay = delay
+		_render_at = minf(now - _clock_offset - _render_delay, limit)
 	else:
 		var dt := maxf(0.0, now - _last_render_ms)
-		# Laisser l’horloge converger vers la cible sans reculer. En fin de
-		# trajectoire connue, ralentir progressivement avant de devoir attendre.
-		var pace := clampf(1.0 + (target - _render_at - dt) / EXTRAPOLATION_MS, 0.78, 1.22)
+		_render_delay = move_toward(_render_delay, delay, dt * 0.018)
+		var phase := now - _clock_offset - _render_delay - (_render_at + dt)
+		# La phase se recale en douceur et ne change jamais le sens de lecture.
+		var adjusted := signf(phase) * maxf(0.0, absf(phase) - 1.5)
+		var pace := clampf(1.0 + adjusted / 180.0, 0.90, 1.10)
 		var remaining := maxf(0.0, limit - _render_at)
-		_render_at += minf(remaining, dt * minf(pace, remaining / 8.0))
+		_render_at += minf(remaining, dt * minf(pace, remaining / 12.0))
 	_last_render_ms = now
 	var a: Dictionary = frames[0]
 	var b: Dictionary = frames[1]
@@ -259,7 +294,11 @@ func interpolate(state: Dictionary, mine: int, now := float(Time.get_ticks_msec(
 			continue
 		var start: Dictionary = a.players[id]
 		var end: Dictionary = b.players[id]
-		var render := (start if weight < 1.0 else end).duplicate()
+		var sampled := start if weight < 1.0 else end
+		if start.pos == end.pos and start.yaw == end.yaw and start.pitch == end.pitch:
+			result.players[id] = sampled
+			continue
+		var render := sampled.duplicate()
 		render.pos = start.pos.lerp(end.pos, weight)
 		if ahead > 0.0:
 			if not b.extensions.has(id):

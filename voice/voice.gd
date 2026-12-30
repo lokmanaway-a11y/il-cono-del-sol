@@ -18,6 +18,7 @@ const MAX_UTTERANCE_FRAMES := 93
 const RECOGNITION_TIMEOUT_MS := 2500
 const RETRY_MAX_PCM_BYTES := 2 * Codec.RATE * 2
 const RETRY_MIN_REMAINING_MS := 500
+const RETRY_LEVEL_WINDOW := Codec.FRAME >> 1
 const SAME_WORD_INTERVAL_MS := 650
 const DEFAULT_NOISE_FLOOR := 0.0007
 const MIC_CHECK_INTERVAL_MS := 500
@@ -785,11 +786,30 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int, confirming: 
 		return false
 	# Une légère accélération peut séparer des phonèmes confondus par tinyASR,
 	# dont ceux de « Barrage » et « parage ».
-	var rate := 1.21 if raw.is_empty() else 1.14
+	var rate := 1.12 if raw.is_empty() else Incantations.retry_rate(raw)
 	if confirming:
 		rate = 1.05
+	var samples := _resample_retry(pcm, rate, raw.is_empty())
+	_serial = (_serial + 1) & 0x7fffffff
+	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
+		"expected_spell": expected_spell, "confirming": confirming}
+	_dispatch(_serial)
+	return true
+
+func _resample_retry(pcm: PackedByteArray, rate: float, rebalance: bool) -> PackedByteArray:
 	var source_count := pcm.size() >> 1
 	var sample_count := floori((source_count - 1) / rate) + 1
+	var gains := PackedFloat32Array()
+	if rebalance:
+		# Sur une réponse vide, rapprocher doucement les syllabes faibles des fortes.
+		# Les bornes évitent d'amplifier fortement le souffle ou de saturer les pics.
+		for start in range(0, source_count, RETRY_LEVEL_WINDOW):
+			var energy := 0.0
+			for index in range(start, mini(start + RETRY_LEVEL_WINDOW, source_count)):
+				var sample := float(pcm.decode_s16(2 * index))
+				energy += sample * sample
+			var rms := sqrt(energy / RETRY_LEVEL_WINDOW)
+			gains.append(clampf(sqrt(1200.0 / (rms + 140.0)), 0.7, 2.8))
 	var samples := PackedByteArray()
 	samples.resize(2 * sample_count)
 	for i in sample_count:
@@ -797,12 +817,14 @@ func _retry_recognition(attempt: Dictionary, raw: String, now: int, confirming: 
 		var index := floori(position)
 		var first := pcm.decode_s16(2 * index)
 		var next := pcm.decode_s16(2 * mini(index + 1, source_count - 1))
-		samples.encode_s16(2 * i, roundi(lerpf(first, next, position - index)))
-	_serial = (_serial + 1) & 0x7fffffff
-	_pending[_serial] = {"expires": attempt.expires, "pcm": samples, "first_transcript": raw,
-		"expected_spell": expected_spell, "confirming": confirming}
-	_dispatch(_serial)
-	return true
+		var sample := lerpf(first, next, position - index)
+		if rebalance:
+			var window := maxf(position / RETRY_LEVEL_WINDOW - 0.5, 0.0)
+			var lower := mini(floori(window), gains.size() - 1)
+			var upper := mini(lower + 1, gains.size() - 1)
+			sample *= lerpf(gains[lower], gains[upper], window - lower)
+		samples.encode_s16(2 * i, clampi(roundi(sample), -32768, 32767))
+	return samples
 
 func _identify(raw: String, now: int) -> void:
 	var spell := Incantations.identify(raw)

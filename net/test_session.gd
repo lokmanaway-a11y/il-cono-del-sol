@@ -4,7 +4,7 @@ const Session := preload("res://net/session.gd")
 const Wire := preload("res://net/wire.gd")
 const Spells := preload("res://sim/spells.gd")
 const KIT_HOST := [0, 1, 2, Spells.HIRAISHIN, 12]
-const KIT_A := [4, 5, Spells.HIRAISHIN, Spells.BARRAGE, 13]
+const KIT_A := [4, Spells.CELESTIAL, Spells.HIRAISHIN, Spells.BARRAGE, 13]
 const KIT_B := [8, 9, 10, 11, 14]
 
 var session := Session.new()
@@ -340,6 +340,7 @@ func _publish(id_a: int, id_b: int) -> void:
 	locked.wall_normal = Vector3.ZERO
 	locked.high_ledge = true
 	locked.barrage_locked = true
+	locked.pin_normal = Vector3.FORWARD
 	var state := {
 		"time": 91.25, "walls":[0xFFFFFE, 1, 0x125058, 0], "players": {1: player, id_a: locked, id_b: player},
 		"props": [{"pos": Vector3(1, 2, 3), "rot": Vector3(0, 1, 0)}],
@@ -361,6 +362,7 @@ func _check_frame(state: Dictionary, personal: Dictionary) -> void:
 		if role != "a":
 			_check(player.wall_mode == 2 and player.wall_normal.is_equal_approx(Vector3.RIGHT), "course sur un mur")
 		var held: Dictionary = state.players[_id_named("Ariane")]
+		_check(held.pin_normal.is_equal_approx(Vector3.FORWARD), "plaquage mural et normale sur les trois machines")
 		_check(held.barrage_locked and held.high_ledge and held.wall_mode == 0,
 			"immobilisation du barrage transmise sans écraser le drapeau de rebord")
 		_check(not player.grounded and player.sliding and player.dashing, "états du parkour")
@@ -379,6 +381,7 @@ func _private(value: float) -> Dictionary:
 	cooldowns.resize(Spells.CD.size())
 	cooldowns.fill(value)
 	cooldowns[Spells.BARRAGE] = value - 1.0
+	cooldowns[Spells.CELESTIAL] = value + 1.0
 	return {"cd": cooldowns, "ult": value, "marked": value == 17.0, "kunai": int(value / 8.0)}
 
 func _event(kind: String, id: int, message: String) -> Dictionary:
@@ -396,6 +399,7 @@ func _public_effects(source: int) -> Array[Dictionary]:
 		{"kind": "shot", "id": source, "target": 0, "spell": 5, "a": origin, "b": point, "value": 34.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": origin, "b": point, "value": 0.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": 5, "a": point, "b": Vector3(1, 0, -15), "value": 1.5, "msg": ""},
+		{"kind": "cast", "id": source, "target": 0, "spell": Spells.CELESTIAL, "a": origin, "b": origin, "value": Spells.CELESTIAL_TIME, "msg": ""},
 		{"kind": "cast", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, -0.8), "value": 0.0, "msg": ""},
 		{"kind": "impact", "id": source, "target": 1, "spell": Spells.BARRAGE, "a": origin, "b": Vector3(1, 2, 0), "value": 13.0, "msg": ""},
 		{"kind": "miss", "id": source, "target": 0, "spell": Spells.BARRAGE, "a": origin, "b": origin, "value": 0.0, "msg": "Barrage interrompu"},

@@ -147,7 +147,7 @@ func snapshot() -> Dictionary:
 			"hp": p.hp, "kills": p.kills, "deaths": p.deaths, "respawn": p.respawn,
 			"crouch": p.crouch, "stun": p.stun, "anchor": p.anchor, "silence": p.silence,
 			"reflect": p.reflect, "inv": p.inv, "shield": maxf(p.shield, p.spawn_guard), "charge": p.charge,
-			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "rewind": p.rewind,
+			"mantle": p.mantle, "vault":p.mantle_vault, "high_ledge":p.high_ledge, "pin": p.pin, "pin_normal": p.pin_normal, "rewind": p.rewind,
 			"wall_mode": p.wall_mode, "wall_normal": p.wall_normal,
 			"grounded": p.is_on_floor() and not p.suppress_floor,
 			"air_jump": p.air_jump_used, "barrage_locked": p.barrage_locked,
@@ -222,6 +222,8 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 	target.cancel_traversal()
 	target.gravity_pending = false
 	target.pin = 0.0
+	target.pin_normal = Vector3.ZERO
+	target.repel_impulse = Vector3.ZERO
 	target.landing_protected = false
 	target.barrage_locked = false
 	combat.drop_kunai(target.id)
@@ -236,10 +238,19 @@ func kill(target: Fighter, source: int, spell: int, msg: String) -> void:
 		credit.ult = minf(100.0, credit.ult + (6.0 if target.id == -1 else 17.0))
 	emit_effect("kill", source, target.id, spell, credit.center() if alive(credit) else target.center(), target.position, 0.0, msg)
 
-func control(target: Fighter, duration: float) -> float:
-	var adjusted := duration * (0.34 if target.shield > 0.0 else 1.0)
-	target.shield = maxf(target.shield, adjusted + (0.34 if target.shield > 0.0 else 0.85))
+func control(target: Fighter, duration: float, own_push := false) -> float:
+	# La poussée accorde elle-même 0,58 s de protection. Elle ne doit pas
+	# raccourcir son propre plaquage en l'absence de résistance initiale.
+	var resisted := target.shield > 0.0 and not own_push
+	var adjusted := duration * (0.34 if resisted else 1.0)
+	target.shield = maxf(target.shield, adjusted + (0.34 if resisted else 0.85))
 	return adjusted
+
+func repel(target: Fighter, direction: Vector3, source: int, spell := 2) -> void:
+	var resisted := target.shield > 0.0
+	if push(target, direction, source, spell):
+		target.repel_impulse = direction
+		target.repel_resisted = resisted
 
 func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bool = true) -> bool:
 	if not alive(target) or target.spawn_guard > 0.0 or target.anchor > 0.0 \
@@ -251,11 +262,16 @@ func push(target: Fighter, direction: Vector3, source: int, spell: int, hard: bo
 	target.velocity = (target.velocity + direction * resistance).limit_length(35.0)
 	target.stagger = maxf(target.stagger, 0.27 if hard else 0.09)
 	if hard:
+		# Une voiture soulevée par la même onde peut heurter la cible en vol.
+		# Elle ne crée ni ne prolonge le droit au plaquage.
+		var same_wave := target.repel_impulse != Vector3.ZERO and target.impact_spell == spell and target.impact_owner == source
+		if not same_wave:
+			target.repel_impulse = Vector3.ZERO
+			target.impact_owner = source
+			target.impact_spell = spell
+			target.impact_time = 0.95
 		if direction.length_squared() >= 90.0:
 			target.shield = maxf(target.shield, 0.58)
-		target.impact_owner = source
-		target.impact_spell = spell
-		target.impact_time = 0.95
 	if source != 0 and source != target.id:
 		target.last_attacker = source
 		target.attacker_time = 5.0
@@ -293,6 +309,7 @@ func can_place(player: Fighter, feet: Vector3, extra_exclude: Array = [], strict
 func place(player: Fighter, feet: Vector3, speed: Vector3) -> void:
 	player.cancel_traversal()
 	player.position = feet
+	player.repel_impulse = Vector3.ZERO
 	player.velocity = speed
 	player.stagger = maxf(player.stagger, 0.16)
 	player.coyote = 0.0
@@ -397,6 +414,13 @@ func _update_clones(dt: float) -> void:
 func _check_impact(player: Fighter) -> void:
 	if not alive(player):
 		return
+	if player.pin_normal != Vector3.ZERO:
+		# Une cloison destructible peut disparaître avant la fin de la prise.
+		var probe := player.pin_normal * 0.10
+		if ray(player.wall_contact + probe, player.wall_contact - probe).is_empty():
+			player.pin = 0.0
+			player.pin_normal = Vector3.ZERO
+		return
 	var protected_landing := player.landing_protected
 	if player.is_on_floor() and not player.suppress_floor:
 		player.landing_protected = false
@@ -412,12 +436,21 @@ func _check_impact(player: Fighter) -> void:
 			emit_effect("impact", player.gravity_source, player.id, 5,
 				player.gravity_origin, player.position, player.pin, "Plaqué au sol")
 		return
-	if player.impact_speed < 8.25:
+	var wall_hit := player.wall_impact_normal != Vector3.ZERO and player.repel_impulse != Vector3.ZERO
+	if player.impact_speed < 8.25 and not wall_hit:
 		return
 	if player.impact_time > 0.0:
-		var impact_damage := clampf((player.impact_speed - 7.1) * 2.15, 3.0, 39.0)
-		damage(player, impact_damage, player.impact_owner, player.impact_spell, "Impact")
+		if player.impact_speed >= 8.25:
+			var impact_damage := clampf((player.impact_speed - 7.1) * 2.15, 3.0, 39.0)
+			damage(player, impact_damage, player.impact_owner, player.impact_spell, "Impact")
 		player.impact_time = 0.0
+		player.repel_impulse = Vector3.ZERO
+		if wall_hit and alive(player) and player.anchor <= 0.0 and not allies(player.id, player.impact_owner):
+			var own_push := not player.repel_resisted and player.shield <= 0.58
+			player.pin_to_wall(control(player, 1.0, own_push))
+			var point := player.wall_contact + player.pin_normal * 0.04
+			emit_effect("impact", player.impact_owner, player.id, player.impact_spell,
+				point + player.pin_normal, point, player.pin, "Plaqué au mur")
 	else:
 		var fall_speed := player.non_floor_impact_speed if protected_landing else player.impact_speed
 		if fall_speed > 13.4:

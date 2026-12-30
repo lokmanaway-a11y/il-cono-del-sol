@@ -1,0 +1,183 @@
+Godot 4.7.2 · Linux · 0.3.16
+--- tests.log
+sim/test_sim OK Il Cono del Sol · Simulation : 138 vérifications réussies.
+sim/test_arena OK Il Cono del Sol · Combat, bots et parkour de la supérette vérifiés sur la carte.
+tests/wall OK Il Cono del Sol · Murs : 76 vérifications, 0 échec(s).
+tests/landing39 OK Déplacements et réceptions 0.3.9 · 20 vérifications, 0 échec(s).
+tests/teams_sim OK Équipes et Vie unique · 42 vérifications, 0 échec(s).
+tests/air_spells OK Sorts aériens · 17 vérifications, 0 échec(s).
+tests/combat_aim OK Visée de combat · 15 vérifications, 0 échec(s).
+tests/shutters OK Il Cono del Sol · Maçonnerie : 42 vérifications, 0 échec(s).
+tests/motion OK 41 mouvements, 1770 poses, 28 états de jeu ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Jump_Start", "Jump_Loop", "Jump_Land", "NinjaJump_Start", "NinjaJump_Idle_Loop", "Ninja
+tests/rig56 OK Raiden · 4 modèles × 56 os, 15154 vérifications, 0 échec(s)
+tests/ultimate_pose OK Deux techniques ultimes, quatre tenues, 2744 vérifications, 0 échec(s)
+tests/rika_model OK Rika. 56 os, 21068 triangles, 1 surface, 3.05 m. OK
+tests/gestures OK Gestes, ancrage du buste et sons, erreurs 0
+tests/barrage_pose OK Barrage · 4 tenues, 13 frappes, 3588 vérifications, 0 échec(s)
+tests/barrage_sim OK Barrage · 32 vérifications, 0 échec(s).
+tests/voice_transcripts OK Vérifications de la reconnaissance : 0 échec(s)
+tests/zone OK Éclipse · 0 échecs
+tests/repulsion_mur OK Répulsion · 60 pas au mur · 1 impact · hauteur 0.83428174257278 · PV 65.3012398041619 · 0 échecs
+tests/hiraishin OK Hiraishin · 24 vérifications, 0 échec(s).
+tests/rika_sim OK Rika · 0 échec(s).
+tests/celeste OK Céleste · contacts { -3: 0.75, -2: 0.78333333333333, -1: 0.85 } · plaquage 1 · 0 échecs
+tests/celestial_pose OK POSE RÉPULSION CÉLESTE OK
+tests/air_traversal OK Parkour aérien · 14 vérifications, 0 échec(s).
+tests/facades OK Façades et basket · 37 vérifications · 0 échecs
+tests/punch OK 4 tenues et mannequin, charge en vue subjective et à distance / 0 échec(s)
+tests/sphere_attraction OK 10 vérifications · 0 échecs
+tests/traces OK Appuis · 228 vérifications · 0 échecs
+car OK Répulsion · 60 pas au mur · 1 impact · hauteur 1.05812966823578 · PV 42.615800175137 · 0 échecs
+--- tests/palms_exit2.log
+Paume · 3 trajectoires, 6684 vérifications, 0 échec(s)
+Les tests repulsion.gd et test_hiraishin_voice.gd nécessitent PulseAudio et ont été relancés avec le micro virtuel. Voir Micro.txt.
+--- pack.log
+CAPTURE Barrage · 0 · 13 impacts, 52.0 PV, 0 échecs
+--- pack-repulsion_mur.log
+Contact (-6.46, 1.153735, 12.0) · durée 1.0 s
+Répulsion · 60 pas au mur · 1 impact · hauteur 0.83428174257278 · PV 65.3012398041619 · 0 échecs
+--- pack-celeste.log
+Céleste · contacts { -3: 0.75, -2: 0.78333333333333, -1: 0.85 } · plaquage 1 · 0 échecs
+--- pack-test_direct.log
+WebRTC direct — OK (deux pairs locaux)
+--- pack-show_rika.log
+Rayon minimal 2.07999992370605 m, 24 segments de traînée
+Rika — 18 impacts, 18 contacts visuels, 0 échecs
+--- test_session.sh.log
+a OK
+b OK
+LISTENING
+MATCH
+host OK
+late OK
+malformed OK
+outdated OK
+--- teams_network.gd.log
+RÉSEAU ÉQUIPES ET VIE UNIQUE OK
+--- test_stream.gd.log
+2 joueurs, 0/20 objets mobiles : v9 30 Hz 16230 o/s (180.5 µs/trame), v10 60 Hz 8382 o/s (142.0 µs/trame)
+2 joueurs, 4/20 objets mobiles : v9 30 Hz 16230 o/s (220.4 µs/trame), v10 60 Hz 11182 o/s (229.7 µs/trame)
+2 joueurs, 20/20 objets mobiles : v9 30 Hz 16230 o/s (228.5 µs/trame), v10 60 Hz 19224 o/s (306.3 µs/trame)
+8 joueurs, 0/20 objets mobiles : v9 30 Hz 25950 o/s (351.8 µs/trame), v10 60 Hz 12037 o/s (283.1 µs/trame)
+8 joueurs, 4/20 objets mobiles : v9 30 Hz 25950 o/s (364.0 µs/trame), v10 60 Hz 14840 o/s (358.9 µs/trame)
+8 joueurs, 20/20 objets mobiles : v9 30 Hz 25950 o/s (854.2 µs/trame), v10 60 Hz 22880 o/s (1127.8 µs/trame)
+Flux d’états OK
+--- match.sh.log
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1092526074: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=2082703961 spawn=(16.0, 6.6, 17.0)
+KILL 1 t=6.41666666666667 RTT 0 ms direct=false paquets directs envoyés/reçus 0/0 WS=-1
+RESPAWN 100.0 t=3.95000000000001
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1092526074: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1092526074: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH HÔTE ["punch", "hit", "kill", "cast", "cast"] OK
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1092526074: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=2082703961 spawn=(16.0, 6.6, 17.0)
+KILL 1 t=6.41666650772095 RTT 27 ms direct=false paquets directs envoyés/reçus 0/0 WS=27
+RESPAWN 100.0 t=3.95000004768372
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1092526074: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1092526074: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "hit", "kill", "cast", "cast"] OK
+--- equipes.sh.log
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 0 · 0 échecs
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 1 · 0 échecs
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 2 · 0 échecs
+FIN tdm · manches {  } · score [1, 0] · éliminations 1
+survie manche 1 · { 1: 1 }
+survie manche 2 · { 1: 2 }
+FIN survie · manches { 1: 2 } · score [4, 0] · éliminations 4
+libre manche 1 · { 1: 1 }
+libre manche 2 · { 1: 2 }
+libre manche 3 · { 1: 3 }
+FIN libre · manches { 1: 3 } · score [0, 0] · éliminations 9
+INSTANCE 3 · 0 échecs
+Cadence et traces réseau, 0.3.15 puis 0.3.16. Les critères de régression ajoutés en 0.3.16 échouent comme prévu sur le code précédent.
+--- cadence-v0315-1.log
+CADENCE {"erreur_vitesse_max":8.40032958984375,"figees":252,"images":432,"median_us":1203,"p95_us":2712}
+--- cadence-v0316-1.log
+CADENCE {"erreur_vitesse_max":0.00052642822265625,"figees":0,"images":432,"median_us":807,"p95_us":3452}
+--- net/before-with-local-1.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 16.7 cm, variation max 10.00 m/s en un pas, 90 % corrigés en 200.0 ms
+la correction locale monte progressivement en vitesse et résorbe 90 % de l’écart en 350 ms
+la normale du plaquage reçue est conservée et les commandes locales sont bloquées
+Référence v9 et rendu v10 à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 101.5/107.7 ms, erreur vitesse P95 1.75 → 0.73 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 107.6/144.2 ms, erreur vitesse P95 7.00 → 1.54 m/s, figés 85 → 13/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 88.6/96.9 ms, erreur vitesse P95 1.55 → 0.97 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 93.4/102.2 ms, erreur vitesse P95 1.75 → 1.04 m/s, figés 0 → 0/1680, reculs 0
+Latence — ÉCHEC
+--- net/after-1.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 1.0 cm, variation max 0.60 m/s en un pas, 90 % corrigés en 266.7 ms
+Référence v9 et rendu actuel à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 97.9/98.1 ms, erreur vitesse P95 1.75 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 105.4/130.5 ms, erreur vitesse P95 7.00 → 0.70 m/s, figés 85 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 86.8/86.9 ms, erreur vitesse P95 1.55 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 88.9/89.5 ms, erreur vitesse P95 1.75 → 0.09 m/s, figés 0 → 0/1680, reculs 0
+Latence — OK
+--- cadence-v0315-2.log
+CADENCE {"erreur_vitesse_max":8.40032958984375,"figees":252,"images":432,"median_us":1627,"p95_us":4562}
+--- cadence-v0316-2.log
+CADENCE {"erreur_vitesse_max":0.00052642822265625,"figees":0,"images":432,"median_us":1198,"p95_us":2836}
+--- net/before-with-local-2.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 16.7 cm, variation max 10.00 m/s en un pas, 90 % corrigés en 200.0 ms
+la correction locale monte progressivement en vitesse et résorbe 90 % de l’écart en 350 ms
+la normale du plaquage reçue est conservée et les commandes locales sont bloquées
+Référence v9 et rendu v10 à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 101.5/107.7 ms, erreur vitesse P95 1.75 → 0.73 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 107.6/144.2 ms, erreur vitesse P95 7.00 → 1.54 m/s, figés 85 → 13/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 88.6/96.9 ms, erreur vitesse P95 1.55 → 0.97 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 93.4/102.2 ms, erreur vitesse P95 1.75 → 1.04 m/s, figés 0 → 0/1680, reculs 0
+Latence — ÉCHEC
+--- net/after-2.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 1.0 cm, variation max 0.60 m/s en un pas, 90 % corrigés en 266.7 ms
+Référence v9 et rendu actuel à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 97.9/98.1 ms, erreur vitesse P95 1.75 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 105.4/130.5 ms, erreur vitesse P95 7.00 → 0.70 m/s, figés 85 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 86.8/86.9 ms, erreur vitesse P95 1.55 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 88.9/89.5 ms, erreur vitesse P95 1.75 → 0.09 m/s, figés 0 → 0/1680, reculs 0
+Latence — OK
+--- cadence-v0315-3.log
+CADENCE {"erreur_vitesse_max":8.40032958984375,"figees":252,"images":432,"median_us":1439,"p95_us":4386}
+--- cadence-v0316-3.log
+CADENCE {"erreur_vitesse_max":0.00052642822265625,"figees":0,"images":432,"median_us":1284,"p95_us":3745}
+--- net/before-with-local-3.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 16.7 cm, variation max 10.00 m/s en un pas, 90 % corrigés en 200.0 ms
+la correction locale monte progressivement en vitesse et résorbe 90 % de l’écart en 350 ms
+la normale du plaquage reçue est conservée et les commandes locales sont bloquées
+Référence v9 et rendu v10 à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 101.5/107.7 ms, erreur vitesse P95 1.75 → 0.73 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 107.6/144.2 ms, erreur vitesse P95 7.00 → 1.54 m/s, figés 85 → 13/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 88.6/96.9 ms, erreur vitesse P95 1.55 → 0.97 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu v10 à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 93.4/102.2 ms, erreur vitesse P95 1.75 → 1.04 m/s, figés 0 → 0/1680, reculs 0
+Latence — ÉCHEC
+--- net/after-3.log
+Commande de mouvement, trajet simulé (médiane / maximum) v8 88.7 / 105.3 ms, v9 72.0 / 72.0 ms
+Correction locale de 1 m. Premier pas 1.0 cm, variation max 0.60 m/s en un pas, 90 % corrigés en 266.7 ms
+Référence v9 et rendu actuel à 30 Hz, gigue. Âge médian/P95 115.9/129.2 → 97.9/98.1 ms, erreur vitesse P95 1.75 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 30 Hz, gigue et perte. Âge médian/P95 124.2/173.1 → 105.4/130.5 ms, erreur vitesse P95 7.00 → 0.70 m/s, figés 85 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue. Âge médian/P95 101.8/110.8 → 86.8/86.9 ms, erreur vitesse P95 1.55 → 0.04 m/s, figés 0 → 0/1680, reculs 0
+Référence v9 et rendu actuel à 60 Hz, gigue et perte. Âge médian/P95 103.1/114.5 → 88.9/89.5 ms, erreur vitesse P95 1.75 → 0.09 m/s, figés 0 → 0/1680, reculs 0
+Latence — OK

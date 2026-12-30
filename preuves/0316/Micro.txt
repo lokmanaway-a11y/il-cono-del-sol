@@ -1,0 +1,53 @@
+--- micro-siwis-lent-final.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-lent.wav, « Récadaide-moi. »   →   Rika aide-moi, ["cast", "shot"], apparition true, OK
+--- micro-siwis-normal-final.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-normal.wav, « Rica d'aide-moi. »   →   Rika aide-moi, ["cast", "shot"], apparition true, OK
+--- micro-tom-lent-final.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-lent.wav, « Rica, aide-moi. »   →   Rika aide-moi, ["cast", "shot"], apparition true, OK
+--- micro-tom-normal-final.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro virtuel, témoin 75-normal.wav rejeté
+Micro virtuel, 18-normal.wav, Entendu « Récale. », [], apparition false, ÉCHEC
+--- virt-celeste.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro siwis-celeste-normal.wav « Répulsion céleste. »   →   Répulsion céleste · cible 46.0 PV · mur 0.58333333333333 s · [[19, "cast", ""], [19, "impact", "Répulsion céleste"], [19, "hit", "Répulsion céleste"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "hit", "Impact"], [19, "impact", "Plaqué au mur"], [19, "impact", "Répulsion céleste"], [19, "hit", "Répulsion céleste"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "impact", "Objet"]] · OK
+--- virt-repulsion.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK  Lecture micro de répulsion0.wav
+Résultat « La répulsion. »   →   Répulsion · début de lecture à déclenchement 3453 ms · décodage 311 ms
+OK  Une seule Répulsion hors sélection
+OK  Projection et dégâts mesurés 7.01 m, 90.3 PV restants
+OK  Lecture micro de répulsion1.wav
+Résultat « Répulsion. »   →   Répulsion · début de lecture à déclenchement 2277 ms · décodage 310 ms
+OK  Une seule Répulsion équipée
+OK  Projection et dégâts mesurés 7.01 m, 90.3 PV restants
+OK  Lecture de la nouvelle formule longue par synthèse
+« Sphère de l'espace infini. »   →   Sphère de l’espace infini
+OK  Préparation puis activation de la sphère
+--- virt-shinra.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Micro siwis-shinra-normal.wav « Chara tensait »   →   Répulsion céleste · cible 46.0 PV · mur 0.6 s · [[19, "cast", ""], [19, "impact", "Répulsion céleste"], [19, "hit", "Répulsion céleste"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "hit", "Impact"], [19, "impact", "Plaqué au mur"], [19, "impact", "Répulsion céleste"], [19, "hit", "Répulsion céleste"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "impact", "Objet"], [19, "impact", "Objet"]] · OK
+--- virt-test_hiraishin_voice.log
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK  Entrée micro du système active
+OK  Un appui sur X lance un kunai
+OK  Le kunai se plante
+OK  Le joueur reste en place avant de parler
+OK  Prise Hiraishin envoyée au micro virtuel
+OK  Hiraishin vocal téléporte le joueur
+OK  La formule reconnue déplace le joueur jusqu’au marqueur
+OK  Un lancer, une téléportation et un marqueur consommé

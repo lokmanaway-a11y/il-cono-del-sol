@@ -152,6 +152,7 @@ static func actor_pose(actor, ring: MeshInstance3D, age: float) -> void:
 		return
 	if weight > 0.:
 		actor.rig.follow(actor.pieces,0.,false)
+		actor.rig.invalidate_grip()
 		_wrist_rotation(actor,skeleton,LEFT_HAND,left_basis,weight)
 		_wrist_rotation(actor,skeleton,RIGHT_HAND,right_basis,weight*.94)
 		_fingers(skeleton,LEFT_HAND,true,weight)

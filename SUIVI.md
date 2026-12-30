@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.16 · préversion
+
+- Protocole 12 pour tous. Sort classique 19 et commande de lancer 20. Surveiller la durée du plaquage des deux Répulsions et le contre par Ancrage. [Tests en jeu](preuves/0316/README.md).
+- Reprendre sur plusieurs connexions Internet et sur un écran rapide avec un vrai GPU. Journaliser les changements de route WebRTC/WebSocket, les corrections de position et les temps d’image des invités.
+- Refaire Ricochet, Barrage, Rika, Permutation et les variantes de Shinra Tensei avec plusieurs micros physiques. Conserver un nouveau lot séparé pour le contrôle et mesurer les déclenchements en conversation. [Résultats détaillés](preuves/0316/Voix.md).
+
 # Il Cono del Sol · 0.3.15 · préversion
 
 - [Rapport, vidéo et mesures](preuves/0315/README.md) et [essais par formule](preuves/0315/Voix.md). Protocole 11. Tester ensuite quatre PC sur plusieurs connexions avec les règles Vie unique. Surveiller les premières images, le passage entre manches, le joueur qui quitte et la remise à zéro du salon.

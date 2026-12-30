@@ -56,6 +56,7 @@ static func show_kunai_fps(hand_mesh:MeshInstance3D,enabled:bool):
 	blade.visible=enabled
 
 const UltimatePose=preload("res://art/ultimate_pose.gd")
+const CelestialPose=preload("res://art/celestial_pose.gd")
 var ultimate_time:float=-1.
 var ultimate_spell:int=-1
 
@@ -65,7 +66,10 @@ func start_ultimate(id:int):
 	ultimate_spell=id
 
 func ultimate_hands(mesh,i):
-	UltimatePose.first_person(self,mesh,i)
+	if ultimate_spell==CelestialPose.SPELL:
+		CelestialPose.first_person(mesh,i,ultimate_time)
+	else:
+		UltimatePose.first_person(self,mesh,i)
 
 func incant():
 	gesture=.57
@@ -381,9 +385,11 @@ func pose(s,dt):
 	var speed=Vector2(s.vel.x,s.vel.z).length()
 	var pin=s.get("pin",0.)>0
 	var reverse=s.get("rewind",0.)>0
+	var celestial=ultimate_spell==CelestialPose.SPELL
 	if ultimate_time>=0.:
 		ultimate_time+=dt
-		if pin or reverse or s.get("respawn",0.)>0. or ultimate_time>(1.1 if ultimate_spell==15 else 1.46):
+		var duration=CelestialPose.DURATION if celestial else (1.1 if ultimate_spell==15 else 1.46)
+		if pin or reverse or s.get("respawn",0.)>0. or ultimate_time>duration:
 			ultimate_time=-1.
 	phase+=dt*(2.3+minf(13.5,speed*1.6))
 	update_windup(s, dt, pin or reverse or s.get("respawn", 0.) > 0. or s.get("mantle", 0.) > 0.)
@@ -430,20 +436,28 @@ func pose(s,dt):
 				limbs[1].basis=limbs[0].basis*Basis(Quaternion.IDENTITY.slerp(q,1.38/arc))
 		if gesture>0.:pull_mask(dt)
 		elif scarf:scarf.set_shader_parameter("pull",Vector3.ZERO)
-		if ultimate_time>=0.:UltimatePose.body(self,ultimate_time)
+		if ultimate_time>=0.:
+			if celestial:CelestialPose.body(self,ultimate_time)
+			else:UltimatePose.body(self,ultimate_time)
 		if s.get("respawn",0.)<=0:remember(dt)
 	if rig:
 		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
 		rig.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
-		if ultimate_time>=0.:UltimatePose.fingers(self,ultimate_time)
+		if ultimate_time>=0.:
+			if celestial:CelestialPose.fingers(rig,ultimate_time)
+			else:UltimatePose.fingers(self,ultimate_time)
 		if scarf and gesture>0.:
 			scarf.set_shader_parameter("skull",rig.skeleton.get_bone_global_pose(5))
 	show_punch_glow()
 	strike=move_toward(strike,0.,dt*4.45)
 	recoil=move_toward(recoil,0.,dt*5)
 	status_ring.visible=max(s.anchor,s.reflect,s.shield,s.silence)>0 or pin
-	status_ring.position.y=.12 if pin else .9+sin(phase)*.34
-	status_ring.rotation.z=phase*.6 if s.reflect>0 else (.0 if pin else .13)
+	if pin and s.get("pin_normal",Vector3.ZERO)!=Vector3.ZERO:
+		status_ring.position=Vector3(0.,1.02,.29)
+		status_ring.rotation=Vector3(PI*.5,0.,0.)
+	else:
+		status_ring.position=Vector3(0.,.12 if pin else .9+sin(phase)*.34,0.)
+		status_ring.rotation=Vector3(0.,0.,phase*.6 if s.reflect>0 else (.0 if pin else .13))
 	status_ring.material_override.albedo_color=Color("f57e3d" if pin else ("ffb237" if s.anchor>0 else ("81edff" if s.reflect>0 else ("fe4390" if s.silence>0 else "fff5c5"))))
 	time_image(reverse,dt)
 

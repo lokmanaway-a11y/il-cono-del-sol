@@ -34,6 +34,9 @@ var first=true
 var first_props=true
 var up=1.62
 var displayed=Vector3.ZERO
+var step_origin:=Vector3.INF
+var step_motion:=Vector3.ZERO
+var step_hit:=KinematicCollision3D.new()
 var box_mesh
 var models=[]
 var cam_probe=PhysicsShapeQueryParameters3D.new()
@@ -137,6 +140,8 @@ func warm_draw():
 
 var eclipse
 func reset_round():
+	step_origin=Vector3.INF
+	step_motion=Vector3.ZERO
 	city.shutters.apply_masks([0,0,0,0])
 	for group in [portals,barrages,rikas]:
 		for node in group.values():
@@ -249,7 +254,7 @@ var local_casts={}
 # Retour visuel dès le pas d'entrée. Seul le serveur décide des impacts.
 func anticipate(input,p,personal):
 	var id=input.cast
-	if id<0 or (id>=16 and id!=FX.S.RIKA) or not actors.has(game.mine) or not personal.has("cd"):return
+	if id<0 or (id>=16 and id not in [FX.S.RIKA,FX.S.CELESTIAL]) or not actors.has(game.mine) or not personal.has("cd"):return
 	if p.get("barrage_locked",false) or p.respawn>0 or p.stun>0 or p.pin>0 or p.silence>0 or p.rewind>0:return
 	var ultimate=id in [12,13,14,15,FX.S.RIKA]
 	if id>=personal.cd.size() or personal.cd[id]>0 or (ultimate and personal.ult<100.):return
@@ -258,6 +263,10 @@ func anticipate(input,p,personal):
 	local_casts[id]=now
 	if id==FX.S.RIKA:
 		_rika_gesture(game.mine,p.pos+Vector3.UP*1.35)
+		return
+	if id==FX.S.CELESTIAL:
+		actors[game.mine].start_ultimate(id)
+		kick=.36
 		return
 	if id not in [13,15]:actors[game.mine].incant()
 	hand_move=1.
@@ -397,7 +406,7 @@ func effect(e):
 		return
 	if e.spell==13:fx.distortion=clampf(game.cfg.shake/.68,0.,1.)
 	if not (anticipated and e.kind=="shot"):fx.effect(e)
-	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15]:city.wind.disturb(e.b,2.7)
+	if e.kind=="cast" and e.spell in [0,2,5,11,12,13,14,15,FX.S.CELESTIAL]:city.wind.disturb(e.b,2.7)
 	if e.kind=="punch" and e.value>.6:city.wind.disturb(e.b,.85)
 	if e.kind=="kill" and actors.has(e.target):
 		actors[e.target].collapse(self,(e.b-e.a).normalized()*6.)
@@ -411,7 +420,7 @@ func effect(e):
 			else:victim.recoil=1.
 		if e.target==game.mine:kick=.74
 	var spoken=(e.spell>=0 and (e.kind in ["cast","shot"] or (e.kind=="miss" and FX.S.SPEED[e.spell]==0.)))
-	if e.kind=="cast" and e.spell in [13,15] and actors.has(e.id):
+	if e.kind=="cast" and e.spell in [13,15,FX.S.CELESTIAL] and actors.has(e.id) and not (e.spell==FX.S.CELESTIAL and anticipated):
 		actors[e.id].start_ultimate(e.spell)
 	elif e.kind=="shot" and e.spell==16 and actors.has(e.id):
 		actors[e.id].release_punch(1,.2)
@@ -428,7 +437,8 @@ func effect(e):
 	var instant_miss=e.kind=="miss" and FX.S.SPEED[e.spell]==0.
 	if (e.kind in ["cast","shot"] or instant_miss) and e.msg!="Réapparition":
 		if e.id==game.mine:
-			if not anticipated and e.spell not in [13,15]:
+			if e.spell==FX.S.CELESTIAL:kick=.54
+			elif not anticipated and e.spell not in [13,15]:
 				hand_move=1.
 				kick=.4
 			if e.spell==3:
@@ -447,7 +457,11 @@ func avatar(key,id,p,dt):
 	if game.solo and id!=game.mine and actor.position.distance_squared_to(p.pos)<=8.:
 		factor=1.-exp(-22*dt)
 	actor.position=actor.position.lerp(p.pos,factor)
-	actor.rotation.y=lerp_angle(actor.rotation.y,p.yaw,factor)
+	var pin_normal:Vector3=p.get("pin_normal",Vector3.ZERO)
+	if pin_normal!=Vector3.ZERO:
+		actor.rotation.y=atan2(-pin_normal.x,-pin_normal.z)
+	else:
+		actor.rotation.y=lerp_angle(actor.rotation.y,p.yaw,factor)
 	actor.rotation.z=lerp_angle(actor.rotation.z,PI if p.get("inv",0)>0 else 0.,factor)
 	if p.has("hp"):
 		actor.next_fist=punch_arms.get(id,1)
@@ -481,7 +495,32 @@ func entrances(state,dt):
 		portals[id].appear(self,a,point,3.-left,id==game.mine,dt)
 		if id==game.mine and boom<.92:a.visible=false
 
-func render(state,dt):
+# Entre deux pas de la prédiction locale (60 Hz), dessiner la fraction
+# déjà écoulée du pas suivant. Le balayage se fait une fois par pas physique.
+# L'état envoyé, la visée et les positions de collision ne sont jamais modifiés.
+func prepare_camera_step(body:CharacterBody3D,p:Dictionary,dt:float):
+	var previous:=step_origin
+	step_origin=p.pos
+	step_motion=Vector3.ZERO
+	if p.respawn>0. or p.pin>0. or p.rewind>0. or p.barrage_locked or p.mantle>0.:
+		return
+	var travel:Vector3=p.vel*dt
+	if p.grounded and absf(p.vel.y)<1.:travel.y=0.
+	# Inclure les petites corrections déjà appliquées sur le pas précédent.
+	# Les grands écarts (saut, changement de direction, téléportation)
+	# doivent prendre la nouvelle vitesse sans reproduire l'ancienne.
+	if previous.is_finite():
+		var delta_pos:=step_origin-previous
+		if delta_pos.distance_squared_to(travel)<.0025 and delta_pos.dot(travel)>0.:
+			travel=delta_pos
+	if travel.length_squared()<.000001:return
+	# Ne pas anticiper une arrivée de téléportation ni traverser les murs.
+	travel=travel.limit_length(.32)
+	if body.test_move(body.global_transform,travel,step_hit,.003):
+		travel=step_hit.get_travel().limit_length(travel.length())
+	step_motion=travel
+
+func render(state,dt,fraction:float=Engine.get_physics_interpolation_fraction()):
 	if !state.players.has(game.mine):return
 	if eclipse:eclipse.display(game.survival,game.remaining)
 	traces.advance(dt)
@@ -507,14 +546,18 @@ func render(state,dt):
 			actors[k].queue_free()
 			actors.erase(k)
 			foley.erase(k)
+	var prop_blend:=1.-exp(-24.*dt)
 	for i in state.props.size():
 		var data=state.props[i]
 		if i>=boxes.size():
 			_add_box(i,data.pos)
 		var b=boxes[i]
-		var f=1.-exp(-24*dt) if not first_props and b.position.distance_squared_to(data.pos)<12 else 1.
-		b.position=b.position.lerp(data.pos,f)
-		b.quaternion=b.quaternion.slerp(Quaternion.from_euler(data.rot),f)
+		var distance:float=b.position.distance_squared_to(data.pos)
+		var f:=prop_blend if not first_props and distance<12. else 1.
+		if distance>.00000001 or first_props:b.position=b.position.lerp(data.pos,f)
+		var orientation:=Quaternion.from_euler(data.rot)
+		if first_props or absf(b.quaternion.dot(orientation))<.9999999:
+			b.quaternion=b.quaternion.slerp(orientation,f)
 	first_props=false
 	var p=state.players[game.mine]
 	var speed=Vector2(p.vel.x,p.vel.z).length()
@@ -531,10 +574,12 @@ func render(state,dt):
 	var shake=(kick+minf(1,p.stun*5))*impact
 	var aim=game.aim
 	var feet=p.pos
-	# La caméra suit directement la simulation locale. Les clients lissent les corrections réseau.
 	displayed=feet
+	if step_motion!=Vector3.ZERO and feet==step_origin and p.respawn<=0. and p.pin<=0. and p.rewind<=0. and not p.barrage_locked and p.mantle<=0.:
+		displayed+=step_motion*clampf(fraction,0.,1.)
 	first=false
-	var height=(.92 if p.crouch or p.get("pin",0.)>0 else 1.62)*(-1 if p.inv>0 else 1)
+	var ground_pin:bool=p.get("pin",0.)>0 and p.get("pin_normal",Vector3.ZERO)==Vector3.ZERO
+	var height=(.92 if p.crouch or ground_pin else 1.62)*(-1 if p.inv>0 else 1)
 	if p.respawn>0:height=.45
 	up=move_toward(up,height,dt*13.)
 	camera.position=displayed+Vector3.UP*(up+.031*sin(wave*2.)*run*impact)
@@ -670,7 +715,7 @@ func chase(dt,eye,state,p):
 	var me=actors[game.mine]
 	me.visible=p.respawn<=0 and boom>.92
 	me.position=displayed
-	me.rotation.y=game.aim.x
+	if p.get("pin_normal",Vector3.ZERO)==Vector3.ZERO:me.rotation.y=game.aim.x
 
 # Les transitions utilisent les mêmes états pour le joueur local et les autres.
 func movement_audio(key,p,dt):

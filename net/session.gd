@@ -1340,7 +1340,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, Spells.RIKA))
+		kit.append(_integer(value, 0, Spells.CELESTIAL))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -1351,7 +1351,7 @@ func _valid_kit(kit: Array) -> bool:
 		var spell: Variant = kit[index]
 		if not spell is int or seen.has(spell):
 			return false
-		if index < 4 and spell not in [Spells.HIRAISHIN, Spells.BARRAGE] and (spell < 0 or spell > 11):
+		if index < 4 and spell not in [Spells.HIRAISHIN, Spells.BARRAGE, Spells.CELESTIAL] and (spell < 0 or spell > 11):
 			return false
 		if index == 4 and spell != Spells.RIKA and (spell < 12 or spell > Spells.PALM):
 			return false

@@ -29,6 +29,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_commandes()
 	_test_camera()
+	await _test_correction_locale()
 	await _test_collisions()
 	for step in [2, 1]:
 		for burst in [false, true]:
@@ -127,6 +128,40 @@ func _test_camera() -> void:
 		"l’immobilisation de l’hôte bloque la prédiction")
 	camera.free()
 
+func _test_correction_locale() -> void:
+	var ground := _obstacle(Vector3(0.0, -0.5, 0.0), Vector3(12.0, 1.0, 12.0))
+	var prediction := Prediction.new()
+	root.add_child(prediction)
+	prediction.setup(1, 0)
+	await physics_frame
+	await process_frame
+	prediction.receive(_state(0.0, false), 1, 0, 1000.0)
+	var pushed := _state(TICK_MS * 2.0, false)
+	pushed.players[1].pos.x = 1.0
+	prediction.receive(pushed, 1, 0, 1000.0 + TICK_MS * 2.0)
+	var previous := 0.0
+	var previous_speed := 0.0
+	var first_step := 0.0
+	var peak_change := 0.0
+	var settled := INF
+	for serial in range(1, 37):
+		prediction.predict(TICK_MS / 1000.0, Session.IDLE_INPUT, pushed.players[1], serial)
+		var next := prediction.body.position.x
+		var speed := (next - previous) / (TICK_MS / 1000.0)
+		if serial == 1:
+			first_step = next
+		peak_change = maxf(peak_change, absf(speed - previous_speed))
+		if next >= 0.9 and settled == INF:
+			settled = serial * TICK_MS
+		previous = next
+		previous_speed = speed
+	print("Correction locale de 1 m. Premier pas %.1f cm, variation max %.2f m/s en un pas, 90 %% corrigés en %.1f ms" % [
+		first_step * 100.0, peak_change, settled])
+	_expect(first_step <= 0.02 and peak_change < 2.0 and settled <= 350.0,
+		"la correction locale monte progressivement en vitesse et résorbe 90 % de l’écart en 350 ms")
+	prediction.free()
+	ground.free()
+
 func _test_collisions() -> void:
 	var ground := _obstacle(Vector3(0.0, -0.5, 0.0), Vector3(12.0, 1.0, 12.0))
 	var wall := _obstacle(Vector3(0.8, 1.0, 0.0), Vector3(0.2, 2.0, 8.0))
@@ -166,6 +201,23 @@ func _test_collisions() -> void:
 	prediction.receive(jumped, 1, 0, 1311.0)
 	_expect(is_equal_approx(prediction.interpolate(jumped, 1, 1312.0).players[2].pos.x, 5.0),
 		"la téléportation distante efface la trajectoire précédente")
+	var pinned := _state(166.667)
+	pinned.players[1].pos.x = 0.34
+	pinned.players[2].pos.x = 5.25
+	for id in [1, 2]:
+		pinned.players[id].pin = 0.6
+		pinned.players[id].pin_normal = Vector3.LEFT
+	var payload := Wire.snapshot(1, 1, pinned)
+	payload.append_array(Wire.personal({}))
+	var decoded := Wire.read_snapshot(payload, 1, 0)
+	prediction.receive(decoded.state, 1, 0, 1328.0)
+	prediction.predict(TICK_MS / 1000.0, {"move": Vector2.LEFT, "dash": true}, decoded.state.players[1], 36)
+	var locked := prediction.interpolate(decoded.state, 1, 1330.0)
+	_expect(prediction.body.pin > 0.0 and prediction.body.pin_normal.is_equal_approx(Vector3.LEFT)
+		and prediction.body.position.is_equal_approx(pinned.players[1].pos) and prediction.history.is_empty(),
+		"la normale du plaquage reçue est conservée et les commandes locales sont bloquées")
+	_expect(locked.players[2].pin > 0.0 and locked.players[2].pos.is_equal_approx(pinned.players[2].pos),
+		"le plaquage distant remplace immédiatement les poses antérieures")
 	prediction.free()
 	wall.free()
 	ground.free()
@@ -219,7 +271,7 @@ func _test_rendu(step: int, burst: bool) -> void:
 	var median := _percentile(ages, 0.5)
 	var p95 := _percentile(ages, 0.95)
 	var speed_p95 := _percentile(speed_errors, 0.95)
-	print("Référence v9 et rendu v10 à %d Hz, %s. Âge médian/P95 %.1f/%.1f → %.1f/%.1f ms, erreur vitesse P95 %.2f → %.2f m/s, figés %d → %d/%d, reculs %d" % [
+	print("Référence v9 et rendu actuel à %d Hz, %s. Âge médian/P95 %.1f/%.1f → %.1f/%.1f ms, erreur vitesse P95 %.2f → %.2f m/s, figés %d → %d/%d, reculs %d" % [
 		hz, "gigue et perte" if burst else "gigue", reference[0], reference[1], median, p95,
 		reference[2], speed_p95, reference[3], held, ages.size(), reversed])
 	_expect(median < reference[0] - 5.0 and p95 < reference[1] - 5.0,

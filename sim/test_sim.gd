@@ -24,6 +24,8 @@ func _run() -> void:
 	await _movement()
 	await _parkour()
 	await _first_three()
+	await _wall_pins()
+	await _celestial_repulsion()
 	await _regular_spells()
 	await _gravity_and_rewind()
 	await _skillshots()
@@ -212,6 +214,142 @@ func _first_three() -> void:
 	var old: Vector3 = cube.position
 	await _frames(18)
 	_expect(cube.position.distance_to(old) > 0.4, "Le cube conserve de l’inertie après la traction")
+
+func _wall_pins() -> void:
+	var kit := [0, 1, 2, 5, 13]
+	var start := Vector3(0, .03, -10.8)
+	var caster := Vector3(0, .03, -6.0)
+	await _setup(kit, start)
+	var victim = sim.players[2]
+	sim.place(sim.players[1], caster, Vector3.ZERO)
+	await _cast(2, victim.center())
+	_expect(victim.pin == 0., "Pas de plaquage au lancement")
+	await _frames(10)
+	var position: Vector3 = victim.position
+	var life: float = victim.hp
+	_expect(victim.pin > .89 and victim.pin_normal.is_equal_approx(Vector3.BACK) and position.y>.2,
+		"Répulsion plaque à la hauteur du choc contre la paroi")
+	await _frames(29,{2:{"move":Vector2.RIGHT,"jump":true,"dash":true,"climb":true,"punch":true,"cast":0}})
+	_expect(victim.position.is_equal_approx(position) and victim.velocity.is_zero_approx() and not victim.charging
+		and _has_effect("deny",0,"Plaqué au mur") and victim.hp==life,"Au mur, pas de dash, de saut, de sort, de poing ou de deuxième impact")
+	_expect(events.filter(func(e):return e.kind=="impact" and e.msg=="Plaqué au mur").size()==1,"Un seul effet mural")
+	await _frames(48)
+	_expect(victim.pin_normal==Vector3.ZERO and victim.pin==0. and victim.position.y < .10,"Décrochage puis retour au sol")
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.place(sim.players[1],caster,Vector3.ZERO)
+	victim.shield=1.5
+	await _cast(2,victim.center())
+	await _frames(14)
+	_expect(victim.pin>.22 and victim.pin<=.34,"La résistance antérieure écourte le plaquage mural")
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.place(sim.players[1],caster,Vector3.ZERO)
+	victim.anchor=1.5
+	await _cast(2,victim.center())
+	await _frames(18)
+	_expect(victim.pin==0. and absf(victim.position.z-start.z)<.01,"Ancrage empêche le plaquage")
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.place(sim.players[1],caster,Vector3.ZERO)
+	victim.hp=19.
+	await _cast(2,victim.center())
+	await _frames(15)
+	_expect(victim.respawn>0. and victim.pin==0. and victim.pin_normal==Vector3.ZERO and sim.players[1].kills==1,
+		"Un impact létal crédite le lanceur sans suspendre le joueur mort")
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.push(victim,Vector3.FORWARD*18.,1,-1)
+	await _frames(12)
+	_expect(victim.hp<100. and victim.pin==0.,"Les coups de poing ne déclenchent pas le plaquage")
+	await _setup(kit,Vector3(0,.03,-12.5))
+	victim=sim.players[2]
+	sim.repel(victim,Vector3(17,0,-1.7),1)
+	await _frames(8)
+	_expect(victim.pin==0.,"Un contact rasant laisse glisser le long de la façade")
+	await _setup(kit,Vector3(0,4,-4))
+	victim=sim.players[2]
+	sim.repel(victim,Vector3.DOWN*16.,1)
+	await _frames(18)
+	_expect(victim.hp<100. and victim.pin==0.,"Répulsion ne prend pas le sol pour un mur")
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.place(sim.players[1],caster,Vector3.ZERO)
+	await _cast(2,victim.center())
+	await _frames(10)
+	wall.collision_layer=0
+	await _frames(3)
+	_expect(victim.pin==0. and victim.velocity.y<0.,"Le joueur tombe dès que son support se brise")
+	wall.collision_layer=1
+	await _setup(kit,start)
+	victim=sim.players[2]
+	sim.place(sim.players[1],caster,Vector3.ZERO)
+	await _cast(2,victim.center())
+	await _frames(10)
+	victim.start_gravity(1)
+	await _frames(6)
+	_expect(victim.pin>0. and victim.pin_normal==Vector3.ZERO and _has_effect("impact",5,"Plaqué au sol"),
+		"Gravité fait décrocher la cible et reprend le plaquage au sol")
+
+func _celestial_repulsion() -> void:
+	const SPELL := Spells.CELESTIAL
+	var kit := [0, 2, 4, SPELL, Spells.PALM]
+	var obstacle := _box(Vector3(2, 1.5, 2), Vector3(0.4, 3, 1.6))
+	var spawns := [Vector3(0, .03, 0), Vector3(0, .03, 3), Vector3(0, .03, -10), Vector3(4, .03, 4),
+		Vector3(16.2, .03, 0), Vector3(-3, .03, -4), Vector3(14.9, .03, 0), Vector3(-4, .03, 5)]
+	var props := [Vector3(-3, .45, 1.5), Vector3(5, .45, 4.7)]
+	sim.start({1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 7: {}, 8: {}}, {1: kit}, spawns, props, false)
+	sim.teams = {1: 1, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 2, 8: 2}
+	sim.players[8].spawn_guard = 1.0
+	events.clear()
+	await _frames(3)
+	var source = sim.players[1]
+	await _cast(SPELL, Vector3(0, 1, -6))
+	var cast := events.filter(func(e): return e.spell == SPELL and e.kind == "cast")
+	_expect(cast.size() == 1 and cast[0].a == source.center() and cast[0].a == cast[0].b \
+		and cast[0].value == .5 and source.cd[SPELL] == 13.0 and source.ult == 0.,
+		"L’onde céleste part du centre et déclenche la recharge classique de 13 s")
+	sim.place(source, Vector3(8, .03, 5), Vector3.ZERO)
+	await _frames(5)
+	_expect(sim.players[2].hp == 100.0 and sim.players[3].hp == 100.0,
+		"Une cible reste intacte avant l’arrivée de l’onde")
+	await _frames(2)
+	_expect(sim.players[2].hp == 85.0 and sim.players[2].velocity.z > 24.0 and sim.players[3].hp == 100.0,
+		"L’onde touche d’abord derrière le lanceur et conserve son centre initial")
+	await _frames(14)
+	_expect(sim.players[3].hp == 85.0 and sim.players[3].velocity.z < -20.0 and sim.players[7].hp == 100.0,
+		"L’onde s’étend progressivement dans la direction opposée")
+	await _frames(9)
+	_expect(sim.players[7].hp == 85.0 and sim.players[5].hp == 100.0 and sim.combat.zones.is_empty(),
+		"Le front atteint 15 m en 0,5 s et s’arrête à sa portée")
+	await _frames(10)
+	var contacts := events.filter(func(e): return e.spell == SPELL and e.kind == "impact" and e.msg == "Répulsion céleste")
+	var objects := events.filter(func(e): return e.spell == SPELL and e.kind == "impact" and e.msg == "Objet")
+	_expect(contacts.size() == 3 and objects.size() == 1 and sim.props[0].attack_spell == SPELL \
+		and sim.props[0].position.distance_to(props[0]) > 1.0 and sim.props[1].attack_spell == -1,
+		"Chaque cible et objet visible reçoit une impulsion unique, derrière le mur les objets restent abrités")
+	_expect(source.hp == 100.0 and source.shield == 0.0 and sim.players[4].hp == 100.0 \
+		and sim.players[6].hp == 100.0 and sim.players[8].hp == 100.0,
+		"L’onde laisse intacts le lanceur, ses alliés, les cibles abritées et les réapparitions protégées")
+	sim.teams.clear()
+	obstacle.free()
+	await _setup(kit, Vector3(0, .03, -10.8))
+	source = sim.players[1]
+	var victim = sim.players[2]
+	sim.place(source, Vector3(0, .03, -6), Vector3.ZERO)
+	await _cast(SPELL, victim.center())
+	await _frames(22)
+	_expect(victim.hp < 85.0 and victim.pin > 0.8 and victim.pin_normal.is_equal_approx(Vector3.BACK) \
+		and _has_effect("hit", SPELL, "Impact") and _has_effect("impact", SPELL, "Plaqué au mur"),
+		"Le choc céleste ajoute des dégâts et réutilise le plaquage mural avec son propre identifiant")
+	await _setup(kit, Vector3(0, .03, -10.8))
+	victim = sim.players[2]
+	victim.anchor = 1.5
+	sim.place(sim.players[1], Vector3(0, .03, -6), Vector3.ZERO)
+	await _cast(SPELL, victim.center())
+	await _frames(22)
+	_expect(victim.hp == 85.0 and victim.pin == 0.0 and is_equal_approx(victim.position.z, -10.8),
+		"Ancrage bloque l’impulsion et le plaquage en conservant les dégâts directs")
 
 func _regular_spells() -> void:
 	await _setup([3, 4, 5, 6, 13])

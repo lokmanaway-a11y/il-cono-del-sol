@@ -21,11 +21,17 @@ Le chat encode des paquets ADPCM indépendants du décodeur. L’hôte relaie le
 
 Voir [TESTS.md](../TESTS.md). Le script `verify_audio.py` est un générateur de données pour les tests. Il utilise piper-tts, NumPy et SciPy sur deux modèles français déjà présents, nommés `siwis.onnx` et `tom.onnx` avec leurs `.onnx.json`. Exécuter le script depuis un dossier de travail externe au jeu. Les résultats sont dans `fixtures/siwis` et `fixtures/tom`. Le test du mixeur prend `france` comme nom du dossier de la voix SIWIS.
 
-Régénérer les données de synthèse pour les dix-neuf pouvoirs. `15.wav` contient « Paume des mille mains », `16.wav` contient la prononciation française de « Hiraishin » et `17.wav` contient « Barrage ». `18.wav` contient « Rika aide-moi ». Les témoins commencent à `19.wav`. Le test `godot --headless -s res://tests/voice_transcripts.gd` vérifie les variantes, les phrases rejetées et la segmentation sans modèle ni microphone.
+Régénérer les données de synthèse pour les vingt pouvoirs. `15.wav` contient « Paume des mille mains », `16.wav` contient la prononciation française de « Hiraishin » et `17.wav` contient « Barrage ». `18.wav` contient « Rika aide-moi ». `19.wav` contient « Répulsion céleste ». Les témoins commencent à `20.wav`. Le test `godot --headless -s res://tests/voice_transcripts.gd` vérifie les variantes, les phrases rejetées et la segmentation sans modèle ni microphone.
 
 `verify_audio.py --aliases` génère un lot distinct dans `aliases/`. Il inclut deux prononciations de Hiraishin, la formule longue de Paume, les deux formules courtes, des variations de débit et de niveau, et des phrases voisines. Définir `ICS_FIXTURES` sur le dossier qui contient `aliases/`, puis lancer `godot --headless -s res://tests/voice_alias_audio.gd` depuis le jeu avec `DICTUM_VOICE_DIR` configuré. Le test fait passer les WAV par la segmentation Godot et le décodeur tinyASR. Il vérifie le déclenchement unique des commandes et le rejet des témoins.
 
 Sur Linux, `tests/test_hiraishin_voice.gd` lance un kunai avec X puis rejoue `france/16.wav` dans le micro virtuel PulseAudio. Utiliser les mêmes variables `DICTUM_VOICE_TEST_WAVS` et `VOICE_TEST_PAPLAY` que pour `tests/incantations.gd`.
+
+### Version 0.3.16
+
+Les deux formules « Répulsion céleste » et « Shinra Tensei » correspondent au même sort classique (19). « Répulsion » reste distinct (2). La recherche porte sur la formule entière. Le code de lancer du kunai, 20, est réservé à la commande physique.
+
+Quand tinyASR renvoie un texte vide sur un extrait court ou une confusion connue, une seule nouvelle lecture est permise dans le budget restant. Le volume des syllabes faibles peut être rééquilibré et le débit légèrement modifié. Une hypothèse ambiguë comme « Parage » ne suffit pas à lancer Barrage. Les essais ne requièrent aucun apprentissage individuel. [Mesures et confusions persistantes](../preuves/0316/Voix.md).
 
 ### Version 0.3.15
 

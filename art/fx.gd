@@ -1,4 +1,5 @@
 extends Node3D
+const CelestialWave=preload("res://art/celestial_wave.gd")
 const G=preload("res://art/geometry.gd")
 const P=preload("res://art/powers.gd")
 const S=preload("res://sim/spells.gd")
@@ -15,6 +16,7 @@ var recent_cues: Dictionary = {}
 
 func _ready():
 	rng.seed=12135
+	CelestialWave.prepare()
 	if AudioServer.get_bus_index(COMBAT_BUS) < 0:
 		AudioServer.add_bus()
 		var index := AudioServer.bus_count - 1
@@ -77,8 +79,10 @@ func play_at(p,id,vol=0.):
 		cue(p,cast,vol-3.)
 		emit_at(p,sound(id),vol-12.,1.)
 		return
-	if id==19:
-		cue(p,STEPS.pick_random(),vol+5.)
+	if id==S.CELESTIAL:
+		cue(p,"space_trash_1",vol-4.,.58)
+		cue(p,"parkour_propulsion",vol-6.,.74)
+		emit_at(p,sound(2),vol-3.,.69,.025,12.,2)
 		return
 	if id<0 or id>=LAYERS.size():return
 	cue(p,LAYERS[id],vol-7.,.74 if id in [2,5,11,12,13,16,17] else 1.)
@@ -323,6 +327,23 @@ func effect(e):
 				guardian.summon(e.a,p,e.value)
 				cue(e.a,"bong_001",-5.,.61)
 				cue(e.a,"apparition",-8.,1.64)
+				return
+			if id in [2,S.CELESTIAL] and e.msg=="Plaqué au mur":
+				cue(p,"poing_charge",-3.5,.84)
+				burst(p,col,32,1.7)
+				for k in 3:ring(p,1.12+k*.34,col if k!=1 else Color("ffdda6"),axis,.27,0,.048*k)
+				return
+			if id==S.CELESTIAL:
+				if e.kind=="cast":
+					var front=CelestialWave.new()
+					add_child(front)
+					front.position=e.a
+					play_at(e.a,id)
+					burst(e.a,col,34,2.25)
+					Efx.shockwave(self,e.a,Vector3.UP,2.7,Color("ffdbad"))
+				else:
+					ring(p,.86,Color("fff1c8"),axis,.14)
+					burst(p,col,12,.69)
 				return
 			if id==5 and e.msg=="Plaqué au sol":
 				play_at(p,17,-3)
