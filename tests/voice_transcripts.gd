@@ -39,7 +39,7 @@ func _initialize() -> void:
 			"Iray Chine.", "Iraïchin.", "Iraye chine", "Ireishin", "Ireshin", "Irachin",
 			"Et Raichin", "Irishine", "Ira et Chin", "Ira et Shin", "Téléportation", "« TÉLÉPORTATION ! »"]:
 		_check(Incantations.identify(raw) == HIRAISHIN, raw)
-	for raw in ["Naissance de l’astre divin", "Naissance de l'astre divin.", "Chibaku Tensei", "Tchibakou tenseï", "Chibacutan C."]:
+	for raw in ["Naissance de l’astre divin", "Naissance de l'astre divin.", "Chibaku Tensei", "Tchibakou tenseï", "Chibacutan C.", "Shiba Cut en C.", "Chiba Cut en C.", "Shiba Cut an C."]:
 		_check(Incantations.identify(raw) == 20, raw)
 	for raw in ["astre divin", "Naissance", "Chiba", "Tensei", "Un désastre divin"]:
 		_check(Incantations.identify(raw) == -1, raw)

@@ -37,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh release view v0.3.18 --json isDraft --jq '.isDraft')" = true
-          gh release upload v0.3.18 Il-Cono-del-Sol-0318.zip ICS-0318-SHA256.txt
+          gh release upload v0.3.18 --clobber Il-Cono-del-Sol-0318.zip ICS-0318-SHA256.txt
   windows:
     needs: publish
     runs-on: windows-latest
@@ -120,7 +120,7 @@ jobs:
             $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\verification.log'
             $all = (Get-Content 'test-out.txt','test-err.txt' -Raw) -join "`n"
             if (Test-Path $log) { $all += Get-Content $log -Raw }
-            $all -split "`n" | Select-String '60 pas au mur|plaquage 1|WebRTC direct|impacts,|ERROR:|Rayon minimal|Script Error|SCRIPT ERROR'
+            $all -split "`n" | Select-String '60 pas au mur|plaquage 1|Roue ·|Ultimes ·|WebRTC direct|impacts,|ERROR:|Rayon minimal|Script Error|SCRIPT ERROR'
             $want = if ($check -like '*show_rika*') {'18 impacts, 18 contacts visuels, 0'} elseif ($check -like '*repulsion_mur*') {'60 pas au mur .*0 échecs'} elseif ($check -like '*celeste*') {'plaquage 1 .*0 échecs'} elseif ($check -like '*roue*') {'Roue .*0 .checs'} elseif ($check -like '*chocs*') {'Ultimes .*0 .checs'} else {'OK .deux pairs locaux'}
             if (($game.ExitCode -ne 0) -or ($all -notmatch $want)) { throw "Échec de $check" }
           }

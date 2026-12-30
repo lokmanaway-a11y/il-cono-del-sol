@@ -75,7 +75,7 @@ const TRANSCRIPTS = {
 	"barrage":17,
 	"naissancedelastredivin":20, "chibakutensei":20, "chibakutense":20, "chibakoutensei":20, "chibakoutense":20,
 	# Transcriptions de la formule entière sur les voix françaises.
-	"chibacutanc":20, "chibakutancest":20, "thibackoutenseigne":20, "chibakoutenseigne":20,
+	"shibacutenc":20, "chibacutenc":20, "shibacutanc":20, "chibacutanc":20, "chibakutancest":20, "thibackoutenseigne":20, "chibakoutenseigne":20,
 	"kibakutenseigne":20, "shibacutansait":20, "shibacutensait":20, "shibakoutansey":20,
 	"tchibakoutensei":20, "tchibakutensei":20, "shibakutensei":20, "chibakoutensai":20,
 	"repulsionceleste":19,
