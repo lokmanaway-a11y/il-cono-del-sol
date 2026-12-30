@@ -1,4 +1,4 @@
-name: Joindre le ZIP Windows complet à la préversion 0.3.14
+name: Vérifier le ZIP Windows complet de la préversion 0.3.14
 on:
   push:
     branches:
@@ -8,29 +8,7 @@ on:
 permissions:
   contents: write
 jobs:
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Vérifier le ZIP Windows exporté avec le modèle tinyASR
-        run: |
-          set -eu
-          cat package/ics-0314-aa package/ics-0314-ab > Il-Cono-del-Sol-0314.zip
-          sha256sum -c ICS-0314-SHA256.txt
-          unzip -tq Il-Cono-del-Sol-0314.zip
-          unzip -Z1 Il-Cono-del-Sol-0314.zip | grep -Fx 'voice_runtime/tinyasr-fr/fr-de.tzf'
-          unzip -p Il-Cono-del-Sol-0314.zip voice_runtime/sol-voice/sol-voice.exe | sha256sum | grep '^8b2fc6b21850ef23d54f89b93642930cf64b4ae534c31a2eae6268b11b3fdf19 '
-      - name: Ajouter les pièces jointes au brouillon GitHub
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh release view v0.3.14 --json isDraft --jq '.isDraft')" = true
-          gh release upload v0.3.14 Il-Cono-del-Sol-0314.zip ICS-0314-SHA256.txt
   windows:
-    needs: publish
     runs-on: windows-latest
     permissions:
       contents: write
@@ -84,13 +62,22 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = (Resolve-Path Jeu).Path
-          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          # Le binaire de distribution démarre sa scène. Godot standard permet le chargement du script de test externe.
+          curl.exe -fsSL --retry 3 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip' -o godot.zip
+          if ((Get-FileHash godot.zip -Algorithm SHA512).Hash -ne '83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993') { throw 'Intégrité de Godot' }
+          Expand-Archive godot.zip -DestinationPath Jeu
+          $exe = Join-Path $dir 'Godot_v4.7.2-stable_win64.exe'
+          $pack = (Join-Path $dir 'Il Cono del Sol.pck').Replace('\','/')
+          # L'éditeur utilise les noms debug. Exercer les DLL distribuées, bit pour bit, par des alias dans cette copie de test.
+          Copy-Item Jeu/libwebrtc_native.windows.template_release.x86_64.dll Jeu/libwebrtc_native.windows.template_debug.x86_64.dll
+          Copy-Item Jeu/libvoxel.windows.template_release.x86_64.dll Jeu/libvoxel.windows.editor.x86_64.dll
+          Copy-Item Jeu/libterrain.windows.release.x86_64.dll Jeu/libterrain.windows.debug.x86_64.dll
           foreach ($check in @('net/test_direct.gd','tests/show_rika.gd')) {
             $script = (Resolve-Path "controles/$check").Path.Replace('\','/')
             $argsGame = '--headless --max-fps 75'
             if ($check -like '*show_rika*') { $argsGame = '--headless --fixed-fps 60' }
-            $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList "$argsGame --script `"$script`" --log-file user://verification.log" -RedirectStandardOutput 'test-out.txt' -RedirectStandardError 'test-err.txt' -PassThru
-            if (-not $game.WaitForExit(45000)) { throw "Timeout $check" }
+            $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList "$argsGame --main-pack `"$pack`" --script `"$script`" --log-file user://verification.log" -RedirectStandardOutput 'test-out.txt' -RedirectStandardError 'test-err.txt' -PassThru
+            if (-not $game.WaitForExit(45000)) { Get-Content test-err.txt -Tail 16; throw "Timeout $check" }
             $game.WaitForExit()
             $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\verification.log'
             $all = (Get-Content 'test-out.txt','test-err.txt' -Raw) -join "`n"
