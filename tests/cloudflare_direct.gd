@@ -15,7 +15,7 @@ func run():
 			printerr(problem)
 			quit(1)
 			return
-	var end=Time.get_ticks_msec()+1200000
+	var end=Time.get_ticks_msec()+1560000
 	var opened=false
 	while Time.get_ticks_msec()<end:
 		await process_frame

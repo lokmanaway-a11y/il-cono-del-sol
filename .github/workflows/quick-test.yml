@@ -1,13 +1,18 @@
-name: Vérifier un salon temporaire par le lien Cloudflare
+name: Deux machines indépendantes par invitation chiffrée
 on:
   push:
     branches: [test-tunnel-039]
 permissions:
   contents: read
+  actions: read
 jobs:
-  public-link:
+  two-runners:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [host, guest]
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -25,7 +30,32 @@ jobs:
           echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum -c -
           chmod +x godot cloudflared
           echo "ICS_CLOUDFLARED=$RUNNER_TEMP/cloudflared" >> "$GITHUB_ENV"
-      - name: Hôte et invité Godot via WSS
-        run: |
-          set -eu
-          python3 tests/probe_cloud.py
+
+      - name: Préparer une clé éphémère
+        if: matrix.role == 'guest'
+        run: python3 tests/remote-test.py key
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.role == 'guest'
+        with:
+          name: guest.pem
+          path: ${{ runner.temp }}/guest.pem
+          retention-days: 1
+      - name: Ouvrir le salon
+        if: matrix.role == 'host'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/remote-test.py host
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.role == 'host'
+        with:
+          name: invitation.bin
+          path: ${{ runner.temp }}/invitation.bin
+          retention-days: 1
+      - name: Accepter l’invité
+        if: matrix.role == 'host'
+        run: python3 tests/remote-test.py result
+      - name: Rejoindre à distance
+        if: matrix.role == 'guest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/remote-test.py guest
