@@ -1,4 +1,4 @@
-name: Vérifier un salon temporaire par le lien Cloudflare
+name: Vérification Cloudflare avec le client Windows
 on:
   push:
     branches: [test-tunnel-039]
@@ -6,26 +6,23 @@ permissions:
   contents: read
 jobs:
   public-link:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Installer les deux exécutables officiels
+      - name: Installer les exécutables officiels et le surveillant du jeu
+        shell: bash
         run: |
           set -eu
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 2 -o godot.zip 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum -c -
+          mkdir -p bin
+          go build -o bin/tunnel-watch.exe net/tunnel_watch_windows.go
+          cd bin
+          curl -fsSL --retry 2 -o godot.zip 'https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip'
+          echo '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953  godot.zip' | sha256sum -c -
           unzip -q godot.zip
-          mv Godot_v4.7.2-stable_linux.x86_64 godot
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          curl -fsSL --retry 2 -o cloudflared 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64'
-          echo '758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared' | sha256sum -c -
-          chmod +x godot cloudflared
-          echo "ICS_CLOUDFLARED=$RUNNER_TEMP/cloudflared" >> "$GITHUB_ENV"
+          curl -fsSL --retry 2 -o cloudflared.exe 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-windows-amd64.exe'
+          echo '6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264  cloudflared.exe' | sha256sum -c -
       - name: Hôte et invité Godot via WSS
-        run: |
-          set -eu
-          python3 tests/probe_cloud.py
+        run: python -X utf8 tests/probe_cloud.py

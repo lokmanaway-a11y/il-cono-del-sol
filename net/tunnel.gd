@@ -4,7 +4,7 @@ const Dns = preload("res://net/tunnel_dns.gd")
 const NAMESERVER := "kevin.ns.cloudflare.com"
 const POLL_INTERVAL := 500
 const DNS_INTERVAL := 2000
-const STARTUP_TIMEOUT := 205000
+const STARTUP_TIMEOUT := 120000
 const WATCH_TIMEOUT := 5000
 const PENDING := "Lien bientôt prêt…"
 static var _link_pattern := RegEx.create_from_string(
@@ -98,7 +98,7 @@ func start(port: int, standby := false) -> void:
 func _launch() -> void:
 	var args := [
 		"tunnel", "--config", _config, "--logfile", _log, "--no-autoupdate",
-		"--url", "http://127.0.0.1:%d/" % _port,
+		"--protocol", "http2", "--url", "http://127.0.0.1:%d/" % _port,
 	]
 	_pid = OS.create_process(_executable, args, false)
 	_deadline = Time.get_ticks_msec() + STARTUP_TIMEOUT
@@ -141,9 +141,7 @@ func _process(_delta: float) -> void:
 		return
 	if _host.is_empty() and FileAccess.file_exists(_log):
 		_host = _find_host(FileAccess.get_file_as_string(_log))
-		_next_https = now + 24000
-		if _host:
-			print("DNS et nom trouvé, segments ",_host.split("-").size())
+		_next_https = now + 14000
 	if _host.is_empty():
 		return
 	if dns_method.is_empty():
@@ -167,10 +165,6 @@ func _start_https(now: int) -> void:
 		_drop_https()
 
 func _on_https(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	var doc = JSON.parse_string(body.get_string_from_utf8())
-	var code_dns = int(doc.get("Status",-2)) if doc is Dictionary else -1
-	var answers = doc.Answer.size() if doc is Dictionary and doc.get("Answer") is Array else 0
-	print("DNS et DoH ",int(result)," HTTP ",int(code), " statut DNS ",code_dns," nombre de réponses ",answers)
 	_drop_https()
 	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and Dns.has_https_answer(body, _host):
 		_confirm_dns("HTTPS")
@@ -225,9 +219,7 @@ static func _find_host(journal: String) -> String:
 func _check_dns(now: int) -> bool:
 	if _dns.is_socket_connected():
 		while _dns.get_available_packet_count() > 0:
-			var answer=_dns.get_packet()
-			if answer.size()>=12:print("DNS et UDP statut ",answer[3]&15," réponses ",answer[7])
-			if Dns.has_answer(answer, _question, _host):
+			if Dns.has_answer(_dns.get_packet(), _question, _host):
 				return true
 		if now >= _next_dns:
 			_question = Dns.query(_host, randi() & 0xffff)

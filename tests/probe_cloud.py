@@ -3,8 +3,8 @@ import subprocess, os, re, sys, tempfile, time
 from pathlib import Path
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)
-    os.environ.update(ICS_TEST_INVITATION=str(path/"link"),XDG_DATA_HOME=str(path/"data"))
-    cmd=["godot","--headless","--max-fps","30","--script","tests/cloudflare_direct.gd","--"]
+    os.environ.update(ICS_TEST_INVITATION=str(path/"link"),APPDATA=str(path/"data"))
+    cmd=["bin/Godot_v4.7.2-stable_win64_console.exe","--headless","--max-fps","30","--script","tests/cloudflare_direct.gd","--"]
     def start(role):
         return subprocess.Popen(cmd+[role],stdout=(path/role).open("w"),stderr=subprocess.STDOUT)
     start_time=time.monotonic()
@@ -20,15 +20,6 @@ with tempfile.TemporaryDirectory() as tmp:
                     if milestone in journal and milestone not in seen:
                         seen.add(milestone)
                         print('%.1f s'% (time.monotonic()-start_time),milestone, flush=True)
-                domains=set(re.findall(r'https://([a-z0-9-]+[.]trycloudflare[.]com)',journal))-{'api.trycloudflare.com'}
-                interval=int((time.monotonic()-start_time)/25)
-                if domains and interval not in seen and interval and 'Registered tunnel connection' in seen:
-                    seen.add(interval)
-                    print('Secondes', interval*25,'nombre de liens distincts',len(domains),flush=True)
-                    for name in domains:
-                        for server in ['@kevin.ns.cloudflare.com','@1.1.1.1']:
-                            stdout=subprocess.run(['dig',server,'+time=1','+tries=1',name,'A'],capture_output=True,text=True).stdout
-                            print('DNS',server,'positif', 'status: NOERROR' in stdout,'NXDOMAIN','status: NXDOMAIN' in stdout,flush=True)
             if not client and (path/"link").exists() and (path/"link").stat().st_size>0:
                 print('%.1f s : invitation disponible'%(time.monotonic()-start_time),flush=True)
                 client=start('guest')
@@ -41,7 +32,10 @@ with tempfile.TemporaryDirectory() as tmp:
             log=(path/role).read_text(errors='replace')
             for line in log.splitlines():
                 if any(key in line for key in ['ERROR','INVITATION','DNS et','Godot Engine','Cloudflare','tunnel','Erreur','refus','inaccessible','interrompue','délai']) and ' INF ' not in line and ' ERR ' not in line:
-                    print(role, re.sub(r'[\w.-]+\.trycloudflare\.com','(adresse masquée)',line[:230]))
+                    if "INVITATION WSS OK" in line:print(role,"INVITATION WSS OK")
+                    elif "DNS et tunnel prêts" in line:print(role, "DNS et tunnel prêts", "HTTPS" if "HTTPS" in line else "UDP")
+                    elif "Cloudflare" in line:print(role, "Cloudflare indisponible")
+                    elif "ERROR" in line:print(role, "ERROR Godot")
         ok = client and client.poll()==0 and host.poll()==0 and all('INVITATION WSS OK' in (path/r).read_text() for r in ['host','guest'])
     finally:
         for p in (client,host):

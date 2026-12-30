@@ -672,7 +672,7 @@ func _validated_input(data: Dictionary) -> Dictionary:
 		return {}
 	if not (pitch is float or pitch is int) or not is_finite(pitch):
 		return {}
-	if not cast is int or cast < -1 or cast > 15:
+	if not cast is int or cast < -1 or cast > 17:
 		return {}
 	if not climb is bool:
 		return {}
@@ -704,7 +704,7 @@ func _apply_input(source: int, data: Dictionary, ticks: Dictionary) -> void:
 			accepted_ticks[key] = ticks[key]
 		if key == "cast":
 			var kit: Array = kits.get(source, [])
-			next.cast = ticks.spell if fresh and kit.has(ticks.spell) else previous.cast
+			next.cast = ticks.spell if fresh and kit.has(16 if ticks.spell == 17 else ticks.spell) else previous.cast
 		else:
 			next[key] = fresh or bool(previous[key])
 	# Deux messages peuvent arriver pendant le même pas physique. Le sort
@@ -801,7 +801,7 @@ func _parse_kit(values: Array) -> Array:
 		return []
 	var kit := []
 	for value: Variant in values:
-		kit.append(_integer(value, 0, 15))
+		kit.append(_integer(value, 0, 16))
 	return kit if _valid_kit(kit) else []
 
 func _valid_kit(kit: Array) -> bool:
@@ -812,7 +812,7 @@ func _valid_kit(kit: Array) -> bool:
 		var spell: Variant = kit[index]
 		if not spell is int or seen.has(spell):
 			return false
-		if index < 4 and (spell < 0 or spell > 11):
+		if index < 4 and spell != 16 and (spell < 0 or spell > 11):
 			return false
 		if index == 4 and (spell < 12 or spell > 15):
 			return false

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := 6
+const VERSION := 7
 const CONTROL := 1
 const INPUT := 2
 const SNAPSHOT := 3
@@ -14,7 +14,7 @@ const CONTROL_LIMIT := 3072
 const PLAYER_SIZE := 54
 const PROP_SIZE := 18
 const CLONE_SIZE := 18
-const PRIVATE_SIZE := 38
+const PRIVATE_SIZE := 41
 const SNAPSHOT_HEADER := 28
 const FX_HEADER := 43
 const FX_MESSAGE_LIMIT := 240
@@ -89,7 +89,7 @@ static func read_input(packet: PackedByteArray, epoch: int) -> Dictionary:
 	if not _valid_tick(jump, serial) or not _valid_tick(dash, serial) \
 			or not _valid_tick(cast, serial) or not _valid_tick(punch, serial):
 		return {}
-	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 15)):
+	if (cast == 0 and spell != -1) or (cast > 0 and (spell < 0 or spell > 17)):
 		return {}
 	return {
 		"position": position, "velocity": velocity,
@@ -164,8 +164,9 @@ static func personal(state: Dictionary, ack := 0) -> PackedByteArray:
 	var buffer := StreamPeerBuffer.new()
 	buffer.put_u32(ack)
 	var cooldowns: Array = state.get("cd", [])
-	for index in range(16):
+	for index in range(17):
 		_put_timer(buffer, cooldowns[index] if index < cooldowns.size() else 0.0)
+	buffer.put_u8(clampi(state.get("kunai",0),0,3) | (int(state.get("marked",false)) << 2))
 	buffer.put_u16(clampi(int(round(state.get("ult", 0.0) * 100.0)), 0, 10000))
 	return buffer.data_array
 
@@ -232,12 +233,15 @@ static func read_snapshot(packet: PackedByteArray, epoch: int, last_serial: int)
 		clones.append({"id": buffer.get_u32(), "pos": _get_vector(buffer), "yaw": _get_angle(buffer)})
 	var ack := buffer.get_u32()
 	var cooldowns := []
-	for _index in range(16):
+	for _index in range(17):
 		cooldowns.append(_get_timer(buffer))
+	var marks := buffer.get_u8()
+	if marks > 7:
+		return {}
 	return {
 		"serial": serial,
 		"state": {"walls":walls, "players": players, "props": props, "clones": clones, "time": match_time},
-		"personal": {"ack": ack, "cd": cooldowns, "ult": buffer.get_u16() / 100.0},
+		"personal": {"ack": ack, "cd": cooldowns, "kunai": marks & 3, "marked": bool(marks & 4), "ult": buffer.get_u16() / 100.0},
 	}
 
 static func effect(epoch: int, event: Dictionary) -> PackedByteArray:
@@ -277,7 +281,7 @@ static func read_effect(packet: PackedByteArray, epoch: int) -> Dictionary:
 		"value": buffer.get_float(), "msg": packet.slice(FX_HEADER).get_string_from_utf8(),
 	}
 
-	if event.spell < -1 or event.spell > 15 or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
+	if event.spell < -1 or event.spell > 16 or not event.a.is_finite() or not event.b.is_finite() or not is_finite(event.value):
 		return {}
 	return event
 
