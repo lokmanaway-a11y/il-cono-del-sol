@@ -1,0 +1,27 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1325972993: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+ERROR: NO GRAB
+   at: _mouse_update_mode (platform/linuxbsd/x11/display_server_x11.cpp:588)
+   GDScript backtrace (most recent call first):
+       [0] go (res://main.gd:167)
+       [1] begin (res://main.gd:256)
+       [2] <anonymous lambda> (res://main.gd:90)
+       [3] _receive_host_control (res://net/session.gd:588)
+       [4] _receive (res://net/session.gd:479)
+       [5] _from_host (res://net/session.gd:459)
+START seed=181466989 spawn=(15.0, 4.4, -12.0)
+KILL 1 t=358.850006103516
+RESPAWN 100.0 t=356.450012207031
+TIME 299.899993896484
+TIME 239.800003051758
+TIME 179.899993896484
+TIME 119.949996948242
+TIME 59.7999992370605
+TIME 9.94999980926514
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1325972993: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1325972993: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "hit", "kill", "cast", "cast"] OK
