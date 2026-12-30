@@ -4,7 +4,9 @@ const Dns = preload("res://net/tunnel_dns.gd")
 const NAMESERVER := "kevin.ns.cloudflare.com"
 const POLL_INTERVAL := 500
 const DNS_INTERVAL := 2000
-const STARTUP_TIMEOUT := 120000
+const STARTUP_TIMEOUT := 60000
+# Cloudflare peut publier un nom longtemps après la connexion du tunnel.
+const PUBLISH_TIMEOUT := 25 * 60 * 1000
 const WATCH_TIMEOUT := 5000
 const PENDING := "Lien bientôt prêt…"
 static var _link_pattern := RegEx.create_from_string(
@@ -34,6 +36,7 @@ var _next_dns := 0
 var dns_method := ""
 var _standby := false
 var _https: HTTPRequest
+var _registered := 0
 var _next_https := 0
 var _probe: WebSocketMultiplayerPeer
 var _probe_end := 0
@@ -98,7 +101,7 @@ func start(port: int, standby := false) -> void:
 func _launch() -> void:
 	var args := [
 		"tunnel", "--config", _config, "--logfile", _log, "--no-autoupdate",
-		"--protocol", "http2", "--url", "http://127.0.0.1:%d/" % _port,
+		"--url", "http://127.0.0.1:%d/" % _port,
 	]
 	_pid = OS.create_process(_executable, args, false)
 	_deadline = Time.get_ticks_msec() + STARTUP_TIMEOUT
@@ -141,10 +144,16 @@ func _process(_delta: float) -> void:
 		return
 	if _host.is_empty() and FileAccess.file_exists(_log):
 		_host = _find_host(FileAccess.get_file_as_string(_log))
-		_next_https = now + 14000
+		if not _host.is_empty():
+			_registered = now
+			_deadline = now + PUBLISH_TIMEOUT
+			_next_https = now + 20000
 	if _host.is_empty():
 		return
 	if dns_method.is_empty():
+		if now - _registered > 30000:
+			var seconds := floori((now-_registered)*.001)
+			status = "Lien bientôt prêt… Cloudflare publie le nom (%d min %02d s)." % [floori(seconds/60.),seconds%60]
 		if _check_dns(now):
 			_confirm_dns("UDP 53")
 		elif now >= _next_https and _https == null:
@@ -153,7 +162,7 @@ func _process(_delta: float) -> void:
 		_check_wss(now)
 
 func _start_https(now: int) -> void:
-	_next_https = now + 4500
+	_next_https = now + (30000 if now-_registered>90000 else 8000)
 	_https = HTTPRequest.new()
 	_https.timeout = 5.0
 	_https.body_size_limit = 16384
@@ -178,6 +187,8 @@ func _drop_https() -> void:
 
 func _confirm_dns(method: String) -> void:
 	dns_method = method
+	status = "Lien bientôt prêt… Vérification de la connexion."
+	_deadline = Time.get_ticks_msec()+40000
 	_close_dns()
 	_drop_https()
 
@@ -224,12 +235,12 @@ func _check_dns(now: int) -> bool:
 		if now >= _next_dns:
 			_question = Dns.query(_host, randi() & 0xffff)
 			_dns.put_packet(_question)
-			_next_dns = now + DNS_INTERVAL
+			_next_dns = now + (10000 if now-_registered>90000 else DNS_INTERVAL)
 	elif _resolve_id == IP.RESOLVER_INVALID_ID:
 		if now >= _next_dns:
 			# La résolution locale ne sert qu’à trouver le serveur autoritaire.
 			_resolve_id = IP.resolve_hostname_queue_item(NAMESERVER, IP.TYPE_IPV4)
-			_next_dns = now + DNS_INTERVAL
+			_next_dns = now + (10000 if now-_registered>90000 else DNS_INTERVAL)
 	else:
 		var result := IP.get_resolve_item_status(_resolve_id)
 		if result == IP.RESOLVER_STATUS_DONE:
@@ -260,6 +271,7 @@ func stop() -> void:
 	_close_dns()
 	dns_method = ""
 	_standby = false
+	_registered = 0
 	_next_https = 0
 	_next_probe = 0
 	for pid in [_pid, _watch_pid]:
