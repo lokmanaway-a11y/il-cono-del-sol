@@ -1,12 +1,12 @@
 extends Node3D
 const G=preload("res://art/geometry.gd")
-const Vestments=preload("res://art/vestments.gd")
+const Rig56=preload("res://art/rig56.gd")
 const POLLY=5
-const JACKETS=["292c4b","183346","71332c","47305c","d09358","bf975f"]
+const JACKETS=["f6dbac","233752","dc4b1f","432e46","d09358","bf975f"]
 const ACCENTS=["ff362b","4de5d3","ffe88d","f18ba8","bd2929","efd7a7"]
 const HAIR=["191824","272038","ede0bf","723d52","d09358","362928"]
 const SKIN=["df9a76","a36049","d4986d","e1a47d","d29361","eabcae"]
-var polly:Skeleton3D
+var rig
 const DARK="191725"
 const TAPE="fff0c8"
 const NAVY="25243a"
@@ -16,7 +16,7 @@ var elbows=[]
 var phase=0.
 var recoil=0.
 var strike=0.
-var scarf:MeshInstance3D
+var scarf:ShaderMaterial
 var gesture:=0.
 var sideways:=false
 const IK=preload("res://art/pose_ik.gd")
@@ -29,7 +29,7 @@ func show_kunai(enabled:bool):
 		held_kunai=Kunai.model(elbows[1])
 		held_kunai.position=Vector3(0,-.294,-.026)
 		held_kunai.basis=Basis.from_euler(Vector3(-2.31,-.92,-.34))
-		if polly:
+		if rig:
 			held_kunai.position=Vector3(-.031,-.276,-.004)
 			held_kunai.basis=Basis.from_euler(Vector3(-1.95,-.58,-.19))
 	held_kunai.visible=enabled
@@ -49,7 +49,7 @@ func incant():
 	sideways=not sideways
 
 func pull_mask(dt:float):
-	if (not scarf and not polly) or gesture<=0.:return
+	if (not scarf and not rig) or gesture<=0.:return
 	gesture=maxf(0.,gesture-dt)
 	var t=.57-gesture
 	var grab=smoothstep(.0,.13,t)*(1.-smoothstep(.38,.57,t))
@@ -58,8 +58,8 @@ func pull_mask(dt:float):
 	var hand=0 if (held_kunai and held_kunai.visible) or (next_fist==1 and windup>.05) else 1
 	var sign_x=hand*2.-1.
 	var offset=(Vector3(sign_x*.158,-.088,-.076) if sideways else Vector3(sign_x*.018,-.133,-.064))*pull
-	if scarf:scarf.material_override.set_shader_parameter("pull",offset)
-	elif polly:offset=Vector3(sign_x*.016,.013,.012)
+	if scarf:scarf.set_shader_parameter("pull",offset)
+	elif rig:offset=Vector3(sign_x*.016,.013,.012)
 	var head=limbs[1]
 	head.basis=head.basis*Basis(Vector3.RIGHT,-.11*grab)
 	var target=head.transform*(Vector3(.046*sign_x,-.067,-.178)+offset)
@@ -69,7 +69,6 @@ var fist=1
 var skin:int
 var body:Node3D
 var status_ring
-var ribbons=[]
 var shoes=[]
 var motion=preload("res://art/motion.gd").new()
 var history=[]
@@ -166,48 +165,40 @@ func _dummy():
 		shoe.position=Vector3(0,-.393,.012)
 		shoes.append(shoe)
 
-func _piece(parent,mesh,at=Vector3.ZERO):
+# Les clips du jeu commandent les douze cibles de l’animation. Leur
+# hiérarchie sert aussi au poing, au kunai, à Retour et à la chute.
+func _pivot(parent,at=Vector3.ZERO):
 	var node=MeshInstance3D.new()
-	node.mesh=mesh
-	node.material_override=Vestments.lacquer
-	parent.add_child(node)
 	node.position=at
+	parent.add_child(node)
 	return node
 
 func _runner():
-	if skin==POLLY:
-		for i in 6:limbs.append(_piece(self,null))
-		body=limbs[0]
-		for i in 2:
-			var side=2*i-1
-			elbows.append(_piece(limbs[i+2],null,Vector3(.014*side,-.266,0)))
-			knees.append(_piece(limbs[i+4],null,Vector3(.009*side,-.393,0)))
-			shoes.append(_piece(knees[i],null,Vector3(0,-.393,.012)))
-		polly=preload("res://art/polly.gd").new()
-		add_child(polly)
-		return
-	var pattern=Vestments.new().patterns(skin)
-	for i in 6:
-		limbs.append(_piece(self,pattern[i]))
+	for i in 6:limbs.append(_pivot(self))
 	body=limbs[0]
 	for i in 2:
 		var side=2*i-1
-		elbows.append(_piece(limbs[i+2],pattern[i+6],Vector3(.014*side,-.266,0)))
-		knees.append(_piece(limbs[i+4],pattern[i+8],Vector3(.009*side,-.393,0)))
-		shoes.append(_piece(knees[i],pattern[i+10],Vector3(0,-.393,.012)))
-		ribbons.append(_piece(body,pattern[i+12],Vector3(.069*side,-.13,.185)))
-	scarf=_piece(limbs[1],pattern[14])
-	scarf.extra_cull_margin=.3
-	var cloth=ShaderMaterial.new()
-	cloth.shader=preload("res://art/bandana.gdshader")
-	scarf.material_override=cloth
+		elbows.append(_pivot(limbs[i+2],Vector3(.014*side,-.266,0)))
+		knees.append(_pivot(limbs[i+4],Vector3(.009*side,-.393,0)))
+		shoes.append(_pivot(knees[i],Vector3(0,-.393,.012)))
+	if skin==POLLY:
+		rig=preload("res://art/polly.gd").new()
+		add_child(rig)
+		return
+	rig=Rig56.new()
+	rig.setup(self,skin)
+	# Les trois surfaces texturées de Rei et Mika restent indépendantes.
+	# La surface commune corps + bandeau porte les teintes des sommets.
+	scarf=ShaderMaterial.new()
+	scarf.shader=preload("res://art/raiden/tenue.gdshader")
+	var costume=rig.surface.mesh.get_surface_count()-1
+	rig.surface.set_surface_override_material(costume,scarf)
 
 func build(index:int):
 	skin=index
 	if skin==4:_dummy()
 	else:_runner()
-	pieces=limbs+elbows+knees+shoes+ribbons
-	if scarf:pieces.append(scarf)
+	pieces=limbs+elbows+knees+shoes
 	preview("Idle_Loop",0.)
 	var ring=TorusMesh.new()
 	ring.inner_radius=.49
@@ -223,10 +214,7 @@ func build(index:int):
 
 func preview(id: String,ratio: float):
 	motion.sample(pieces,id,ratio,0.,0.)
-	if polly:polly.follow(pieces,0.,held_kunai!=null and held_kunai.visible)
-	for i in ribbons.size():
-		var streaming = id in ["Sprint_Loop","Jog_Fwd_Loop","Roll","Slide_Loop","Swim_Fwd_Loop"]
-		ribbons[i].rotation=Vector3((-.98 if streaming else -.34)+.11*sin(ratio*TAU+i),.11*i,(2*i-1)*(.23+.12*sin(ratio*TAU+i)))
+	if rig:rig.follow(pieces,0.,held_kunai!=null and held_kunai.visible)
 
 const PunchCharge = preload("res://art/punch_charge.gd")
 const PUNCH_DURATION = .24
@@ -364,7 +352,7 @@ func pose(s,dt):
 		history.clear()
 		motion.current=""
 	if reverse:
-		if scarf:scarf.material_override.set_shader_parameter("pull",Vector3.ZERO)
+		if scarf:scarf.set_shader_parameter("pull",Vector3.ZERO)
 		gesture=0.
 		rewind_pose(s.rewind)
 	else:
@@ -400,14 +388,13 @@ func pose(s,dt):
 			if arc>1.38:
 				limbs[1].basis=limbs[0].basis*Basis(Quaternion.IDENTITY.slerp(q,1.38/arc))
 		if gesture>0.:pull_mask(dt)
-		elif scarf:scarf.material_override.set_shader_parameter("pull",Vector3.ZERO)
-		for i in ribbons.size():
-			var intensity=clampf(speed*.119,0.,1.)
-			ribbons[i].rotation=Vector3(-.38-.81*intensity+.1*sin(phase+i),.11*i,(2*i-1)*(.23+.12*sin(phase+i)))
+		elif scarf:scarf.set_shader_parameter("pull",Vector3.ZERO)
 		if s.get("respawn",0.)<=0:remember(dt)
-	if polly:
+	if rig:
 		var grip=maxf(smoothstep(.03,.25,windup),smoothstep(.0,.11,punch_time))
-		polly.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
+		rig.follow(pieces,grip,held_kunai!=null and held_kunai.visible)
+		if scarf and gesture>0.:
+			scarf.set_shader_parameter("skull",rig.skeleton.get_bone_global_pose(5))
 	show_punch_glow()
 	strike=move_toward(strike,0.,dt*4.45)
 	recoil=move_toward(recoil,0.,dt*5)
@@ -421,11 +408,11 @@ func time_image(reverse,dt):
 	if reverse and spirit==null:
 		spirit=ShaderMaterial.new()
 		spirit.shader=preload("res://art/rewind.gdshader")
-		if polly:polly.surface.material_overlay=spirit
+		if rig:rig.surface.material_overlay=spirit
 		else:
 			for mesh in pieces:mesh.material_overlay=spirit
 	elif !reverse and spirit!=null:
-		if polly:polly.surface.material_overlay=null
+		if rig:rig.surface.material_overlay=null
 		else:
 			for mesh in pieces:mesh.material_overlay=null
 		spirit=null
@@ -439,7 +426,7 @@ func time_image(reverse,dt):
 	get_parent().add_child(echo)
 	echo.global_transform=global_transform
 	var mist=spirit.duplicate()
-	if polly:polly.snapshot(echo,mist)
+	if rig:rig.snapshot(echo,mist)
 	else:
 		for original in pieces:
 			var piece=MeshInstance3D.new()
@@ -467,7 +454,7 @@ func collapse(parent,velocity):
 		shape.shape.size=[Vector3(.39,.54,.27),Vector3(.26,.26,.26),Vector3(.17,.57,.17),Vector3(.17,.57,.17),Vector3(.2,.8,.2),Vector3(.2,.8,.2)][i]
 		rb.add_child(shape)
 		var m=MeshInstance3D.new()
-		if polly:falls.append(m)
+		if rig:falls.append(m)
 		m.mesh=limbs[i].mesh
 		m.material_override=limbs[i].material_override
 		rb.add_child(m)
@@ -486,9 +473,9 @@ func collapse(parent,velocity):
 			joint.global_position=limbs[i].global_position
 			joint.node_a=joint.get_path_to(center)
 			joint.node_b=joint.get_path_to(rb)
-	if polly:
+	if rig:
 		for i in [2,3,4,5,8,9]:falls.append(falls[i].get_child(0))
-		polly.ragdoll(corpse,falls)
+		rig.ragdoll(corpse,falls)
 	corpse.get_tree().create_timer(2.4).timeout.connect(corpse.queue_free)
 
 static func hand(parent,side,skin_id):

@@ -5,6 +5,7 @@ const FX=preload("res://art/fx.gd")
 const G=preload("res://art/geometry.gd")
 var camera=Camera3D.new()
 var fx=FX.new()
+var traces=preload("res://art/traces.gd").new()
 var city=City.new()
 var actors={}
 var boxes=[]
@@ -37,6 +38,7 @@ func setup(controller):
 	cam_probe.margin=.045
 	add_child(city)
 	add_child(fx)
+	add_child(traces)
 	city.shutters.shatter.connect(func(point):
 		FX.Efx.scatter(fx,point,1.3)
 		fx.play_at(point,17,-6))
@@ -202,6 +204,7 @@ func avatar(key,id,p,dt):
 
 func render(state,dt):
 	if !state.players.has(game.mine):return
+	traces.advance(dt)
 	var existing={}
 	for id in state.players:
 		avatar(id,id,state.players[id],dt)
@@ -255,7 +258,13 @@ func render(state,dt):
 	var third=game.cfg.third or p.get("rewind",0.)>0
 	if third:chase(dt,displayed+Vector3.UP*up,state,p)
 	else:actors[game.mine].visible=false
-	camera.fov=lerpf(camera.fov,(44. if third else 52.) if game.aiming() else (62. if third else 78.)+impact*(clampf((speed-6.)*1.3,0.,10.)+warp*16.),minf(1.,dt*12.))
+	# Une impulsion optique sans modifier la direction du tir ni la visée précise.
+	var lens=44. if third else 52.
+	if !game.aiming():
+		camera.rotation.z+=traces.tilt*impact
+		lens=(62. if third else 78.)+impact*(clampf((speed-6.)*1.3,0.,10.)+warp*16.+traces.pulse)
+	camera.fov=lerpf(camera.fov,lens,minf(1.,dt*12.))
+	traces.draw_marks(camera.position)
 	pose_hands(p,run,third)
 	# Avant le premier lancer, le choix reste visible uniquement par son propriétaire.
 	var blade=16 in game.kit and game.personal.get("kunai",0)>0 and p.respawn<=0
@@ -363,7 +372,6 @@ func movement_audio(key,p,dt):
 		for j in 3:
 			fx.ring(pos-Vector3.UP*j*.14,.83-.16*j,Color("dcfbff"),Vector3.UP,.23,0,j*.025)
 		if key==game.mine:kick=.28
-	f.air=air
 	if f.wall!=0 and not wall and p.vel.y>3.5:
 		fx.burst(pos,Color("fff3db"),10,.58)
 		if key==game.mine:kick=.31
@@ -379,13 +387,17 @@ func movement_audio(key,p,dt):
 	if p.get("dashing",false) and not f.dash:fx.cue(pos,"knife_slice",volume,1.27)
 	if sliding and not f.slide:fx.cue(pos,"cloth_belt",volume,.64)
 	if p.charge>.42 and f.charge<=.42:fx.cue(pos,"metal_latch",volume,.74)
+	var step=false
 	if wall or (on_floor and speed>1.3 and not sliding):
 		f.phase+=dt*(clampf(speed/1.625,3.7,6.4) if wall==1 else (3.4 if wall==2 else speed/1.93))
 		if f.phase>=1.:
 			f.phase=fmod(f.phase,1.)
+			step=true
 			f.step=(f.step+1)%FX.STEPS.size()
 			fx.cue(pos,FX.STEPS[f.step],volume-2. if not wall else volume+2.,1.16 if wall else .98)
 	else:f.phase=.6
+	traces.sample(actors[key],p,f,step,key==game.mine,dt)
+	f.air=air
 	f.floor=on_floor
 	f.wall=wall
 	f.slide=sliding

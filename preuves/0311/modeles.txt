@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Rei · 22598 triangles · 4 surfaces · 4 matériaux · 56 os Skeleton3D · 12 pivots corporels
+Sora · 20682 triangles · 1 surfaces · 1 matériaux · 56 os Skeleton3D · 12 pivots corporels
+Kai · 20322 triangles · 1 surfaces · 1 matériaux · 56 os Skeleton3D · 12 pivots corporels
+Mika · 23014 triangles · 4 surfaces · 4 matériaux · 56 os Skeleton3D · 12 pivots corporels
+Polly · 8910 triangles · 10 surfaces · 6 matériaux · 18 os Skeleton3D · 12 pivots corporels

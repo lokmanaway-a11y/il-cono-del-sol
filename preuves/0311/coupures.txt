@@ -1,0 +1,66 @@
+Il Cono del Sol 0.3.11 — Étape 4 · Connexion et coupures en partie
+UTC : 2026-12-30T02:08:31+00:00
+Production : main.tscn, scripts réels, uniquement 127.0.0.1 et 127.0.0.2. Aucun réglage réseau système modifié.
+Godot : 4.7.2.stable.official.ed1daf0bf
+
+1. Invité arrêté en pleine manche
+[guest_loss/hôte] PID d’essai 144492
+[guest_loss/hôte] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[guest_loss/hôte] ECOUTE 127.0.0.1:7777
+[guest_loss/invité] PID d’essai 144508
+[guest_loss/invité] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[guest_loss/hôte] JEU {"distant":315026503,"joueurs":2,"mine":1,"phase":"game","seed":1465104601,"temps_restant":359.983333333336,"écran":"game"}
+[guest_loss/invité] JEU {"distant":1,"joueurs":2,"mine":315026503,"phase":"game","seed":1465104601,"temps_restant":359.950012207031,"écran":"game"}
+[essai] SIGKILL envoyé au seul PID 144508 (guest_loss/invité)
+[guest_loss/hôte] RESULTATS {"phase":"results","retrait":{"absent_de_la_simulation":true,"absent_du_salon":true,"id":315026503,"session_privée_effacée":true,"temps_ms":7741},"scores":{"1":{"deaths":0,"kills":0,"nick":"Hôte d’essai"}},"silence_ms":393,"écran":"results"}
+[preuve] Résultats de l’hôte 0.102 s après la mort de l’invité.
+[RÉUSSI]
+
+2. Hôte arrêté en pleine manche
+[host_loss/hôte] PID d’essai 144592
+[host_loss/hôte] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[host_loss/hôte] ECOUTE 127.0.0.1:7777
+[host_loss/invité] PID d’essai 144632
+[host_loss/invité] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[host_loss/hôte] JEU {"distant":2051893533,"joueurs":2,"mine":1,"phase":"game","seed":2085830369,"temps_restant":359.983333333336,"écran":"game"}
+[host_loss/invité] JEU {"distant":1,"joueurs":2,"mine":2051893533,"phase":"game","seed":2085830369,"temps_restant":359.950012207031,"écran":"game"}
+[essai] SIGKILL envoyé au seul PID 144592 (host_loss/hôte)
+[host_loss/invité] MENU {"message":"Connexion avec l’hôte interrompue.","phase":"idle","session_fermée":true,"silence_ms":150,"écran":"title"}
+[preuve] Retour de l’invité au menu 0.075 s après la mort de l’hôte.
+[RÉUSSI]
+
+3. Perte de trafic bidirectionnelle
+[silence/hôte] PID d’essai 144877
+[silence/hôte] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[silence/hôte] ECOUTE 127.0.0.1:7777
+[pont local] 127.0.0.2:7777 → 127.0.0.1:7777
+[silence/invité] PID d’essai 144960
+[silence/invité] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[silence/hôte] JEU {"distant":1936805353,"joueurs":2,"mine":1,"phase":"game","seed":2037942417,"temps_restant":359.983333333336,"écran":"game"}
+[silence/invité] JEU {"distant":1,"joueurs":2,"mine":1936805353,"phase":"game","seed":2037942417,"temps_restant":359.950012207031,"écran":"game"}
+[pont local] Trafic bloqué dans les deux sens, sockets maintenues ouvertes. Octets transmis avant le blocage : {'invité→hôte': 3810, 'hôte→invité': 33796}.
+[pont local] Après 8.500 s : aucun FIN, aucun arrêt de processus, octets écartés {'invité→hôte': 10221, 'hôte→invité': 91981}.
+[silence/hôte] RESULTATS {"phase":"results","retrait":{"absent_de_la_simulation":true,"absent_du_salon":true,"id":1936805353,"session_privée_effacée":true,"temps_ms":19943},"scores":{"1":{"deaths":0,"kills":0,"nick":"Hôte d’essai"}},"silence_ms":10030,"écran":"results"}
+[silence/invité] MENU {"message":"L’hôte ne répond plus depuis 10 secondes.","phase":"idle","session_fermée":true,"silence_ms":10061,"écran":"title"}
+[preuve] Depuis le début du blocage : résultats après 9.456 s, menu après 9.471 s.
+[pont local] Fins de flux émises par les jeux après leurs délais : {'hôte→invité': 9.448, 'invité→hôte': 9.465}. Octets d’essai écartés : {'invité→hôte': 11361, 'hôte→invité': 102321}.
+[RÉUSSI]
+
+4. Invitation invalide collée dans l’interface
+[écran virtuel] Xvfb :155, PID d’essai 145233, écoute TCP désactivée.
+[invitation invalide] PID d’essai 145234
+[invitation invalide] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[invitation invalide] WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+[invitation invalide]      at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+[invitation invalide] OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+[invitation invalide] PRESSE-PAPIERS {"adresse":"https://invitation.example.invalid/salon","affichage":"X11","message":"Lien invalide. Colle le lien Cloudflare, son nom ou une IP locale.","socket_ouverte":false,"écran":"join"}
+[RÉUSSI]
+
+5. Délai d’admission et annulation
+[admission silencieuse] PID d’essai 145408
+[admission silencieuse] Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+[admission silencieuse] Tentative unique, délai de 20 s, formulaire conservé et annulation OK
+[preuve] Suite tests/join_error.gd réussie en 22.073 s (démarrage inclus).
+[RÉUSSI]
+
+Bilan : cinq scénarios réussis.

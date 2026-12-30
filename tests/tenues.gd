@@ -28,7 +28,7 @@ func run():
 		light.light_energy=[1.16,.54,1.88][i]
 		light.rotation_degrees=[Vector3(-36,-41,0),Vector3(-5,58,0),Vector3(-32,160,0)][i]
 		light.light_color=Color(["ffe4cf","b2d8ff","ffa273"][i])
-	var n=0
+
 	for k in 4:
 		var avatar=Actor.new()
 		root.add_child(avatar)
@@ -37,8 +37,9 @@ func run():
 		avatar.rotation.y=PI-.24
 		avatar.preview("Idle_Loop",.3)
 		actors.append(avatar)
-		n=0
-		for piece in avatar.pieces:n+=piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3
+		var n=0
+		var mesh=avatar.rig.surface.mesh
+		for i in mesh.get_surface_count():n+=mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size()/3
 		print(k,"   triangles ",n)
 	root.add_child(camera)
 	camera.position=Vector3(0,1.01,6)

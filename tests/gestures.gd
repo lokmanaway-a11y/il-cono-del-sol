@@ -21,12 +21,12 @@ func run():
 			for i in 36:
 				actor.pose(s,1./60.)
 				if i==16:
-					var v=actor.scarf.material_override.get_shader_parameter("pull")
+					var v=actor.scarf.get_shader_parameter("pull")
 					check(v.x>.12 if cycle==0 else v.y<-.12,"traction")
 					var hand=actor.limbs[3].transform*actor.elbows[1].transform*Vector3(0,-.293,-.02)
 					var goal=actor.limbs[1].transform*(Vector3(.046,-.067,-.178)+v)
 					check(hand.distance_to(goal)<.04,"contact")
-			check(actor.scarf.material_override.get_shader_parameter("pull").is_zero_approx(),"retour")
+			check(actor.scarf.get_shader_parameter("pull").is_zero_approx(),"retour")
 		s.charge=1.
 		s.vel=Vector3.FORWARD*9.
 		for i in 40:

@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1895210821: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1019335787 spawn=(-11.0, 7.3, 17.0)
+KILL 1 t=5.6
+RESPAWN 100.0 t=3.13333333333335
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1895210821: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1895210821: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH HÔTE ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+LOBBY { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1895210821: { "nick": "Invité", "skin": 1, "ready": false } } WS 127.0.0.1:7777
+START seed=1019335787 spawn=(-11.0, 7.3, 17.0)
+KILL 1 t=5.56666660308838
+RESPAWN 100.0 t=3.11666655540466
+RESULTS { 1: { "nick": "Hôte", "kills": 0, "deaths": 1 }, 1895210821: { "nick": "Invité", "kills": 1, "deaths": 0 } }
+LOBBY RETURN { 1: { "nick": "Hôte", "skin": 0, "ready": false }, 1895210821: { "nick": "Invité", "skin": 1, "ready": false } }
+MATCH CLIENT ["punch", "shot", "miss", "cast", "hit", "kill", "punch", "cast"] OK

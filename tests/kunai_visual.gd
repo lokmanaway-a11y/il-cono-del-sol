@@ -67,7 +67,7 @@ func run():
 		for j in 17:
 			actor.pose({"vel":Vector3.ZERO,"grounded":true,"stun":0.,"crouch":false,"pitch":0.,
 				"charge":0.,"anchor":0.,"shield":0.,"reflect":0.,"silence":0.},1./60.)
-		check(actor.scarf.material_override.get_shader_parameter("pull").x<-.12,"main gauche libre")
+		check(actor.scarf.get_shader_parameter("pull").x<-.12,"main gauche libre")
 		actor.show_kunai(false)
 		check(not actor.held_kunai.visible,"stock vide")
 		actor.queue_free()

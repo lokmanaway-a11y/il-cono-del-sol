@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+8 Mika · 69168 triangles · 120 appels de rendu
+8 Polly · 71280 triangles · 80 appels de rendu
+2 Rei, 2 Sora, Kai, Mika et 2 Polly · 67644 triangles · 110 appels de rendu

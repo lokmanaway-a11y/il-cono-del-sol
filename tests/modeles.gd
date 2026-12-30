@@ -27,6 +27,6 @@ func run():
 				surfaces+=1
 				materials[piece.get_active_material(i)]=true
 		var pivots=(avatar.limbs+avatar.elbows+avatar.knees+avatar.shoes).size()
-		print(["Rei","Sora","Kai","Mika","","Polly"][skin]," · ",total," triangles · ",surfaces ," surfaces · ",materials.size()," matériaux · ",bones," os Skeleton3D · ",pivots," pivots corporels · ",avatar.ribbons.size()," rubans")
+		print(["Rei","Sora","Kai","Mika","","Polly"][skin]," · ",total," triangles · ",surfaces," surfaces · ",materials.size()," matériaux · ",bones," os Skeleton3D · ",pivots," pivots corporels")
 		avatar.free()
 	quit()

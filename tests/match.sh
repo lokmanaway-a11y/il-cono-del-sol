@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -eu
+if [[ -n ${ICS_HIRAISHIN+x} && ${CONO_DUEL:-0} == 1 ]]; then
+  echo "Hiraishin et le duel de mêlée emploient des kits et des PV de départ différents. Exécuter les deux scénarios séparément." >&2
+  exit 2
+fi
 cd "$(dirname "$0")/.."
 logs=$(mktemp -d)
 export XDG_DATA_HOME="$logs"/profiles

@@ -1,0 +1,19 @@
+Il Cono del Sol · 0.3.11 · Personnages de Kasumi
+
+Rei.glb, Sora.glb, Kai.glb et Mika.glb ont été fournis dans Personnages-56-os.zip.
+L’outil ou auteur indiqué dans le champ generator est « Raiden | character works ».
+Les GLB sont conservés sans modification dans les sources. L’adaptation dans Godot
+comprend les matériaux, les liaisons entre les animations et les 56 os, la prise
+du kunai, le mouvement du bandeau, les poses de combat et les chutes.
+
+Les métadonnées de Rei et Mika créditent « Polly - Low Poly Anime Character »
+de noisychain. La tête et les yeux y sont adaptés. La chevelure, la tenue,
+le corps, les mains articulées et le squelette sont nouveaux.
+https://sketchfab.com/3d-models/polly-low-poly-anime-character-66872127cde644d687fd25bd9e7a70f9
+Les deux modèles dérivés et leurs adaptations sont sous CC BY-NC-SA 4.0.
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.fr
+
+Les fichiers Sora et Kai ne précisent aucune licence distincte. Aucune
+autorisation de réutilisation indépendante n’est déduite des autres fichiers.
+Cette préversion incluant les adaptations de Polly est non commerciale.

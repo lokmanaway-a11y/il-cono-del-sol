@@ -36,11 +36,20 @@ var doll
 var sound
 var music=AudioStreamPlayer.new()
 var select_slot=0
+var entrance=preload("res://ui/entree.gd").new()
+var menu_page=""
+var title_age=0.
+var title_bar=0.
+var title_halo=[0.,0.,0.,0.,0.]
+var parallax=Vector2.ZERO
+var avatar_age=0.
+var facing=1.
 
 
 func _ready():
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size=SCREEN.size
+	add_child(entrance)
 	add_child(music)
 	music.stream=preload("res://art/audio/kasumi.ogg")
 	music.stream.loop=true
@@ -53,6 +62,12 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func show_page(dest):
+	entrance.start(menu_page,dest,game)
+	menu_page=dest
+	if dest=="title":
+		title_age=0.
+		title_bar=0.
+		title_halo=[1.,0.,0.,0.,0.]
 	index=0
 	areas.clear()
 	for l in fields.values():l.queue_free()
@@ -69,7 +84,7 @@ func show_page(dest):
 		preview=SubViewport.new()
 		preview.transparent_bg=true
 		preview.own_world_3d=true
-		preview.size=Vector2i(960,684) if dest=="gallery" else Vector2i(250,307)
+		preview.size=Vector2i(960,684) if dest=="gallery" else Vector2i(500,614)
 		preview.msaa_3d=Viewport.MSAA_2X
 		preview.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 		add_child(preview)
@@ -100,6 +115,7 @@ func show_page(dest):
 	queue_redraw()
 
 func new_doll():
+	avatar_age=0.
 	if is_instance_valid(doll):doll.queue_free()
 	doll=Actor.new()
 	preview.add_child(doll)
@@ -145,6 +161,13 @@ func connect_room():
 
 func _process(dt):
 	clock+=dt
+	if game.screen=="title":
+		title_age+=dt
+		var amount=1.-exp(-dt*22.) if game.cfg.shake>.01 else 1.
+		title_bar=lerpf(title_bar,float(clampi(index,0,4)),amount)
+		for j in 5:title_halo[j]=lerpf(title_halo[j],1. if j==index else 0.,amount)
+		var drift=(cursor/SCREEN.size-Vector2(.5,.5)).limit_length(.6) if cursor.x>=0 else Vector2.ZERO
+		parallax=parallax.lerp(drift*game.cfg.shake,1.-exp(-dt*4.))
 	music.stream_paused=not game.cfg.music
 	var db=-26. if game.screen=="game" else -16.
 	if game.screen=="settings" or game.voice.level>.1:db-=8.
@@ -152,8 +175,15 @@ func _process(dt):
 	if is_instance_valid(doll):
 		if game.screen=="gallery":show_movement(dt)
 		else:
-			doll.rotation.y=2.66+sin(clock*.9)*.35
-			doll.preview("Idle_Loop",fposmod(clock/2.5,1.))
+			avatar_age+=dt
+			var turn=1.-clampf(avatar_age/.4,0.,1.) if game.cfg.shake>.01 else 0.
+			doll.rotation.y=2.72+sin(clock*.84)*.31+facing*1.12*turn*turn
+			doll.position.x=.26*turn*turn*facing
+			if turn>0.:
+				doll.preview("Jump_Land",.22+.78*(1.-turn))
+			else:
+				doll.motion.sample(doll.pieces,"Idle_Loop",fposmod(clock/2.5,1.),dt,.17)
+				if doll.rig:doll.rig.follow(doll.pieces)
 	queue_redraw()
 
 func play_click():
@@ -217,7 +247,11 @@ func _draw():
 	var page=game.screen
 	if page=="game":hud()
 	else:
-		if !game.playing:draw_texture_rect(Cover,SCREEN,false)
+		if page=="title":
+			var zoom=1.+game.cfg.shake*(.035+.008*sin(clock*.63)+.04*exp(-title_age*5.))
+			var bounds=SCREEN.size*zoom
+			draw_texture_rect(Cover,Rect2((SCREEN.size-bounds)*.5-parallax*29.,bounds),false)
+		elif !game.playing:draw_texture_rect(Cover,SCREEN,false)
 		if page=="title":title()
 		else:
 			draw_rect(SCREEN,Color("080b16df") if page in ["lobby","loadout","gallery","settings","pause","results"] else Color("060b18b5"))
@@ -255,19 +289,23 @@ func title():
 	draw_set_transform(Vector2.ZERO)
 	draw_colored_polygon(PackedVector2Array([Vector2(70,314),Vector2(634,269),Vector2(548,292)]),RED)
 	var labels=["Entraînement","Créer un salon","Rejoindre un salon","Réglages","Quitter"]
+	var fly=game.cfg.shake*pow(maxf(0.,1.-title_age/.4),3.)
+	if index<5:
+		var band=346.+65.*title_bar
+		slash(86.-fly*64.,band,359,54,RED,18)
+		slash(454.-fly*64.,band,7,54,RED,18)
+		slash(467.-fly*64.,band,3,54,RED,18)
 	for j in labels.size():
 		var y=346+j*65
 		var over=active(Rect2(87,y,412,60),Callable(self,"title_click").bind(j))
 		if over:
-			slash(86,y,359,54,RED,18)
-			slash(454,y,7,54,RED,18)
-			slash(467,y,3,54,RED,18)
-			text("›",410,y+39,37,W,I)
-		text(labels[j].to_upper(),117 if over else 104,y+37,27 if over else 25,W if over else Color("e6dfd6"),I)
+			text("›",410.+sin(clock*6.)*4.*game.cfg.shake,346.+65.*title_bar+39.,37,W,I)
+		var arrival=pow(1.-clampf((title_age-.032*j)/.36,0.,1.),3.)*game.cfg.shake
+		text(labels[j].to_upper(),104.+title_halo[j]*13.-74.*arrival,y+37,25+roundi(title_halo[j]*2.),W if over else Color("e6dfd6"),I)
 	rect(101,733,34,3,RED)
 	text("FFA   /   2 – 8 JOUEURS",150,740,14,W)
 	btn("MOUVEMENTS     /     F3",1070,660,291,open_gallery)
-	right("APERÇU    0.3.10",1377,755,14,W)
+	right("APERÇU    0.3.11",1377,755,14,W)
 func open_gallery():
 	group=0
 	movement=3
@@ -456,6 +494,7 @@ func choose(i):
 		select_slot=(select_slot+1)%4
 
 func change_skin(d):
+	facing=signf(d)
 	var skins=game.Session.SKINS
 	game.cfg.skin=skins[posmod(skins.find(game.cfg.skin)+d,skins.size())]
 	new_doll()
@@ -513,7 +552,15 @@ func loadout():
 	if id==16 and game.cfg.voice==0:
 		detail="X lance le kunai. La touche du sort te téléporte au dernier lancé, même en vol. Réserve de trois."
 	draw_multiline_string(R,Vector2(970,270),detail,HORIZONTAL_ALIGNMENT_LEFT,373,17,3,W)
-	if preview:draw_texture_rect(preview.get_texture(),Rect2(1036,311,242,297),false)
+	if preview:
+		var accent=Color(Actor.ACCENTS[game.cfg.skin])
+		var stage=Vector2(1157,574)
+		draw_set_transform(stage,0.,Vector2(1.,.24))
+		draw_circle(Vector2.ZERO,83.,Color(accent,.075))
+		draw_arc(Vector2.ZERO,83.,0.,TAU,64,Color(accent,.42),2.,true)
+		draw_arc(Vector2.ZERO,91.,clock,clock+1.65,32,accent,2.,true)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture_rect(preview.get_texture(),Rect2(1036,311,242,297),false)
 	btn("‹",995,471,53,Callable(self,"change_skin").bind(-1),false,49)
 	btn("›",1264,471,53,Callable(self,"change_skin").bind(1),false,49)
 	mid(["REI","SORA","KAI","MIKA","","POLLY"][game.cfg.skin],1155,647,25,W,I)

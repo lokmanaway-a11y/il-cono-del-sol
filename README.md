@@ -1,6 +1,13 @@
-# Il Cono del Sol · Aperçu 0.3.10 · Windows x64
+# Il Cono del Sol · Aperçu 0.3.11 · Windows x64
 
-[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.10/Il-Cono-del-Sol-0310.zip) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Sphère de l’espace infini](preuves/0310/Sphere.mp4) · [Effacement](preuves/039/Effacement.mp4) · [Aspiration en vidéo](preuves/0310/Aspiration.mp4) · [Tests et modèles 0.3.10](preuves/0310/README.md) · [Paume des mille mains en vidéo](preuves/038/Paume.mp4) · [Appuis et rebonds](preuves/038/Appuis.mp4) · [Voir les personnages](preuves/038/tenues.png) · [Voir le duel local](preuves/038/README.md)
+[Télécharger le ZIP Windows](https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.11/Il-Cono-del-Sol-0311.zip) · [Nouvelles tenues](preuves/0311/tenues.png) · [Menu en vidéo](preuves/0311/Menu.mp4) · [Déplacements en vidéo](preuves/0311/Appuis.mp4) · [Mesures et tests](preuves/0311/README.md) · [Aspiration de la Sphère](preuves/0310/Aspiration.mp4) · [Polly et Hiraishin](preuves/0310/Hiraishin.mp4) · [Effacement](preuves/039/Effacement.mp4)
+
+## Nouveautés de la 0.3.11
+
+- Choisis Rei, Sora, Kai ou Mika avec les flèches de l’écran des incantations. Chacun utilise les 56 os de son GLB d’origine. Polly reste en cinquième position.
+- Le menu anime la tenue active lors du choix d’un mode. Les écrans restent utilisables. Le réglage **Secousses et déformation** à zéro remplace les transitions rapides par un bref fondu et stabilise la caméra.
+- Les traces de semelles suivent la course, la glissade, l’impulsion aérienne et les appuis au mur. Les sauts, les ruées et les réceptions font varier brièvement le champ de vision. Le viseur reste centré.
+- La Sphère attire les adversaires et les objets visibles à 6,5 m du centre pendant 1,22 s, puis les expulse. Un mur ou Ancrage peuvent contrer le déplacement.
 
 ## Jouer à plusieurs
 
@@ -12,7 +19,7 @@ Tout le monde utilise la même version native. Extrais le ZIP entier dans un nou
 4. Choisissez vos tenues, quatre techniques et une ultime. Cliquez sur une carte numérotée puis sur sa remplaçante. Validez. L’hôte peut ajouter deux IA et lance quand tous les joueurs sont prêts. Une manche dure six minutes. Le classement départage les égalités aux éliminations par le plus petit nombre de morts.
 5. Pour changer de pouvoirs après la manche, l’hôte clique sur **Rouvrir le salon**. Quitter ferme le tunnel. Si tu recrées un salon, partage son nouveau lien.
 
-**Lien Internet.** Laisse le salon ouvert pendant « Lien bientôt prêt… ». La publication du nom par Cloudflare peut prendre plusieurs minutes. Fermer puis recréer le salon relance cette attente. Le jeu attend la confirmation DNS, puis se connecte au salon en WSS avant de proposer le lien. Si la préparation échoue, utilise **Réessayer**. Lors du [test d’admission par lien public](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430), il a fallu 11 min 38 s pour obtenir le lien. Il s’agit d’un essai, le délai varie. La 0.3.8 utilise un protocole incompatible. [Résultats et limites des essais](preuves/039/README.md).
+**Lien Internet.** Laisse le salon ouvert pendant « Lien bientôt prêt… ». La publication du nom par Cloudflare peut prendre plusieurs minutes. Fermer puis recréer le salon relance cette attente. Le jeu attend la confirmation DNS, puis se connecte au salon en WSS avant de proposer le lien. Si la préparation échoue, utilise **Réessayer**. Lors du [test d’admission par lien public](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52656315430), il a fallu 11 min 38 s pour obtenir le lien. Il s’agit d’un essai, le délai varie. Un [deuxième essai](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52658022670) a confirmé l’admission sur deux machines virtuelles avec des adresses Internet de sortie différentes. La 0.3.8 utilise un protocole incompatible. [Résultats et limites des essais](preuves/039/README.md).
 
 Aucune redirection de port sur le routeur n’est nécessaire. Les sorties HTTPS 443 et le transport Cloudflare sur 7844 doivent être autorisés. Le jeu vérifie la publication par DNS direct, puis aussi via HTTPS si nécessaire. [Conditions de Cloudflare](https://www.cloudflare.com/website-terms/). Le service gratuit ne garantit pas la disponibilité et termine le chiffrement TLS, y compris pour le chat si activé.
 
@@ -41,7 +48,7 @@ Le recul volontaire est réduit de 20 % au sol et en l’air. Les esquives, l’
 La déchirure d’Effacement part de la cible et se referme à son point d’arrivée. La statue dorée, les bras et les mains de Paume des mille mains s’effacent ensemble.
 
 
-Les quatre premiers personnages portent des masques distincts. Rei arbore un renard, Sora un corbeau, Kai un tigre et Mika un lièvre. Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures sont des objets physiques. Le clic droit resserre le champ de vision. Le viseur reste au centre, même au passage d’une cible. Alt force Ancrage sur soi.
+Les lampadaires et les câbles de l’avenue ont été retirés. Les voitures sont des objets physiques. Le clic droit resserre le champ de vision. Le viseur reste au centre, même au passage d’une cible. Alt force Ancrage sur soi.
 
 En l’air, appuie de nouveau sur Espace pour un deuxième saut. Pour prendre de la hauteur entre deux façades, dirige-toi vers le mur et appuie sur Espace chaque fois que tu changes de côté. Enchaîne les sauts dans les 110 ms suivant la réception pour conserver de l’élan, avec un bonus plafonné à 14 %. Vise le sol avec Répulsion pour décoller, puis utilise Effacement dans le vide pendant le saut. Permutation échange aussi ta place avec une caisse ou une voiture si le volume est dégagé.
 
@@ -117,11 +124,13 @@ godot --headless --import
 godot --editor
 ~~~
 
-Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0310/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
+Appuie sur F5. Pour le micro dans l’éditeur, définis DICTUM_VOICE_DIR sur le dossier voice_runtime du paquet Windows ou suis [la construction native](native/README.md). Les réglages sont conservés dans user://apercu_parkour.cfg. Pour mettre à jour les données du jeu, exécute `godot --headless --export-pack Windows "../builds/v0311/windows/Il Cono del Sol.pck"`. Le modèle Godot Windows x64 4.7.2 déjà compilé sert d’EXE. Place à côté les DLL et le dossier vocal, puis [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) Windows AMD64 sous le nom cloudflared.exe. Lance `bash tools/build_tunnel_watch.sh` avec Go, puis `python3 tools/portable.py`. Le script vérifie les empreintes des fichiers Cloudflare et du modèle vocal.
 
 Terrain3D 1.1.0 sert à produire le relief du Fuji dans tools/fuji_bake.gd. Le maillage préconstruit évite de calculer le terrain lointain en partie. Voxel Tools 1.7x fabrique les cloisons destructibles et EffekseerForGodot4 1.80.7 les particules des impacts. Les bibliothèques et leurs licences sont fournies avec la version Windows. Voir [Effekseer](art/effekseer/README.md) et [composants vocaux](voice/LICENCES.md).
 
-La ville, les quatre premiers personnages, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
+Les quatre nouveaux personnages proviennent de Personnages-56-os.zip. Les métadonnées de Rei et Mika créditent Polly de noisychain sous CC BY-NC-SA 4.0. Sora et Kai ne renseignent aucune licence distincte. [Détails](art/raiden/LICENCE.txt). Cette version est non commerciale.
+
+La ville, les effets 3D, les pictogrammes et les couches sonores synthétisées en jeu sont originaux. L’illustration d’accueil a été générée avec ImageGen. Les polices sont Open Sans et un sous-ensemble de Noto Sans CJK. Les licences du moteur et des polices figurent dans art/ et dans Licences/ du paquet.
 
 Les 41 mouvements proviennent des Universal Animation Library 1 et 2 de Quaternius (CC0 1.0). Les 27 premiers viennent de Course_Parkour.zip. Les 14 suivants incluent les courses murales, les rebonds et les doubles sauts. La suspension, les deux déplacements latéraux en suspension et le salto arrière sont des études dans F3 uniquement. Le jeu utilise la bibliothèque Godot déjà convertie `art/parkour.res`. L’archive d’origine est facultative. Pour reconstruire la bibliothèque, récupère [ual1.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual1.glb) et [ual2.glb](https://raw.githubusercontent.com/YoItSoul/TrueSandbox/fb9f2dc88bf48dbe7452bd6e23cdc4fcbc8eeb6b/base/ual/assets/animations/ual2.glb) puis lance `godot --headless -s tools/import_parkour.gd -- /chemin/Course_Parkour.zip /chemin/ual1.glb /chemin/ual2.glb`. Les sources des modèles et le jeu n’en dépendent plus au lancement. Voir `art/Quaternius.txt`.
 

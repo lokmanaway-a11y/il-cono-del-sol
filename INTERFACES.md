@@ -39,3 +39,7 @@ Les pages de réglages et le solo permettent les dix-sept incantations. En rése
 ## Décor
 
 Les changements de géométrie appartiennent à world/shutters.gd. Le combat sur l’hôte sélectionne les cellules et world/arena.gd relaie les éclats locaux à Effekseer. Le mouvement des pétales, des oiseaux, des arbres et de la rame n’intervient pas dans les collisions. Le fichier art/motion.gd choisit le clip gauche ou droit selon la direction et la normale du mur. Il recale les semelles à partir du rayon de collision avant de mélanger les poses.
+
+## Apparences 0.3.11
+
+Les identifiants 0, 1, 2 et 3 désignent Rei, Sora, Kai et Mika. 4 est le mannequin et 5 reste Polly. Le réseau transmet l’identifiant public. Les squelettes ne transitent pas. `art/rig56.gd` conserve le GLB actif, applique les douze cibles de `art/motion.gd` et les poses des doigts. Les échos et la chute ont leurs propres instances. `art/traces.gd` groupe les appuis sur une surface locale. `ui/entree.gd` réagit au changement de page sans prendre la main sur les événements.

@@ -1,3 +1,9 @@
+# Il Cono del Sol · 0.3.11
+
+- Quatre GLB fournis dans le dernier Personnages-56-os.zip, mêmes identifiants, cinquième tenue Polly conservée. Le squelette complet est piloté localement à partir des 12 cibles existantes. Conserver les crédits de Polly, Rei et Mika dans les ZIP. Voir [la licence](art/raiden/LICENCE.txt).
+- Transitions de mode courtes, sélection animée et appuis en 3D. [Rapport et captures](preuves/0311/README.md). Vérifier sur carte graphique modeste avec huit joueurs visibles et effets simultanés avant d’envisager une simplification.
+- Les quatre étapes du protocole d’essai sont [documentées](preuves/039/README.md). L’admission a réussi sur deux machines virtuelles. Une partie complète sur deux connexions domestiques, la reconnexion après une panne réelle, une session prolongée à huit et les voix françaises sur micro Windows restent à évaluer.
+
 # Il Cono del Sol · 0.3.10
 
 Les bruitages fournis pour Hiraishin et Sphère de l’espace infini sont convertis dans art/audio. L’activation de l’ultime déclenche une seule piste 3D au centre du champ. La téléportation en déclenche une à chaque extrémité. Les sons du lancer, de la fixation et des rebonds du kunai restent distincts. Aucune licence indépendante indiquée pour les deux MP3. Vérifier les droits avant toute exploitation commerciale, y compris ceux du personnage Polly.

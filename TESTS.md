@@ -1,3 +1,15 @@
+# Vérifications de l’aperçu 0.3.11
+
+[Mesures, vidéos et journaux](preuves/0311/README.md) · [Tests réseau par étape](preuves/039/README.md)
+
+- Les quatre GLB sont chargés en conservant les 56 os. Les contrôles de pose, d’appuis, des menus et des 41 mouvements passent. L’écran de choix, les quatre tenues et l’accès à Kasumi passent aussi en chargeant le PCK exporté sur le moteur Linux. L’EXE Windows démarre sous Wine. Le moteur Windows est inchangé.
+- Deux duels locaux distincts ont validé Hiraishin et le corps à corps. Le premier lancement combinait deux scénarios incompatibles avec des PV et des sorts différents. Le script signale désormais ce mélange. Exécuter séparément `ICS_HIRAISHIN=1 bash tests/match.sh` et `CONO_DUEL=1 bash tests/match.sh`.
+- Les cinq scénarios de perte de connexion passent avec `python3 tests/coupures.py` sous Linux avec Godot et Xvfb. La fermeture forcée ne concerne que les deux processus lancés par le test. Le pont local utilise 127.0.0.1 et 127.0.0.2.
+- Les deux contrôles audio passent avec `godot --headless --max-fps 60 --script tests/sphere_audio.gd` et `godot --headless --max-fps 60 --script tests/kunai_visual.gd`. En simulation accélérée, le premier essai s’achevait avant la fin de la lecture audio en temps réel.
+- Le rendu de contrôle est logiciel. Le test du lien Internet porte sur l’admission. Le nouveau modèle de personnage ne modifie aucun paquet. Les essais sur GPU, micro physique et manche entière entre deux PC privés restent à faire.
+
+---
+
 # Vérifications de l’aperçu 0.3.10
 
 - [Vérification du ZIP Windows, comptage des triangles et des os, neuf contrôles de l’aspiration](preuves/0310/README.md). [Attraction à Kasumi avec son](preuves/0310/Aspiration.mp4).

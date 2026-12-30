@@ -32,6 +32,20 @@ Les deux passages du MP3 fourni sont spatialisés au départ et à l’arrivée.
 
 Les quatre tenues d’origine sont des pièces rigides animées par des nœuds. Polly utilise un Skeleton3D piloté par les mêmes douze pivots. Le GLB de noisychain fourni comportait 118 articulations et 8 910 triangles. La version adaptée conserve les triangles. Voir [la licence de Polly](../../art/Polly.txt).
 
+### Huit personnages en mouvement
+
+![Les huit avatars pendant un sprint](huit.png)
+
+Les [compteurs du rendu](huit.txt) ont été relevés après 16 images de sprint dans une scène isolée à 1 280 × 720, sans carte, interface, ombres ou effets. Le script retire les valeurs de la scène vide. Le rendu logiciel Mesa llvmpipe affiche les huit avatars face à la caméra.
+
+| Composition | Triangles | Appels de rendu |
+|---|---:|---:|
+| 8 Mika | 69 168 | 120 |
+| 8 Polly | 71 280 | 80 |
+| 2 Rei, 2 Sora, Kai, Mika et 2 Polly | 67 644 | 110 |
+
+Mika a moins de triangles que Polly et demande davantage d’appels, car ses vêtements et ses membres sont répartis sur quinze surfaces. Regrouper les surfaces sur un squelette commun semble prioritaire. Cette mesure ne suffit pas à prévoir le débit d’images en combat.
+
 Pour les prochains modèles, on peut viser 12 000 triangles, 40 os de déformation, 2 ou 3 surfaces avec autant de matériaux et jusqu’à 4 influences par sommet. Par exemple, 6 os pour le bassin, le tronc, le cou et la tête, 8 pour les bras et les mains, 8 pour les jambes et les pieds, 12 pour les doigts et 6 pour les vêtements et les cheveux. Les animations actuelles devront être adaptées pour piloter un tel squelette. C’est une cible artistique pour une vue à la troisième personne, à valider sur une machine modeste avec huit avatars visibles.
 
 ## Reproduire les mesures
@@ -40,6 +54,7 @@ Depuis la racine du projet importé dans Godot 4.7.2, exécuter les commandes su
 
 ```sh
 godot --headless --script tests/modeles.gd
+godot --fixed-fps 60 --script tests/rendu_huit.gd
 godot --headless --fixed-fps 60 --script tests/sphere_attraction.gd
 godot --headless --script tests/sphere_audio.gd
 godot --headless --script tests/kunai_visual.gd
