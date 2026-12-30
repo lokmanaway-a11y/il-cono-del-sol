@@ -1,4 +1,12 @@
-# Vérifications de l’aperçu privé 0.3.12
+# Vérifications de la préversion 0.3.12
+
+## Connexion par invitation
+
+- `tests/cloud_recovery.gd` ouvre la destination après le premier échec TCP. La deuxième tentative aboutit, le délai global ne change pas, un refus explicite est transmis et le bouton Annuler arrête les essais.
+- `tests/cloud_route.gd` exerce le transport de secours sur un certificat local et vérifie deux paquets indépendants de 21 000 octets, un dans chaque sens. `tests/invite.gd` vérifie le collage de liens et le filtrage des adresses DNS.
+- Le serveur Cloud de développement a reçu un refus TCP en joignant l’API de création des Quick Tunnels. Les contrôles Internet sont séparés des essais locaux. [Essai direct](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52665681380) et [essai du chemin de secours](https://github.com/lokmanaway-a11y/il-cono-del-sol/actions/runs/52666314112) sur deux machines virtuelles GitHub. Voir la conclusion de chaque exécution.
+
+## Contrôles de l’aperçu
 
 [Chronométrages et méthode](preuves/0312/README.md) · [Détail des contrôles](preuves/0312/verification.txt)
 

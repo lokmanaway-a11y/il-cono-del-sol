@@ -75,14 +75,22 @@ static func _u16(packet: PackedByteArray, offset: int) -> int:
 
 # Secours lorsque le réseau filtre les demandes UDP vers un DNS externe.
 static func has_https_answer(body: PackedByteArray, host: String) -> bool:
+	return not https_ipv4(body,host).is_empty()
+
+static func https_ipv4(body:PackedByteArray,host:String) -> String:
 	var doc = JSON.parse_string(body.get_string_from_utf8())
 	if not doc is Dictionary or doc.get("Status") != 0 or not doc.get("Answer") is Array:
-		return false
+		return ""
 	for rr in doc.Answer:
 		if not rr is Dictionary or rr.get("type") != _A:
 			continue
 		var address = rr.get("data")
 		if rr.get("name") is String and rr.name.to_lower().trim_suffix(".") == host \
 			and address is String and not address.contains(":") and address.is_valid_ip_address():
-			return true
-	return false
+			var o:PackedStringArray=address.split(".")
+			var first:=int(o[0])
+			var second:=int(o[1])
+			if first in [0,10,127] or first>=224 or (first==169 and second==254) or (first==192 and second==168) or (first==172 and second>=16 and second<32) or (first==100 and second>=64 and second<128):
+				continue
+			return address
+	return ""

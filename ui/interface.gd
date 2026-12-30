@@ -422,7 +422,7 @@ func connection():
 	var create=game.screen=="create"
 	if game.screen=="waiting":
 		header("CONNEXION…")
-		Meter.draw(self,"RECHERCHE DU SALON",Vector2(103,201),466)
+		Meter.draw(self,game.net.connection_label(),Vector2(103,201),466)
 		text(game.address,102,246,18,FADE,R,1130)
 		btn("ANNULER",102,285,220,game.leave)
 		return

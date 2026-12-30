@@ -1,5 +1,6 @@
 # Il Cono del Sol · 0.3.12 · préversion
 
+- Reprise des tentatives avant admission, DNS Cloudflare par HTTPS en secours et HTTP/2 sur le tunnel. Les deux PC doivent utiliser le ZIP 0.3.12. Contrôler les réseaux domestiques, les invitations copiées depuis une messagerie et les longues manches.
 - Rendu et cri de Barrage validés par le porteur du projet pour la publication de la préversion. L’extrait vocal de l’animé a été fourni pour le jeu. Aucune licence tierce indépendante fournie pour le cri. Même vigilance pour les autres extraits sans licence documentée et les modèles non commerciaux.
 - Le sort 17 se prononce « Barrage ». Le lancer du kunai possède une commande distincte. Les deux postes doivent être en protocole 8. Le double et ses poings sont à 140 %. Les coups bloquent les actions jusqu’à perte de visée, interruption ou projection. Les tests incluent les cinq tenues et trois duels.
 - Grille du terrain à 1,40 m, passage élargi, cadres de fenêtre encastrés. Regénérer la scène statique après toute retouche de géométrie. Les commandes de reconstruction sont dans le [rapport de mesures](preuves/0312/README.md).

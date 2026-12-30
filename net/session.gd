@@ -69,6 +69,13 @@ var _pending := {}
 var _rejected := {}
 var _roster_dirty := false
 var _join_deadline := 0
+var _join_address := ""
+var _retry_at := 0
+var _attempt := 0
+var _hello_sent := false
+const CloudRoute := preload("res://net/cloud_route.gd")
+var _route: CloudRoute
+var _handshake_until := 0
 var _epoch := 0
 var _state_serial := 0
 var _bot_serial := 0
@@ -93,6 +100,11 @@ func _ready() -> void:
 
 func _on_disconnect() -> void:
 	if _peer != null and not hosting and _lost.is_empty():
+		# Une erreur DNS ou une réponse 502 en amont de la poignée de main
+		# ne signifie pas que l'hôte a quitté le salon.
+		if phase == "idle" and cloud_room and not _hello_sent:
+			_retry_join()
+			return
 		_lost = "Salon inaccessible. Vérifie le lien et que l’hôte est en ligne." if phase == "idle" else "Connexion avec l’hôte interrompue."
 
 # Réserver le port AVANT de lancer le tunnel. Si une autre application
@@ -134,7 +146,7 @@ func host(nick: String, skin: int, cloud := true, lan := false) -> bool:
 	hosting = true
 	cloud_room = cloud
 	_bind(ws)
-	if cloud and tunnel.link.is_empty() and tunnel.status.is_empty():
+	if cloud and (tunnel.failed or (tunnel.link.is_empty() and tunnel.status.is_empty())):
 		tunnel.start(PORT)
 	if cloud:
 		tunnel.activate()
@@ -151,17 +163,59 @@ func join_room(address: String, nick: String, skin: int) -> bool:
 		return _problem("Lien invalide. Colle le lien Cloudflare, son nom ou une IP locale.")
 	leave()
 	stop_preparation()
-	var ws := _socket()
-	if ws.create_client(parsed.address) != OK:
-		return _problem("Impossible de joindre ce salon.")
 	cloud_room = parsed.address.begins_with("wss://")
 	_hello = ["hello", Wire.VERSION, nick.strip_edges(), skin]
+	_join_address = parsed.address
 	_join_deadline = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
-	_bind(ws)
-	return true
+	return _open_guest()
+
+func _open_guest() -> bool:
+	_attempt += 1
+	_retry_at = 0
+	var ws := _socket()
+	var address:=_join_address
+	if cloud_room:
+		var hostname:=address.trim_prefix("wss://")
+		IP.clear_cache(hostname)
+		_handshake_until = Time.get_ticks_msec()+5500
+		ws.handshake_timeout = 6.
+		if _attempt % 2 == 0 and address.begins_with("wss://"):
+			_route = CloudRoute.new()
+			add_child(_route)
+			var local := _route.open(hostname)
+			if not local.is_empty():address=local
+	if ws.create_client(address) == OK:
+		_bind(ws)
+		return true
+	if cloud_room:
+		_retry_join()
+		return true
+	_reset()
+	return _problem("Impossible de joindre ce salon.")
+
+func connection_label() -> String:
+	if not cloud_room or _attempt<=1:return "RECHERCHE DU SALON"
+	if _route!=null:return "CLOUDFLARE    /    DNS DE SECOURS"
+	return "CONNEXION CLOUDFLARE    /    ESSAI %d"%_attempt
+
+func _retry_join() -> void:
+	if not _retry_at:
+		_retry_at = Time.get_ticks_msec() + mini(2200, 450 * _attempt)
+
+func _detach_peer() -> void:
+	if _route != null:
+		_route.stop()
+		_route.queue_free()
+		_route=null
+	_handshake_until=0
+	var transport := _peer
+	_peer = null
+	if transport != null:
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		transport.close()
 
 func leave() -> void:
-	if _peer == null and phase == "idle":
+	if _peer == null and phase == "idle" and _join_deadline == 0:
 		return
 	_reset()
 	changed.emit()
@@ -358,11 +412,21 @@ func send_voice(bytes: PackedByteArray) -> void:
 
 func _process(_delta: float) -> void:
 	if _standby != null:_standby.poll()
-	if _peer == null:
-		return
 	var now := Time.get_ticks_msec()
 	if not _lost.is_empty():
 		_lose_connection(_lost)
+		return
+	if _join_deadline and phase == "idle":
+		if now >= _join_deadline:
+			_lose_connection("Cloudflare inaccessible après 20 s. Vérifie que le lien est toujours actif." if cloud_room else "Délai de connexion dépassé (20 s). Vérifie le lien et le salon.")
+		elif _retry_at:
+			# Détacher hors du signal de Godot. Le délai initial reste inchangé.
+			_detach_peer()
+			if now >= _retry_at:_open_guest()
+		elif cloud_room and not _hello_sent and now>=_handshake_until:
+			_retry_join()
+		return
+	if _peer == null:
 		return
 	if hosting:
 		if _roster_dirty:
@@ -375,10 +439,7 @@ func _process(_delta: float) -> void:
 			if now >= _rejected[id]:
 				_rejected.erase(id)
 				_disconnect(id)
-	elif phase == "idle":
-		if now >= _join_deadline:
-			_lose_connection("Délai de connexion dépassé (20 s). Vérifie le lien et le salon.")
-		return
+	elif phase == "idle":return
 	if now >= _heartbeat_at:
 		_heartbeat_at = now + HEARTBEAT_MS
 		for id: int in _heard.keys():
@@ -412,6 +473,8 @@ func _peer_connected(id: int) -> void:
 			return
 		_pending[id] = Time.get_ticks_msec() + HELLO_TIMEOUT_MS
 	elif id == SERVER:
+		_hello_sent = true
+		_retry_at = 0
 		_control_to(SERVER, _hello)
 
 func _peer_disconnected(id: int) -> void:
@@ -433,11 +496,7 @@ func _reset() -> void:
 	cloud_room = false
 	bots = false
 	_lost = ""
-	var transport := _peer
-	_peer = null
-	if transport != null:
-		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-		transport.close()
+	_detach_peer()
 	mine = 0
 	hosting = false
 	phase = "idle"
@@ -451,6 +510,10 @@ func _reset() -> void:
 	_limits.clear()
 	_heard.clear()
 	_join_deadline = 0
+	_join_address = ""
+	_hello_sent = false
+	_retry_at = 0
+	_attempt = 0
 	_epoch = 0
 	_clear_match()
 
@@ -596,6 +659,8 @@ func _receive_host_control(values: Array) -> void:
 				mine = id
 				_heard[SERVER] = Time.get_ticks_msec()
 				_hello = []
+				_join_deadline = 0
+				_join_address = ""
 				phase = "lobby"
 				_replace_roster(list)
 		"reject":

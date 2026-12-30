@@ -6,6 +6,14 @@ Le PC hôte réserve 127.0.0.1:7777 avant d’exécuter cloudflared. L’option 
 
 Une fois le salon ouvert et le DNS positif, une connexion WSS par le lien public doit obtenir son identifiant Godot. Elle se ferme sans se présenter ni réserver une place dans la liste des joueurs. Une vérification réussie depuis l’hôte ne garantit pas l’accès depuis chaque réseau invité. Le processus surveillant Windows attend la fin de Godot pour arrêter son enfant cloudflared si Godot s’arrête brutalement. Une réponse DNS positive ne garantit pas la connectivité WSS depuis tous les réseaux.
 
+## Reprise avant admission
+
+Le connecteur hôte demande le protocole HTTP/2 pour fonctionner via TCP même quand la sortie UDP 7844 est filtrée. Une préparation échouée au démarrage est relancée à la création du salon. La vérification WSS laisse maintenant jusqu’à deux minutes au résolveur de l’hôte après la publication DNS. Le bouton Copier reste conditionné à la vraie ouverture du WebSocket.
+
+L’invité tente d’abord le lien WSS directement. Avant son message de présentation seulement, il peut renouveler un transport qui a échoué, dans la limite globale de 20 secondes. Les réponses explicites de l’hôte, les connexions locales et les parties déjà lancées ne sont pas soumises à ce mécanisme.
+
+Aux essais pairs, `cloud_route.gd` demande une adresse A du nom exact à cloudflare-dns.com via HTTPS. La connexion TLS utilise le certificat et le nom de l’invitation, y compris pour le SNI. Godot n’accepte pas d’adresse distincte du champ Host sur son client WebSocket. Un canal interne temporaire, ouvert sur 127.0.0.1 uniquement, accepte une seule connexion, exige un chemin aléatoire et rétablit le nom dans la requête WebSocket. Les octets sortent uniquement via TLS, à destination du domaine trycloudflare.com validé, port 443. Aucune modification du DNS du système. La fermeture de la session supprime le canal.
+
 ## Salon
 
 L’hôte a l’identifiant 1. Les clients appellent seulement les RPC de l’hôte. La redistribution automatique et le décodage d’objets sont désactivés. L’expéditeur est fourni par Godot. Un client doit présenter sa version, son nom et son avatar. L’hôte contrôle la phase, les types, les bornes, la longueur, les quotas et le nombre de places. Les kits et pactes sont privés. Les instantanés ne contiennent que la section privée du destinataire. Une pulsation par seconde permet de retirer un joueur silencieux depuis 10 s. Le délai global d’admission est de 20 s.
