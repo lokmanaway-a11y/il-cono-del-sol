@@ -1,0 +1,1 @@
+Les WAV de test sont générés par Piper, voix française de synthèse SIWIS, modèle fr_FR-siwis-medium. Texte des essais dans cases.json. Corpus source de la voix [SIWIS French Speech Synthesis Database, Université d’Édimbourg](https://datashare.ed.ac.uk/handle/10283/2353). Seules les sorties de synthèse sont utilisées ici.
