@@ -6,7 +6,7 @@ Ferme le jeu puis relance le launcher avec Internet. Depuis la 0.3.28, le correc
 - **Impacts** de la Paume, de la Sphère et de l’Astre divin retravaillés, avec un bref ralenti des poses du lanceur et des cibles touchées. La Sphère montre le combattant touché dans le vortex. Rika conserve son invocation sans flash d’impact.
 - **Manette** avec boutons et gâchettes réassignables, réglage de la zone morte, sensibilité et inversion verticale. Pour lancer les sorts aux boutons, sélectionne « Clavier seul » dans Incantations.
 - **Couleurs de tenue** pour Rei, Sora, Kai et Mika. Dans Incantations, clique sous le personnage pour choisir Original ou Alternative. Le choix est enregistré pour chaque personnage et les doublons sont différenciés en ligne.
-- **Menus** avec transitions aléatoires sur les dix personnages et leurs variantes. La sélection du joueur est conservée.
+- **Menus** avec un nouveau tirage à chaque transition animée. Les dix personnages passent avant le prochain mélange, y compris si tu rouvres plusieurs fois le même mode. La sélection du joueur est conservée.
 - **Kasumi** avec décors 3D améliorés, suppression des plateformes à chevrons et passages du train. Les quatre passages sont ouverts, un fourgon, des casiers et des ventilations apportent de nouveaux abris.
 - **Minato 07** est jouable en entraînement et en multijoueur. En ligne, l’hôte choisit la carte dans le salon avant la confirmation des joueurs.
 - **Personnages V4** avec dix postures, manches affinées de Sora et Kai et écharpes animées selon la vitesse.

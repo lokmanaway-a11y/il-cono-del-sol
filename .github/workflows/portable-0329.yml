@@ -23,7 +23,7 @@ jobs:
           for name in Il-Cono-del-Sol-0320.zip Il-Cono-del-Sol-0320-Linux.zip; do
             curl -fsSL --retry 3 "https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.20/$name" -o "$name"
           done
-          echo '872747e1ef031027684e2ac754baa0a7e2d7b88d29d15fa44667a57057451cbf  stable.json' | sha256sum -c -
+          echo '7e530151d00c4fb57a2a587c102a929ba504ff47f829d8bb507522d399e78b69  stable.json' | sha256sum -c -
           cp stable.json package/
           python3 tools/launcher/assemble.py . package
           cp package/Launcher-*.zip package/*.gz package/Bureau-Windows-Rei.zip .
@@ -36,7 +36,7 @@ jobs:
           unzip -q Il-Cono-del-Sol-0329-Linux.zip -d Jeu
           test -x Jeu/Launcher
           cmp stable.json Jeu/.kasumi/catalogue.json
-          echo '72a56fe30ed320f00d6845c52d196ec1c111d30d22572203f80a57254f722fa5  Jeu/Il-Cono-del-Sol.pck' | sha256sum -c -
+          echo '145c1efd81888d8864b698118dccc80a6e7d2c5125143b4840ed379ec82c67ad  Jeu/Il-Cono-del-Sol.pck' | sha256sum -c -
           timeout 60 ./Jeu/Lancer.sh --headless --max-fps 40 --quit-after 140 --verbose -- --hors-ligne > lancement.log 2>&1 || { tail -30 lancement.log; exit 1; }
           grep -E 'main[.](tscn|gdc|scn)' lancement.log | tail -3
           if grep -E 'SCRIPT ERROR:|^ERROR:|Parse Error:' lancement.log; then exit 1; fi
@@ -64,7 +64,7 @@ jobs:
           Expand-Archive 'Il-Cono-del-Sol-0329.zip' -DestinationPath Jeu
       - name: Démarrer le jeu Windows hors ligne
         run: |
-          if ((Get-FileHash 'Jeu/Il Cono del Sol.pck').Hash -ne '72a56fe30ed320f00d6845c52d196ec1c111d30d22572203f80a57254f722fa5') { throw 'Pack Windows invalide' }
+          if ((Get-FileHash 'Jeu/Il Cono del Sol.pck').Hash -ne '145c1efd81888d8864b698118dccc80a6e7d2c5125143b4840ed379ec82c67ad') { throw 'Pack Windows invalide' }
           $dir = (Resolve-Path Jeu).Path
           $exe = Join-Path $dir 'Il Cono del Sol.exe'
           $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--headless --max-fps 30 --quit-after 140 --verbose --log-file user://smoke.log -- --hors-ligne' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru
