@@ -1,0 +1,116 @@
+name: Vérifier les deux jeux et joindre les mises à jour signées
+on:
+  push:
+    branches: [windows-alpha-0.3.29]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            package
+            tools/launcher
+      - name: Assembler les ZIP depuis les deux moteurs de la 0.3.20
+        run: |
+          set -eu
+          for name in Il-Cono-del-Sol-0320.zip Il-Cono-del-Sol-0320-Linux.zip; do
+            curl -fsSL --retry 3 "https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.20/$name" -o "$name"
+          done
+          echo 'eee270cd319303f47a6d1035be3659e4e15937852947730fd78d5a5365857844  stable.json' | sha256sum -c -
+          cp stable.json package/
+          python3 tools/launcher/assemble.py . package
+          cp package/Launcher-*.zip package/*.gz package/Bureau-Windows-Rei.zip .
+          for name in Il-Cono-del-Sol-0329*.zip Launcher-*.zip Bureau-Windows-Rei.zip; do unzip -tq "$name"; done
+          sha256sum Il-Cono-del-Sol-0329*.zip Launcher-*.zip Bureau-Windows-Rei.zip *.gz stable.json >SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Démarrer le jeu Linux hors ligne
+        run: |
+          set -eu
+          unzip -q Il-Cono-del-Sol-0329-Linux.zip -d Jeu
+          test -x Jeu/Launcher
+          cmp stable.json Jeu/.kasumi/catalogue.json
+          echo 'a606cc9840e287dfeeeb91c17a4a3e9b89dda7d172371f3a090ca0442746b7f9  Jeu/Il-Cono-del-Sol.pck' | sha256sum -c -
+          timeout 60 ./Jeu/Lancer.sh --headless --max-fps 40 --quit-after 140 --verbose -- --hors-ligne > lancement.log 2>&1 || { tail -30 lancement.log; exit 1; }
+          grep -E 'main[.](tscn|gdc|scn)' lancement.log | tail -3
+          if grep -E 'SCRIPT ERROR:|^ERROR:|Parse Error:' lancement.log; then exit 1; fi
+      - name: Attacher les ZIP et correctifs au brouillon GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.29 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.29 --clobber Il-Cono-del-Sol-0329*.zip Launcher-*.zip Bureau-Windows-Rei.zip *.gz stable.json SHA256SUMS.txt
+  windows:
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    timeout-minutes: 8
+    steps:
+      - name: Télécharger et extraire le ZIP du brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.29 -R "$env:GITHUB_REPOSITORY" -p 'Il-Cono-del-Sol-0329.zip' -p 'SHA256SUMS.txt' -p 'Bureau-Windows-Rei.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'Brouillon inaccessible' }
+          $hash = ((Get-Content 'SHA256SUMS.txt' | Where-Object { $_ -match '  Il-Cono-del-Sol-0329.zip$' }).Split(' '))[0]
+          if ((Get-FileHash 'Il-Cono-del-Sol-0329.zip' -Algorithm SHA256).Hash -ne $hash) { throw 'Empreinte invalide' }
+          Expand-Archive 'Il-Cono-del-Sol-0329.zip' -DestinationPath Jeu
+      - name: Démarrer le jeu Windows hors ligne
+        run: |
+          if ((Get-FileHash 'Jeu/Il Cono del Sol.pck').Hash -ne 'a606cc9840e287dfeeeb91c17a4a3e9b89dda7d172371f3a090ca0442746b7f9') { throw 'Pack Windows invalide' }
+          $dir = (Resolve-Path Jeu).Path
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          $game = Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '--headless --max-fps 30 --quit-after 140 --verbose --log-file user://smoke.log -- --hors-ligne' -RedirectStandardOutput 'out.txt' -RedirectStandardError 'err.txt' -PassThru
+          Start-Sleep 2
+          if (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\cloudflared.exe" }) { throw 'Tunnel actif en mode hors ligne' }
+          if (-not $game.WaitForExit(60000)) { throw "Le jeu ne se ferme pas." }
+          $game.WaitForExit()
+          $all = (Get-Content 'out.txt','err.txt' -Raw) -join "`n"
+          $log = Join-Path $env:APPDATA 'Godot\app_userdata\Il Cono del Sol\smoke.log'
+          if (Test-Path $log) { $all += Get-Content $log -Raw }
+          if ($game.ExitCode -ne 0 -or $all -notmatch 'main\.tscn|main\.gdc|main\.scn' -or $all -match 'SCRIPT ERROR:|^ERROR:|\nERROR:|Parse Error:') { $all | Select-Object -Last 30; throw 'Erreur de lancement' }
+          Write-Host "Démarrage hors ligne validé sous Windows"
+
+      - name: Tester le lanceur du Bureau et son icône sans modifier le moteur
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = (New-Item -ItemType Directory 'Profil test').FullName
+          Expand-Archive 'Bureau-Windows-Rei.zip' -DestinationPath Bureau
+          $app = 'Bureau/Il Cono del Sol - Rei.exe'
+          if ((Get-ChildItem Bureau).Count -ne 1 -or (Get-FileHash $app).Hash -ne (Get-FileHash Jeu/Launcher.exe).Hash) { throw 'Lanceur incorrect' }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $app).Path)
+          if ($null -eq $icon) { throw 'Icône absente' }
+          Write-Host "Icône du Bureau $($icon.Width)x$($icon.Height)"
+          $icon.Dispose()
+          $dir = (New-Item -ItemType Directory 'Bureau/Il-Cono-del-Sol-0319').FullName
+          $pack = Join-Path $dir 'Il Cono del Sol.pck'
+          $exe = Join-Path $dir 'Il Cono del Sol.exe'
+          Copy-Item 'Jeu/Il Cono del Sol.exe' $exe
+          Copy-Item 'Jeu/Il Cono del Sol.pck' $pack
+          New-Item -ItemType Directory "$dir/.kasumi" | Out-Null
+          Copy-Item "Jeu/.kasumi/catalogue.json" "$dir/.kasumi/catalogue.json"
+          Copy-Item $pack "$dir/.kasumi/precedent.pck"
+          $hash = (Get-FileHash $pack).Hash
+          $engine = (Get-FileHash $exe).Hash
+          foreach ($n in 1,2) {
+            Set-Content $pack -Value 'test'
+            $p = Start-Process -FilePath (Resolve-Path $app).Path -ArgumentList '--rollback' -PassThru
+            if (-not $p.WaitForExit(25000) -or $p.ExitCode -ne 0) { throw "Restauration impossible (code $($p.ExitCode))" }
+            if ((Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $exe).Hash -ne $engine) { throw 'Dossier incorrect' }
+            if ((Get-Content "$env:APPDATA/Il Cono del Sol/installation.txt" -Raw) -ne $dir) { throw 'Chemin non mémorisé' }
+            if ($n -eq 1) {
+              Write-Host 'Installation retrouvée à côté du lanceur'
+              Move-Item $app .
+              $app = 'Il Cono del Sol - Rei.exe'
+            }
+          }
+          Write-Host 'Installation mémorisée après déplacement du lanceur'
