@@ -19,11 +19,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          trap { Write-Host "::error::Ligne $($_.InvocationInfo.ScriptLineNumber) - $($_.Exception.Message)"; exit 1 }
           $zip = 'bureau/Bureau-Windows-v2.zip'
           if ((Get-FileHash $zip).Hash -ne 'd04e638132b77b39a42de278244354cadf04cbfb666e22ad799cbe62e257893f') { throw 'ZIP inattendu' }
           Expand-Archive $zip -DestinationPath 'Mon Bureau'
           $program = (Resolve-Path 'Mon Bureau/Il Cono del Sol.exe').Path
-          if ((Get-ChildItem 'Mon Bureau').Count -ne 1) { throw 'Contenu inattendu du ZIP' }
+          if (@(Get-ChildItem 'Mon Bureau').Count -ne 1) { throw 'Contenu inattendu du ZIP' }
           Add-Type -AssemblyName System.Drawing
           $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($program)
           if ($null -eq $icon) { throw 'Aucune icône' }
@@ -40,15 +41,16 @@ jobs:
               if ($c.R -lt 50 -and $c.G -lt 50 -and $c.B -lt 75) { $navy++ }
             }
           }
-          Write-Host "Icône extraite $($icon.Width)x$($icon.Height) / éclair rouge $red / cercle crème $cream / fond bleu nuit $navy"
+          Write-Host "::notice::Icône extraite $($icon.Width)x$($icon.Height) / éclair rouge $red / cercle crème $cream / fond bleu nuit $navy"
           $area=$bmp.Width*$bmp.Height
-          if ($red -lt .025*$area -or $cream -lt .045*$area -or $navy -lt .30*$area) { throw 'Icône du jeu incorrecte' }
+          if ($red -lt (0.025 * $area) -or $cream -lt (0.045 * $area) -or $navy -lt (0.30 * $area)) { throw 'Icône du jeu incorrecte' }
           $bmp.Dispose()
           $icon.Dispose()
       - name: Mettre à jour la copie 0.3.26 puis revérifier, restaurer et remettre à jour
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          trap { Write-Host "::error::Ligne $($_.InvocationInfo.ScriptLineNumber) - $($_.Exception.Message)"; exit 1 }
           $env:APPDATA = (New-Item -ItemType Directory 'Profil test').FullName
           $program = (Resolve-Path 'Mon Bureau/Il Cono del Sol.exe').Path
           curl -fsSL --retry 3 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.26/Il-Cono-del-Sol-0326.zip' -o base.zip
