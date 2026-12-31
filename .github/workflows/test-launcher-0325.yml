@@ -1,0 +1,55 @@
+name: Tester le téléchargement public 0.3.20 vers 0.3.25 et le retour arrière
+on:
+  push:
+    branches: [launcher]
+    paths: [.github/workflows/test-launcher-0325.yml]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    timeout-minutes: 8
+    steps:
+      - name: Lancer la mise à jour sur une véritable installation 0.3.20
+        shell: pwsh
+        run: |
+          $prefix = 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download'
+          if ($IsWindows) {
+            $base = 'Il-Cono-del-Sol-0320.zip'
+            $baseHash = '00d3f089b1b19a4d7ccadba529e0b702aacddf79ab772c871daa3f4896f57671'
+            $small = 'Launcher-Windows.zip'
+            $addonHash = '3da137e52e7e0492946391cfb0a29b7026afd7852ac62fe6893929443afac9ce'
+            $engine = 'Il Cono del Sol.exe'
+            $pack = 'Il Cono del Sol.pck'
+            $launcher = 'Launcher.exe'
+          } else {
+            $base = 'Il-Cono-del-Sol-0320-Linux.zip'
+            $baseHash = '0561147cbdc3e4197fff1d473433e015191183e0e446a4add35e239b617c3a88'
+            $small = 'Launcher-Linux.zip'
+            $addonHash = '3f10169d7596e1864b68b69f59f9377fdb47bafed1353157865e03b969dc4931'
+            $engine = 'Il-Cono-del-Sol.x86_64'
+            $pack = 'Il-Cono-del-Sol.pck'
+            $launcher = 'Launcher'
+          }
+          curl -fsSL --retry 3 "$prefix/v0.3.20/$base" -o base.zip
+          curl -fsSL --retry 3 "$prefix/v0.3.25/$small" -o small.zip
+          if ((Get-FileHash base.zip).Hash -ne $baseHash -or (Get-FileHash small.zip).Hash -ne $addonHash) { throw 'Archives inattendues' }
+          Expand-Archive base.zip -DestinationPath 'Mes jeux'
+          Expand-Archive small.zip -DestinationPath 'Mes jeux' -Force
+          Set-Location 'Mes jeux'
+          if (-not $IsWindows) { chmod +x ./Launcher }
+          $original = (Get-FileHash $engine).Hash
+          $old = (Get-FileHash $pack).Hash
+          $expected = '28f7bfbafd46201ae92f1769e5bd18e938a2ad6b388765e17c49ffbd4714811f'
+          function Invoke-LauncherCheck($option, $hash) {
+            $app = Start-Process -FilePath (Resolve-Path $launcher).Path -ArgumentList $option -Wait -PassThru -NoNewWindow
+            if ($app.ExitCode -ne 0 -or (Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $engine).Hash -ne $original) { throw "Échec de $option" }
+            Write-Host "OK $option PCK $hash moteur inchangé $original"
+          }
+          Invoke-LauncherCheck '--update-only' $expected
+          Invoke-LauncherCheck '--update-only' $expected
+          Invoke-LauncherCheck '--rollback' $old
