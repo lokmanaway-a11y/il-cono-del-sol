@@ -14,6 +14,8 @@ BASE = {
     "Linux": "0561147cbdc3e4197fff1d473433e015191183e0e446a4add35e239b617c3a88",
 }
 DOCS = {"LIRE-MOI.txt": "README.md", "POUVOIRS.txt": "sim/README.md",
+        "Licences/Fuji.txt": "world/Fuji-Credits.txt",
+        **{"Licences/Kasumi-V3/" + f: "art/raiden/credits_v3/" + f for f in ("LICENCE.txt", "Quaternius.txt", "Modifications.md")},
         "Licences/LICENCE.txt": "art/raiden/LICENCE.txt",
         "Licences/BRUITAGES.txt": "art/audio/BRUITAGES.txt"}
 EXECUTABLE = {"Launcher", "Lancer.sh", "Il-Cono-del-Sol.x86_64", "cloudflared",

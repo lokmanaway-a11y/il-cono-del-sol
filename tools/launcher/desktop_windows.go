@@ -13,7 +13,7 @@ import (
 	"unsafe"
 )
 
-// Le lanceur du Bureau porte le même nom que le moteur. Ne jamais le
+// Le lanceur du Bureau peut porter le même nom que le moteur. Ne jamais le
 // réexécuter comme moteur ni lancer un homonyme rencontré dans un dossier.
 const engineHash = "d34d36f3be1a6c49c56525ae86469b92e4f417ddf0b43cf00dd80c385c4b0562"
 
@@ -41,16 +41,33 @@ func installed(dir string, self os.FileInfo) bool {
 	return hex.EncodeToString(h.Sum(nil)) == engineHash
 }
 
+// Rafraîchir uniquement l’icône du fichier lancé, y compris si un
+// exécutable précédent portait le même nom. Aucun effacement de cache.
+func refreshDesktopIcon(path string) {
+	name, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return
+	}
+	const updateItem = 0x00002000
+	const pathW = 0x0005
+	const flushNoWait = 0x2000
+	syscall.NewLazyDLL("shell32.dll").NewProc("SHChangeNotify").Call(updateItem, pathW|flushNoWait, uintptr(unsafe.Pointer(name)), 0)
+	runtime.KeepAlive(name)
+}
+
 func desktopDir(path string) (string, error) {
+	refreshDesktopIcon(path)
 	dir := filepath.Dir(path)
 	self, err := os.Stat(path)
 	if err != nil {
 		return "", err
 	}
 	// La version dans le dossier du jeu reste autonome et portable.
-	if !strings.EqualFold(filepath.Base(path), engine) {
+	if strings.EqualFold(filepath.Base(path), "Launcher.exe") {
 		if _, err := os.Stat(filepath.Join(dir, engine)); err == nil {
-			return dir, nil
+			if _, e := os.Stat(filepath.Join(dir, pack)); e == nil {
+				return dir, nil
+			}
 		}
 		if strings.EqualFold(filepath.Base(dir), "Launcher-Windows") && installed(filepath.Dir(dir), self) {
 			return filepath.Dir(dir), nil

@@ -3,7 +3,10 @@ config_version=5
 config/name="Il Cono del Sol · Launcher"
 run/max_fps=30
 run/main_scene="res://ui.tscn"
-config/icon="res://eclipse.svg"
+config/icon="res://embleme.png"
+boot_splash/image="res://embleme.png"
+boot_splash/bg_color=Color(0.047,0.059,0.11,1)
+boot_splash/fullsize=false
 [display]
 window/size/viewport_width=960
 window/size/viewport_height=540

@@ -316,9 +316,13 @@ func (g *installation) update(ctx context.Context) (s status, err error) {
 	}
 	current := digest(old)
 	s.Version = m.version(current)
-	s.Previous = g.previous(m)
+	// Vérifier le point de restauration pendant la requête du catalogue.
+	// Attendre sa lecture avant tout remplacement de la sauvegarde.
+	previous := make(chan string, 1)
+	go func(local manifest) { previous <- g.previous(local) }(m)
 	g.emit(s)
 	m, err = g.latest(ctx, m)
+	s.Previous = <-previous
 	if err != nil {
 		return s, err
 	}

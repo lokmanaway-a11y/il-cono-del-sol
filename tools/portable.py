@@ -10,8 +10,8 @@ parser.add_argument("--linux", action="store_true")
 parser.add_argument("--base", type=Path)
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
-args.base = args.base or root / ("builds/v0327/linux" if args.linux else "builds/v0327/windows")
-args.output = args.output or root / ("Il-Cono-del-Sol-0327-Linux.zip" if args.linux else "Il-Cono-del-Sol-0327.zip")
+args.base = args.base or root / ("builds/v0328/linux" if args.linux else "builds/v0328/windows")
+args.output = args.output or root / ("Il-Cono-del-Sol-0328-Linux.zip" if args.linux else "Il-Cono-del-Sol-0328.zip")
 required = [".kasumi/catalogue.json", "Launcher" if args.linux else "Launcher.exe", "Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
             "LIRE-MOI.txt", "POUVOIRS.txt", "TESTS.txt", "VOIX.txt",
             "voice_runtime/sol-voice/licences/tinyASR-Apache-2.0.txt",
