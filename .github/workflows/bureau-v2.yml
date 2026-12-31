@@ -1,0 +1,96 @@
+name: Vérifier le nouveau lanceur du Bureau sous Windows
+on:
+  push:
+    branches: [bureau-0327-v2]
+permissions:
+  contents: read
+jobs:
+  bureau:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /bureau/
+          sparse-checkout-cone-mode: false
+      - name: Vérifier le ZIP et les pixels de l’icône réellement extraite par Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'bureau/Bureau-Windows-v2.zip'
+          if ((Get-FileHash $zip).Hash -ne 'd04e638132b77b39a42de278244354cadf04cbfb666e22ad799cbe62e257893f') { throw 'ZIP inattendu' }
+          Expand-Archive $zip -DestinationPath 'Mon Bureau'
+          $program = (Resolve-Path 'Mon Bureau/Il Cono del Sol.exe').Path
+          if ((Get-ChildItem 'Mon Bureau').Count -ne 1) { throw 'Contenu inattendu du ZIP' }
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($program)
+          if ($null -eq $icon) { throw 'Aucune icône' }
+          $bmp = $icon.ToBitmap()
+          $red = 0
+          $cream = 0
+          $navy = 0
+          for ($y=0; $y -lt $bmp.Height; $y++) {
+            for ($x=0; $x -lt $bmp.Width; $x++) {
+              $c=$bmp.GetPixel($x,$y)
+              if ($c.A -lt 100) { continue }
+              if ($c.R -gt 190 -and $c.G -lt 120 -and $c.B -lt 110) { $red++ }
+              if ($c.R -gt 200 -and $c.G -gt 175 -and $c.B -gt 110 -and $c.B -lt 219) { $cream++ }
+              if ($c.R -lt 50 -and $c.G -lt 50 -and $c.B -lt 75) { $navy++ }
+            }
+          }
+          Write-Host "Icône extraite $($icon.Width)x$($icon.Height) / éclair rouge $red / cercle crème $cream / fond bleu nuit $navy"
+          $area=$bmp.Width*$bmp.Height
+          if ($red -lt .025*$area -or $cream -lt .045*$area -or $navy -lt .30*$area) { throw 'Icône du jeu incorrecte' }
+          $bmp.Dispose()
+          $icon.Dispose()
+      - name: Mettre à jour la copie 0.3.26 puis revérifier, restaurer et remettre à jour
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:APPDATA = (New-Item -ItemType Directory 'Profil test').FullName
+          $program = (Resolve-Path 'Mon Bureau/Il Cono del Sol.exe').Path
+          curl -fsSL --retry 3 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.26/Il-Cono-del-Sol-0326.zip' -o base.zip
+          if ((Get-FileHash base.zip).Hash -ne 'a48b20a8ac740d5d135d20011a20d6540291e7dad31059b4c77885efcdcb052b') { throw 'Base invalide' }
+          $dir = 'Mon Bureau/Il-Cono-del-Sol-0319'
+          Expand-Archive base.zip -DestinationPath $dir
+          $pack = "$dir/Il Cono del Sol.pck"
+          $old = (Get-FileHash $pack).Hash
+          $engine = "$dir/Il Cono del Sol.exe"
+          $original = (Get-FileHash $engine).Hash
+          $expected = '31b09ee820aec3eff61a97063ac8ed4887d37f516cc3550978da7c13c455884c'
+          function Invoke-LauncherCheck($option, $hash) {
+            $p = Start-Process -FilePath $program -ArgumentList $option -PassThru -NoNewWindow
+            if (-not $p.WaitForExit(70000) -or $p.ExitCode -ne 0) { throw "Échec de $option" }
+            if ((Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $engine).Hash -ne $original) { throw 'Fichiers inattendus' }
+            Write-Host "OK $option PCK $hash moteur inchangé"
+          }
+          Invoke-LauncherCheck '--update-only' $expected
+          if ((Get-Content "$env:APPDATA/Il Cono del Sol/installation.txt" -Raw) -ne (Resolve-Path $dir).Path) { throw 'Dossier oublié' }
+          Move-Item $program .
+          $program = (Resolve-Path 'Il Cono del Sol.exe').Path
+          $before = (Get-Item $pack).LastWriteTimeUtc
+          Invoke-LauncherCheck '--update-only' $expected
+          if ((Get-Item $pack).LastWriteTimeUtc -ne $before) { throw 'Réinstallation inutile' }
+          Invoke-LauncherCheck '--rollback' $old
+          Invoke-LauncherCheck '--update-only' $expected
+  joindre:
+    needs: bureau
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /bureau/
+          sparse-checkout-cone-mode: false
+      - name: Joindre le ZIP et le test à la version existante sans remplacer les anciens fichiers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd bureau
+          sha256sum -c SHA256SUMS-Bureau-v2.txt
+          gh release upload v0.3.27 Bureau-Windows-v2.zip Test-Lanceur-v2.mp4 SHA256SUMS-Bureau-v2.txt
