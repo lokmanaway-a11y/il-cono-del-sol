@@ -97,13 +97,14 @@ jobs:
           Copy-Item 'Jeu/Il Cono del Sol.exe' $exe
           Copy-Item 'Jeu/Il Cono del Sol.pck' $pack
           New-Item -ItemType Directory "$dir/.kasumi" | Out-Null
+          Copy-Item "Jeu/.kasumi/catalogue.json" "$dir/.kasumi/catalogue.json"
           Copy-Item $pack "$dir/.kasumi/precedent.pck"
           $hash = (Get-FileHash $pack).Hash
           $engine = (Get-FileHash $exe).Hash
           foreach ($n in 1,2) {
             Set-Content $pack -Value 'test'
             $p = Start-Process -FilePath (Resolve-Path $app).Path -ArgumentList '--rollback' -PassThru
-            if (-not $p.WaitForExit(25000) -or $p.ExitCode -ne 0) { throw 'Ouverture du jeu impossible' }
+            if (-not $p.WaitForExit(25000) -or $p.ExitCode -ne 0) { throw "Restauration impossible (code $($p.ExitCode))" }
             if ((Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $exe).Hash -ne $engine) { throw 'Dossier incorrect' }
             if ((Get-Content "$env:APPDATA/Il Cono del Sol/installation.txt" -Raw) -ne $dir) { throw 'Chemin non mémorisé' }
             if ($n -eq 1) {
