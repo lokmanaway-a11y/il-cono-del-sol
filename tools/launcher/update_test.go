@@ -47,7 +47,8 @@ func TestBuild(t *testing.T) {
 	if assets == "" || builds == "" {
 		t.Skip("set BUILDS and ASSETS")
 	}
-	m, e := verify(bootstrap, publicKey())
+	catalog := read(t, filepath.Join(assets, "stable.json"))
+	m, e := verify(catalog, publicKey())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -89,7 +90,7 @@ func TestBuild(t *testing.T) {
 			return nil, errors.New("offline")
 		}
 		if r.URL.String() == channel {
-			return response(bootstrap), nil
+			return response(catalog), nil
 		}
 		if !strings.HasSuffix(r.URL.Path, a.Name) {
 			t.Fatal(r.URL.Path)
@@ -123,6 +124,9 @@ func TestBuild(t *testing.T) {
 	s, e := g.update(context.Background())
 	if e != nil || s.State != "updated" || !bytes.Equal(read(t, g.pack), target) || downloaded == 0 {
 		t.Fatal(e, s)
+	}
+	if saved, e := g.catalog(); e != nil || saved.Target != m.Target {
+		t.Fatal("new version not available offline", e)
 	}
 	mode = "current"
 	s, e = g.update(context.Background())

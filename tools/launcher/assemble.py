@@ -62,6 +62,9 @@ def assemble(folder, assets, binaries):
                 raise ValueError("Fichiers du launcher inattendus")
             if name not in old.namelist():
                 raise ValueError("Pack du jeu absent")
+            # The unchanged launcher embeds the original catalogue. Also ship
+            # this release's signed catalogue for a first start without internet.
+            write(game, ".kasumi/catalogue.json", (assets / "stable.json").read_bytes(), linux)
             for file in sorted(set(old.namelist()) | set(addon.namelist())):
                 source = addon if file in addon.namelist() else old
                 write(game, file, pck if file == name else source.read(file), linux)

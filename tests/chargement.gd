@@ -5,10 +5,33 @@ func _initialize():run.call_deferred()
 func run():
 	var start=Time.get_ticks_msec()
 	change_scene_to_file("res://ui/amorce.tscn")
-	for i in 2000:
+	var previous:=0.
+	var at_end:=false
+	var visible_bar:=false
+	var passes:=0
+	for i in 6000:
 		await process_frame
+		if current_scene and current_scene.get("opening_bar")!=null:
+			var progress:float=current_scene.opening_bar
+			if progress<previous or progress>1.:
+				printerr("Régression de la progression ",previous," → ",progress)
+				quit(5)
+				return
+			previous=progress
+			if current_scene.get("opening"):
+				visible_bar=true
+				if progress==1.:
+					at_end=true
+					if current_scene.preparation.fraction()<1.:
+						quit(6)
+						return
+				if current_scene.preparation.step==7:passes+=1
 		if current_scene and current_scene.scene_file_path.ends_with("main.tscn") and not current_scene.opening and current_scene.preparation.fraction()>=1.:break
 		if Time.get_ticks_msec()-start>45000:break
+	if visible_bar and (not at_end or passes<4):
+		printerr("La préparation graphique doit être fractionnée et finir à 100 %")
+		quit(7)
+		return
 	var g=current_scene
 	if not g or g.get("screen")!="title" or g.opening:
 		printerr("L’écran titre est inaccessible")

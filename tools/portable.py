@@ -10,9 +10,9 @@ parser.add_argument("--linux", action="store_true")
 parser.add_argument("--base", type=Path)
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
-args.base = args.base or root / ("builds/v0325/linux" if args.linux else "builds/v0325/windows")
-args.output = args.output or root / ("Il-Cono-del-Sol-0325-Linux.zip" if args.linux else "Il-Cono-del-Sol-0325.zip")
-required = ["Launcher" if args.linux else "Launcher.exe", "Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
+args.base = args.base or root / ("builds/v0326/linux" if args.linux else "builds/v0326/windows")
+args.output = args.output or root / ("Il-Cono-del-Sol-0326-Linux.zip" if args.linux else "Il-Cono-del-Sol-0326.zip")
+required = [".kasumi/catalogue.json", "Launcher" if args.linux else "Launcher.exe", "Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
             "LIRE-MOI.txt", "POUVOIRS.txt", "TESTS.txt", "VOIX.txt",
             "voice_runtime/sol-voice/licences/tinyASR-Apache-2.0.txt",
             "voice_runtime/sol-voice/licences/Silero-VAD-MIT.txt", "voice_runtime/sol-voice/licences/tinyASR.md"]
@@ -53,7 +53,10 @@ with ZipFile(args.output, "w", compression=ZIP_DEFLATED, compresslevel=6) as arc
     for source in sorted(args.base.rglob("*")):
         if not source.is_file() or source.is_symlink() or source.suffix == ".log":
             continue
-        item = ZipInfo(source.relative_to(args.base).as_posix(), (2026, 12, 30, 0, 0, 0))
+        name = source.relative_to(args.base).as_posix()
+        if name.startswith(".kasumi/") and name != ".kasumi/catalogue.json":
+            continue
+        item = ZipInfo(name, (2026, 12, 30, 0, 0, 0))
         item.create_system = 3
         mode = 0o755 if args.linux and source.stat().st_mode & 0o100 else 0o644
         item.external_attr = (0o100000 | mode) << 16
