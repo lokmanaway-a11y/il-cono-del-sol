@@ -59,7 +59,16 @@ def assemble(folder, assets, binaries):
                 if linux:
                     write(addon, "Lancer.sh", (ROOT / "tools/Lancer.sh").read_bytes(), True)
                 write(addon, launcher, (binaries / launcher).read_bytes(), linux)
+        # A PCK update preserves the installed voice runtime. Distribute the
+        # matching native recognizer separately and in both fresh installs.
+        worker = "voice_runtime/sol-voice/sol-voice" + ("" if linux else ".exe")
+        with ZipFile(assets / f"Voix-{platform}.zip") as voice:
+            if voice.namelist() != [worker]:
+                raise ValueError("Contenu du correctif vocal inattendu")
+            recognizer = voice.read(worker)
         with ZipFile(base) as old, ZipFile(small) as addon, ZipFile(out, "w") as game:
+            if worker not in old.namelist():
+                raise ValueError("Programme vocal absent du jeu de base")
             if set(addon.namelist()) != set(DOCS) | {launcher} | ({"Lancer.sh"} if linux else set()):
                 raise ValueError("Fichiers du launcher inattendus")
             if name not in old.namelist():
@@ -69,7 +78,8 @@ def assemble(folder, assets, binaries):
             write(game, ".kasumi/catalogue.json", (assets / "stable.json").read_bytes(), linux)
             for file in sorted(set(old.namelist()) | set(addon.namelist())):
                 source = addon if file in addon.namelist() else old
-                write(game, file, pck if file == name else source.read(file), linux)
+                contents = pck if file == name else recognizer if file == worker else source.read(file)
+                write(game, file, contents, linux)
         print(out, out.stat().st_size, small, small.stat().st_size, flush=True)
 
 
