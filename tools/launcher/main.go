@@ -72,7 +72,7 @@ func (g *installation) session() (int, error) {
 		}
 	}
 	g.emit(status{State: "check"})
-	ui := exec.Command(filepath.Join(dir, runner), "--audio-driver", "Dummy")
+	ui := exec.Command(filepath.Join(dir, runner), "--audio-driver", "Dummy", "--", g.pack)
 	ui.Dir = dir
 	if e = ui.Start(); e != nil {
 		return 0, e
@@ -109,7 +109,10 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	dir := filepath.Dir(path)
+	dir, e := desktopDir(path)
+	if e != nil || dir == "" {
+		return e
+	}
 	if e = os.Chdir(dir); e != nil {
 		return e
 	}

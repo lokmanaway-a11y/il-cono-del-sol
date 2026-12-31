@@ -17,6 +17,21 @@ var tick=0.
 var confirm=false
 var selected=0
 var hover=-1
+var artwork:Texture2D=COVER
+var checked_art:=false
+
+func refresh_art():
+	# Attendre la validation et la fin du remplacement du PCK sous Windows.
+	# Le lanceur quitte avant tout retour à la version précédente.
+	if checked_art or data.State not in ["ready","updated"]:return
+	checked_art=true
+	var args:=OS.get_cmdline_user_args()
+	if args.size()!=1 or not ProjectSettings.load_resource_pack(args[0],false):return
+	var art:="res://art/cover.png"
+	if ResourceLoader.exists(art):
+		var candidate=load(art)
+		if candidate is Texture2D:artwork=candidate
+
 
 func _ready():
 	if OS.has_feature("editor") and OS.has_environment("KASUMI_PREVIEW"):
@@ -29,7 +44,9 @@ func _process(dt):
 		tick=.10
 		if FileAccess.file_exists(path):
 			var result=JSON.parse_string(FileAccess.get_file_as_string(path))
-			if result is Dictionary:data=result
+			if result is Dictionary:
+				data=result
+				refresh_art()
 	hover=button(get_local_mouse_position())
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if hover>=0 else Control.CURSOR_ARROW
 	queue_redraw()
@@ -75,9 +92,9 @@ func units(n):
 	return "%.1f Mo"%(n/1000000.) if n>=1000000 else "%.0f Ko"%(n/1000.)
 
 func _draw():
-	draw_texture_rect(COVER,Rect2(0,0,960,540),false)
-	draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(865,0),Vector2(865,540),Vector2(0,540)]),PackedColorArray([Color("0c0e1afe"),Color("0c0e1a00"),Color("0c0e1a00"),Color("0c0e1afe")]))
-	draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(550,0),Vector2(390,540),Vector2(0,540)]),Color("0b0e1cce"))
+	draw_texture_rect(artwork,Rect2(0,0,960,540),false)
+	draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(600,0),Vector2(600,540),Vector2(0,540)]),PackedColorArray([Color("0c0e1afe"),Color("0c0e1a00"),Color("0c0e1a00"),Color("0c0e1afe")]))
+	draw_colored_polygon(PackedVector2Array([Vector2.ZERO,Vector2(456,0),Vector2(328,540),Vector2(0,540)]),Color("0b0e1cb3"))
 	draw_texture_rect(EMBLEM,Rect2(52,42,37,37),false)
 	label(102,68,"K A S U M I     /     L A N C E U R",15,GOLD)
 	label(47,146,"IL CONO",69,WHITE,TITLE)

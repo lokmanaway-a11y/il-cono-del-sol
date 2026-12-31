@@ -2,6 +2,10 @@
 
 Le ZIP additionnel se décompresse directement à côté du moteur de jeu de la version 0.3.20 ou ultérieure. Les extensions natives, le moteur, le modèle vocal et les sauvegardes restent en place. Le programme charge une interface Godot embarquée et applique les mises à jour du PCK avant le lancement.
 
+Depuis la 0.3.27, l’exécutable Windows porte l’icône du jeu. Après vérification, l’interface utilise l’illustration du pack installé. L’illustration embarquée reste affichée pendant la vérification et en cas d’erreur. Extraire le petit ZIP dans le sous-dossier Launcher-Windows ou Launcher-Linux du jeu fonctionne aussi.
+
+Bureau-Windows.zip contient uniquement une copie de Launcher.exe nommée Il Cono del Sol.exe. Extraire cette copie sur le Bureau, jamais à la place du moteur dans le dossier du jeu. La sélection mémorisée dans %APPDATA%\Il Cono del Sol\installation.txt est prioritaire pour cette copie. La recherche automatique se limite aux dossiers voisins du jeu. La sélection manuelle porte sur le PCK et requiert le moteur Windows connu de cette série.
+
 ## Utilisation
 
 - Windows x64, ouvrir Launcher.exe. Linux x64, exécuter ./Lancer.sh ou sh Lancer.sh.
@@ -14,7 +18,7 @@ Le ZIP additionnel se décompresse directement à côté du moteur de jeu de la 
 Le lanceur vérifie le catalogue Ed25519 de la branche launcher, les SHA-256 des fichiers téléchargés puis celui du PCK reconstruit. La clé privée doit rester hors du dépôt, des archives et des journaux. Conserver une copie sécurisée pour toute nouvelle publication. Le fichier public.hex et le catalogue bootstrap.json sont intégrés aux binaires. Une nouvelle clé exigerait de redistribuer le launcher.
 
 1. Exporter le même PCK pour les deux plateformes et conserver les packs précédents dans les dossiers builds/v03NN/{windows,linux}. Cette série utilise la numérotation 0.3.NN et une version strictement croissante.
-2. Depuis tools/launcher, utiliser Python 3 et cryptography pour lancer `python3 release.py --key "$CLE" --out "$DIST" --builds "$BUILDS" --number "$NN"`. Pour une mise à jour de contenu, conserver les binaires existants. Pour recompiler le launcher, utiliser Godot 4.7.2 et Go 1.24 ou plus récents, puis `./build.sh "$BIN"` avec un dossier absolu.
+2. Depuis tools/launcher, utiliser Python 3 et cryptography pour lancer `python3 release.py --key "$CLE" --out "$DIST" --builds "$BUILDS" --number "$NN"`. Pour une mise à jour de contenu, conserver les binaires existants. Pour recompiler le launcher, utiliser Godot 4.7.2 et Go 1.24 ou plus récents, et rsrc v0.10.2 (récupéré par Go pour l’icône Windows), puis `./build.sh "$BIN"` avec un dossier absolu.
 3. Vérifier les correctifs, le pack intégral et le retour arrière. Pour la série initiale, exécuter `ASSETS="$DIST" BUILDS="$BUILDS" go test -v .` avec display.pck généré par build.sh. Pour recréer les quatre ZIP, placer les deux ZIP de la 0.3.20 dans un dossier de travail, puis lancer `python3 assemble.py "$DOSSIER" "$DIST" --binaries "$BIN"` depuis une copie complète du projet à jour.
 4. Mettre les fichiers .gz et stable.json dans la release v0.3.NN avec les ZIP puis vérifier leurs empreintes. Publier la release avant de remplacer stable.json à la racine de la branche launcher. Tester --update-only depuis une version précédente, puis --rollback. Ne jamais republier des fichiers différents pour un même numéro de version.
 
