@@ -2,7 +2,7 @@ name: Tester le téléchargement public 0.3.33 vers 0.3.34 et le retour arrière
 on:
   push:
     branches: [launcher]
-    paths: [.github/workflows/test-launcher-0333.yml]
+    paths: [.github/workflows/test-launcher-0334.yml]
 permissions:
   contents: read
 jobs:
