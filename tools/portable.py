@@ -10,9 +10,9 @@ parser.add_argument("--linux", action="store_true")
 parser.add_argument("--base", type=Path)
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
-args.base = args.base or root / ("builds/v0320/linux" if args.linux else "builds/v0320/windows")
-args.output = args.output or root / ("Il-Cono-del-Sol-0320-Linux.zip" if args.linux else "Il-Cono-del-Sol-0320.zip")
-required = ["Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
+args.base = args.base or root / ("builds/v0325/linux" if args.linux else "builds/v0325/windows")
+args.output = args.output or root / ("Il-Cono-del-Sol-0325-Linux.zip" if args.linux else "Il-Cono-del-Sol-0325.zip")
+required = ["Launcher" if args.linux else "Launcher.exe", "Licences/webrtc_native/LICENSE.webrtc-native", "Licences/CREDITS.md",
             "LIRE-MOI.txt", "POUVOIRS.txt", "TESTS.txt", "VOIX.txt",
             "voice_runtime/sol-voice/licences/tinyASR-Apache-2.0.txt",
             "voice_runtime/sol-voice/licences/Silero-VAD-MIT.txt", "voice_runtime/sol-voice/licences/tinyASR.md"]
@@ -26,7 +26,7 @@ if args.linux:
         "libwebrtc_native.linux.template_release.x86_64.so": "88c927c551592f526fdb13fab28536629fae026f8d738d7d83ce2cf2493db9e3",
         "voice_runtime/sol-voice/sol-voice": "28289e3c61ca89512d6729b1c2c9380606fa134d04476a7313db87ff05c5717c",
     }
-    for name in ("Lancer.sh", "Il-Cono-del-Sol.x86_64", "cloudflared", "voice_runtime/sol-voice/sol-voice"):
+    for name in ("Launcher", "Lancer.sh", "Il-Cono-del-Sol.x86_64", "cloudflared", "voice_runtime/sol-voice/sol-voice"):
         if not (args.base / name).stat().st_mode & 0o100:
             raise SystemExit(f"Composant sans droit d’exécution — {name}")
 else:
