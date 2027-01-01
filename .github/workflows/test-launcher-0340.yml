@@ -38,7 +38,7 @@ jobs:
           if (-not $IsWindows) { chmod +x ./Launcher }
           $original = (Get-FileHash $engine).Hash
           $old = (Get-FileHash $pack).Hash
-          $expected = 'db921cc84c84166febe15a540eee03b46420c27187af6492cdf47ae38a5b949c'
+          $expected = '552dc8eabfd5a6c51397c10f48031aac10736a3784de6c055b8a3814ab8680ac'
           function Invoke-LauncherCheck($option, $hash) {
             $app = Start-Process -FilePath (Resolve-Path $launcher).Path -ArgumentList $option -Wait -PassThru -NoNewWindow
             if ($app.ExitCode -ne 0 -or (Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $engine).Hash -ne $original) { throw "Échec de $option" }

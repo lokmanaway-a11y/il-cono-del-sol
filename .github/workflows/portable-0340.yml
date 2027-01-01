@@ -23,7 +23,7 @@ jobs:
           for name in Il-Cono-del-Sol-0320.zip Il-Cono-del-Sol-0320-Linux.zip; do
             curl -fsSL --retry 3 "https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.20/$name" -o "$name"
           done
-          echo 'e03e310aea2d0630a52d062545b2e14c7801fa77e01da29537680a5dd93eeed6  stable.json' | sha256sum -c -
+          echo '81881a824add6bd8ebf3795b1841ec40a78fa8e2f62e80631164a4225ced1403  stable.json' | sha256sum -c -
           cp stable.json package/
           python3 tools/launcher/assemble.py . package
           cp package/Voix-*.zip package/Launcher-*.zip package/*.gz package/Bureau-Windows-Rei.zip .
@@ -38,7 +38,7 @@ jobs:
           test -x Jeu/voice_runtime/sol-voice/sol-voice
           echo 'a19deec9f932af36e5623e298832b65e8f58b726776486149f86d44ba786b7da  Jeu/voice_runtime/sol-voice/sol-voice' | sha256sum -c -
           cmp stable.json Jeu/.kasumi/catalogue.json
-          echo 'db921cc84c84166febe15a540eee03b46420c27187af6492cdf47ae38a5b949c  Jeu/Il-Cono-del-Sol.pck' | sha256sum -c -
+          echo '552dc8eabfd5a6c51397c10f48031aac10736a3784de6c055b8a3814ab8680ac  Jeu/Il-Cono-del-Sol.pck' | sha256sum -c -
           timeout 60 ./Jeu/Lancer.sh --headless --max-fps 40 --quit-after 140 --verbose -- --hors-ligne > lancement.log 2>&1 || { tail -30 lancement.log; exit 1; }
           grep -E 'main[.](tscn|gdc|scn)' lancement.log | tail -3
           if grep -E 'SCRIPT ERROR:|^ERROR:|Parse Error:' lancement.log; then exit 1; fi
@@ -66,7 +66,7 @@ jobs:
           Expand-Archive 'Il-Cono-del-Sol-0340.zip' -DestinationPath Jeu
       - name: Démarrer le jeu Windows hors ligne
         run: |
-          if ((Get-FileHash 'Jeu/Il Cono del Sol.pck').Hash -ne 'db921cc84c84166febe15a540eee03b46420c27187af6492cdf47ae38a5b949c') { throw 'Pack Windows invalide' }
+          if ((Get-FileHash 'Jeu/Il Cono del Sol.pck').Hash -ne '552dc8eabfd5a6c51397c10f48031aac10736a3784de6c055b8a3814ab8680ac') { throw 'Pack Windows invalide' }
           if ((Get-FileHash 'Jeu/voice_runtime/sol-voice/sol-voice.exe').Hash -ne '0c898cd520375c4e8c7fe2ac7a9e84a6351907e8cc75eb232ed9d10ecbc3ca6f') { throw 'Moteur vocal Windows invalide' }
           $dir = (Resolve-Path Jeu).Path
           $exe = Join-Path $dir 'Il Cono del Sol.exe'
