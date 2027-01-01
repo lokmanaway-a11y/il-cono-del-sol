@@ -1,0 +1,49 @@
+name: Tester le téléchargement public 0.3.39 vers 0.3.40 et le retour arrière
+on:
+  push:
+    branches: [launcher]
+    paths: [.github/workflows/test-launcher-0340.yml]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    timeout-minutes: 8
+    steps:
+      - name: Lancer la mise à jour sur une véritable installation 0.3.39
+        shell: pwsh
+        run: |
+          $prefix = 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download'
+          if ($IsWindows) {
+            $base = 'Il-Cono-del-Sol-0339.zip'
+            $baseHash = 'b1145903ca17fab2b6ce6f1ab6da658d31fa21b72bbd688ecc457161cb08b625'
+            $engine = 'Il Cono del Sol.exe'
+            $pack = 'Il Cono del Sol.pck'
+            $launcher = 'Launcher.exe'
+          } else {
+            $base = 'Il-Cono-del-Sol-0339-Linux.zip'
+            $baseHash = '3ef572707ceba484f642370c45e0d0cf7a725b1cd55d595788a02672f0cde69e'
+            $engine = 'Il-Cono-del-Sol.x86_64'
+            $pack = 'Il-Cono-del-Sol.pck'
+            $launcher = 'Launcher'
+          }
+          curl -fsSL --retry 3 "$prefix/v0.3.39/$base" -o base.zip
+          if ((Get-FileHash base.zip).Hash -ne $baseHash) { throw 'Archives inattendues' }
+          Expand-Archive base.zip -DestinationPath 'Mes jeux'
+          Set-Location 'Mes jeux'
+          if (-not $IsWindows) { chmod +x ./Launcher }
+          $original = (Get-FileHash $engine).Hash
+          $old = (Get-FileHash $pack).Hash
+          $expected = 'db921cc84c84166febe15a540eee03b46420c27187af6492cdf47ae38a5b949c'
+          function Invoke-LauncherCheck($option, $hash) {
+            $app = Start-Process -FilePath (Resolve-Path $launcher).Path -ArgumentList $option -Wait -PassThru -NoNewWindow
+            if ($app.ExitCode -ne 0 -or (Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $engine).Hash -ne $original) { throw "Échec de $option" }
+            Write-Host "OK $option PCK $hash moteur inchangé $original"
+          }
+          Invoke-LauncherCheck '--update-only' $expected
+          Invoke-LauncherCheck '--update-only' $expected
+          Invoke-LauncherCheck '--rollback' $old
