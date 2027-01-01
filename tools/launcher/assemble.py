@@ -15,6 +15,7 @@ BASE = {
 }
 DOCS = {"LIRE-MOI.txt": "README.md", "POUVOIRS.txt": "sim/README.md",
         "Licences/Fuji.txt": "world/Fuji-Credits.txt",
+        "Licences/Arbres.txt": "world/arbres/CREDITS.txt",
         **{"Licences/Kasumi-V3/" + f: "art/raiden/credits_v3/" + f for f in ("LICENCE.txt", "Quaternius.txt", "Modifications.md")},
         "Licences/LICENCE.txt": "art/raiden/LICENCE.txt",
         "Licences/BRUITAGES.txt": "art/audio/BRUITAGES.txt"}
