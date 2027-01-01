@@ -4,7 +4,7 @@ Ferme le jeu puis relance le launcher avec Internet. Depuis la 0.3.37, le correc
 
 **Tous les joueurs du salon doivent utiliser la 0.3.38.** Cette version utilise le protocole 19.
 
-- Le Rasengan reste un instant contre le ventre de la cible. Elle se replie puis part en arrière. Le diamètre de la sphère, les dégâts et la portée restent identiques.
+- Le Rasengan reste dans la paume ouverte vers le haut et marque un temps au contact du ventre de la cible. Elle se replie puis part en arrière. Le diamètre de la sphère, les dégâts et la portée restent identiques.
 - Les KO utilisent un mannequin physique articulé en douze segments. La caméra suit la bascule et le rebond. Les chaussures, les cheveux et le foulard de Rei restent au-dessus du bitume. La chute est accélérée de 25 % par rapport à la prévisualisation.
 - Les projections suivent le mouvement de combat avec des réactions localisées et des articulations limitées. Les pieds s'adaptent au relief. Les tissus et les cheveux accompagnent les changements de direction.
 - Gravité marque le sol et les répulsions marquent les murs au point de contact. Les éclats rebondissent et les traces restent jusqu’à la fin de la partie.
