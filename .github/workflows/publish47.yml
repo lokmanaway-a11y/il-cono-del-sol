@@ -1,0 +1,23 @@
+name: Préparer la mise à jour signée 0.3.47
+on:
+  push:
+    branches: [voice-auto-0347]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat package/game-43.gz.part-00{0,1,2} >game-43.gz
+          python3 package/rebuild47.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.47 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.47 --clobber package/patch-43-47.gz package/patch-44-47.gz package/patch-45-47.gz package/patch-46-47.gz game-47.gz stable.json
