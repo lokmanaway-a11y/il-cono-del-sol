@@ -1,0 +1,23 @@
+name: Préparer la mise à jour signée 0.3.46
+on:
+  push:
+    branches: [voice-auto-0346]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat package/game-43.gz.part-00{0,1,2} >game-43.gz
+          python3 package/rebuild46.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.46 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.46 --clobber package/patch-43-46.gz package/patch-44-46.gz package/patch-45-46.gz game-46.gz stable.json
