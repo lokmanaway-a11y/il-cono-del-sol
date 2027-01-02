@@ -1,0 +1,11 @@
+Lokman • Ivoire
+
+Le squelette et les matrices de liaison viennent du fichier Lokman.glb fourni.
+Le visage, la coiffure et les ornements ont été dessinés pour cette version.
+Les bras et les mains utilisent une adaptation de la topologie MakeHuman hm08
+publiée sous CC0 en septembre 2020 par Data Collection AB, Joel Palmius et
+Jonas Hauquier.
+https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+
+Les éléments fournis et la ressemblance du modèle restent soumis à leurs
+autorisations d’utilisation respectives.

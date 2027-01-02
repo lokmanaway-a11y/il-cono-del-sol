@@ -18,6 +18,7 @@ DOCS = {"LIRE-MOI.txt": "README.md", "POUVOIRS.txt": "sim/README.md",
         "Licences/Arbres.txt": "world/arbres/CREDITS.txt",
         **{"Licences/Kasumi-V3/" + f: "art/raiden/credits_v3/" + f for f in ("LICENCE.txt", "Quaternius.txt", "Modifications.md")},
         "Licences/LICENCE.txt": "art/raiden/LICENCE.txt",
+        "Licences/Ivoire.txt": "art/raiden/Ivoire.txt",
         "Licences/BRUITAGES.txt": "art/audio/BRUITAGES.txt"}
 EXECUTABLE = {"Launcher", "Lancer.sh", "Il-Cono-del-Sol.x86_64", "cloudflared",
               "voice_runtime/sol-voice/sol-voice"}
