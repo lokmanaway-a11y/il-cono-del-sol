@@ -1,0 +1,66 @@
+name: Tester le téléchargement public vers 0.3.44 et le retour arrière
+on:
+  push:
+    branches: [launcher]
+    paths: [.github/workflows/test-launcher-0344.yml]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        origin: [42, 43]
+    timeout-minutes: 8
+    steps:
+      - name: Lancer la mise à jour sur une véritable installation
+        shell: pwsh
+        run: |
+          $prefix = 'https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download'
+          if ($IsWindows) {
+            $base = 'Il-Cono-del-Sol-0342.zip'
+            $baseHash = '5b21ae0fd52007e9b51e25138b56979b44424678ed77890c6d29681ba85933f0'
+            $engine = 'Il Cono del Sol.exe'
+            $pack = 'Il Cono del Sol.pck'
+            $launcher = 'Launcher.exe'
+          } else {
+            $base = 'Il-Cono-del-Sol-0342-Linux.zip'
+            $baseHash = '9d9b5972ecaaa591f75c4016170337315cb5eefec477033761ffe9b2342b1552'
+            $engine = 'Il-Cono-del-Sol.x86_64'
+            $pack = 'Il-Cono-del-Sol.pck'
+            $launcher = 'Launcher'
+          }
+          $ver = '${{ matrix.origin }}'
+          if ($ver -eq '43') {
+            $base = $base.Replace('0342','0343')
+            $baseHash = if ($IsWindows) { 'ccec4318436c86ccef171bf9241945fe0545401ee426513459e7ead6e6de1f44' } else { '5c78f6584cfe93073361d5eb5e7e4a2348e2102082005bc9fc8c70b77a2faa16' }
+          }
+          curl -fsSL --retry 3 "$prefix/v0.3.$ver/$base" -o base.zip
+          if ((Get-FileHash base.zip).Hash -ne $baseHash) { throw 'Archives inattendues' }
+          Expand-Archive base.zip -DestinationPath 'Mes jeux'
+          Set-Location 'Mes jeux'
+          if (-not $IsWindows) { chmod +x ./Launcher }
+          $original = (Get-FileHash $engine).Hash
+          $old = (Get-FileHash $pack).Hash
+          $expected = '5cba5d65aca08d05f861e0d026923b19c7301f43ef99ec398336994a043251e0'
+          function Invoke-LauncherCheck($option, $hash) {
+            $app = Start-Process -FilePath (Resolve-Path $launcher).Path -ArgumentList $option -Wait -PassThru -NoNewWindow
+            if ($app.ExitCode -ne 0 -or (Get-FileHash $pack).Hash -ne $hash -or (Get-FileHash $engine).Hash -ne $original) { throw "Échec de $option" }
+            Write-Host "OK $option PCK $hash moteur inchangé $original"
+          }
+          Invoke-LauncherCheck '--update-only' $expected
+          Invoke-LauncherCheck '--update-only' $expected
+          if ($ver -eq '43') { Rename-Item voice_runtime previous_runtime }
+          if (-not $IsWindows) { chmod +x "./$engine" }
+          $app = Start-Process -FilePath (Resolve-Path "./$engine").Path -ArgumentList '--headless --quit-after 80 -- --hors-ligne' -PassThru
+          if (-not $app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw 'Démarrage impossible' }
+          $dir = if ($IsWindows) { $env:APPDATA } else { "$HOME/.local/share" }
+          $cache = Join-Path $dir 'Godot/app_userdata/Il Cono del Sol/voice_runtime/bundled'
+          if (-not $IsWindows) { $cache = $cache.Replace('/Godot/', '/godot/') }
+          $worker = if ($IsWindows) { 'cad936373f4d51bbe1db1b169c9e2a05ba59ae576b3d3ff4ff6ea08169b51e91' } else { '104a58aef9af005a718dd7fc5a15c69fe50607bd38e469db16dee84a0a6aa98d' }
+          $hashes = Get-ChildItem $cache -File -Recurse | Get-FileHash | Select-Object -ExpandProperty Hash
+          if ($hashes -notcontains $worker) { throw 'Moteur non installé' }
+          if ($ver -eq '43' -and ($hashes -notcontains '18d414e8063fc51930fde88790432d1072043f8a23962c494371471d3cdbb4dc' -or $hashes -notcontains 'f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31')) { throw 'Modèle incomplet' }
+          Invoke-LauncherCheck '--rollback' $old
