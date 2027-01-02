@@ -1,0 +1,23 @@
+name: Préparer le correctif vocal signé
+on:
+  push:
+    branches: [voice-auto-0344]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat package/game-43.gz.part-00{0,1,2} >game-43.gz
+          python3 package/rebuild44.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.44 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.44 --clobber package/patch-43-44.gz game-44.gz stable.json
