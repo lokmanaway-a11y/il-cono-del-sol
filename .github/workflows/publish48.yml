@@ -1,0 +1,25 @@
+name: Préparer les paquets signés 0.3.48
+on:
+  push:
+    branches: [voice-auto-0348]
+    paths: [.github/workflows/publish48.yml]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat package/patch-47-48.gz.part-* >package/patch-47-48.gz
+          curl -fsSL --retry 3 https://github.com/lokmanaway-a11y/il-cono-del-sol/releases/download/v0.3.47/game-47.gz -o game-47.gz
+          python3 package/rebuild48.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v0.3.48 --json isDraft --jq '.isDraft')" = true
+          gh release upload v0.3.48 --clobber package/patch-47-48.gz game-48.gz stable.json
